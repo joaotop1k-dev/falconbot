@@ -2872,7 +2872,8 @@ function statusBadge(status){
 const moeda = v => Number(v || 0).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
 
 // "Ocultar valores": desfoca todo dinheiro do dashboard (útil para mostrar a tela sem expor faturamento)
-function mon(txt){ return `<span class="${STATE.dashOculto ? 'valor-oculto' : ''}">${txt}</span>`; }
+// Só embrulha quando está oculto: com o valor visível o texto fica puro e a animação de contagem dos cartões funciona.
+function mon(txt){ return STATE.dashOculto ? `<span class="valor-oculto">${txt}</span>` : String(txt); }
 function alternarValoresOcultos(){
   STATE.dashOculto = !STATE.dashOculto;
   try { localStorage.setItem('falcon_dash_oculto', STATE.dashOculto ? '1' : '0'); } catch {}
@@ -3086,13 +3087,13 @@ function pageDashboard(){
             </div>`)}
           ${kpiCard('Taxa de conversão', 'trending-up', 'var(--signal)', '', `
             ${mediaGauge(pctPeriodo)}
-            <p class="text-[10.5px] text-center" style="color:var(--text-faint)">${pagos} pagos de ${gerados} PIX gerados</p>`)}
+            <p class="text-[10.5px] text-center" style="color:var(--text-faint)">${pagos} ${pagos === 1 ? 'pago' : 'pagos'} de ${gerados} ${gerados === 1 ? 'pedido' : 'pedidos'}</p>`)}
           ${kpiCard('Total de starts', 'zap', 'var(--signal)', String(startsMain), `
             <p class="text-[10.5px]" style="color:var(--text-faint)">leads iniciaram conversa</p>
             <p class="text-[10.5px]" style="color:var(--text-dim)">${vendas ? (startsMain / vendas).toFixed(1).replace('.', ',') : '—'} starts por venda</p>`)}
           ${kpiCard('Ticket médio', 'receipt', 'var(--violet)', mon(moeda(vendas ? confirmadaMain / vendas : 0)), `
             <p class="text-[10.5px]" style="color:var(--text-faint)">por venda aprovada</p>
-            <p class="text-[10.5px]" style="color:var(--text-dim)">${vendas} ${vendas === 1 ? 'venda' : 'vendas'} · ${gerados} PIX gerados</p>`)}
+            <p class="text-[10.5px]" style="color:var(--text-dim)">${vendas} ${vendas === 1 ? 'venda' : 'vendas'} · ${gerados} ${gerados === 1 ? 'pedido' : 'pedidos'}</p>`)}
         </div>
 
         <div class="lg:col-span-3 surface rounded-xl p-5" style="min-width:0">
@@ -12729,6 +12730,9 @@ const SEM_MOVIMENTO = window.matchMedia('(prefers-reduced-motion: reduce)');
 function contarNumeros(escopo){
   escopo.querySelectorAll('.stat-card .font-display').forEach((el, i) => {
     if(el.dataset.contado) return;
+    // elemento com marcação dentro (ex.: valor desfocado em "Ocultar valores"): a contagem
+    // reescreve o textContent e apagaria o desfoque, então não anima
+    if(el.children.length) return;
     const bruto = el.textContent.trim();
     // separa prefixo (R$, +), o número em formato pt-BR e o sufixo (%, /dia)
     const m = bruto.match(/^([^\d]*)(\d[\d.]*(?:,\d+)?)([\s\S]*)$/);
