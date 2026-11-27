@@ -3841,6 +3841,10 @@ function renderFlowEditor(){
   const atual = (e.modo === 'advanced' ? SECOES : SECOES.filter(s => s.id !== 'desenho'))
                   .findIndex(s => s.id === e.secao) + 1;
   const ativo = e.status === 'active';
+  // Várias seções (Planos, Assinatura, Botões...) não têm painel lateral. A coluna
+  // vazia continuava reservando 288px e espremia o formulário em ~540px com um
+  // vazio ao lado: só desenha a coluna quando há o que mostrar.
+  const direita = painelDireita(e) || '';
 
   // Fluxo simples nao tem a secao Desenho: ela e do editor no-a-no.
   const secoesVisiveis = e.modo === 'advanced'
@@ -3916,7 +3920,7 @@ function renderFlowEditor(){
 
         <div class="flex-1 min-w-0 space-y-4">${painelSecao(e)}</div>
 
-        <aside class="hidden xl:block w-72 shrink-0 space-y-3">${painelDireita(e)}</aside>
+        ${direita.trim() ? `<aside class="hidden xl:block w-72 shrink-0 space-y-3">${direita}</aside>` : ''}
       </div>
     </div>`;
 }
