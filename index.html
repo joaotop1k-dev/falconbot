@@ -2462,16 +2462,19 @@ async function loadMetrics(){
   const inicio30d = new Date(); inicio30d.setDate(inicio30d.getDate()-30);
   const inicio7d = new Date(); inicio7d.setDate(inicio7d.getDate()-7);
 
-  const { count: msgHoje } = await sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', inicioHoje.toISOString());
-  const { count: msg30d } = await sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', inicio30d.toISOString());
-  const { count: leadsHoje } = await sb.from('leads').select('id', { count:'exact', head:true }).gte('last_interaction', inicioHoje.toISOString());
+  // filtro por bot do Dashboard: '' = todos os bots
+  const B = (q) => STATE.dashBot ? q.eq('bot_id', STATE.dashBot) : q;
+
+  const { count: msgHoje } = await B(sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', inicioHoje.toISOString()));
+  const { count: msg30d } = await B(sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', inicio30d.toISOString()));
+  const { count: leadsHoje } = await B(sb.from('leads').select('id', { count:'exact', head:true }).gte('last_interaction', inicioHoje.toISOString()));
 
   STATE.metrics.messagesToday = msgHoje || 0;
   STATE.metrics.messages30d = msg30d || 0;
   STATE.metrics.activeLeadsToday = leadsHoje || 0;
 
-  const { count: flowsStarted } = await sb.from('flow_executions').select('id', { count:'exact', head:true });
-  const { count: flowsCompleted } = await sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('status','completed');
+  const { count: flowsStarted } = await B(sb.from('flow_executions').select('id', { count:'exact', head:true }));
+  const { count: flowsCompleted } = await B(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('status','completed'));
   STATE.metrics.flowsStarted = flowsStarted || 0;
   STATE.metrics.flowsCompleted = flowsCompleted || 0;
 
@@ -2502,8 +2505,8 @@ async function loadMetrics(){
   // Starts: cada execucao de fluxo criada no periodo. Tres contagens no
   // servidor, sem trazer linha nenhuma pro navegador.
   const contarExecs = async (desde) => {
-    const { count } = await sb.from('flow_executions')
-      .select('id', { count:'exact', head:true }).gte('created_at', desde.toISOString());
+    const { count } = await B(sb.from('flow_executions')
+      .select('id', { count:'exact', head:true }).gte('created_at', desde.toISOString()));
     return count || 0;
   };
   STATE.metrics.startsHoje = await contarExecs(inicioHoje);
@@ -2515,9 +2518,9 @@ async function loadMetrics(){
   // `approved_at` e o denominador de `created_at`, entao um pedido criado
   // ha 40 dias e aprovado ontem entrava so no numerador — a taxa podia
   // passar de 100%.
-  const criados = await paginar(() => sb.from('orders')
+  const criados = await paginar(() => B(sb.from('orders')
     .select('amount,paid_amount,created_at,status')
-    .gte('created_at', inicio30d.toISOString()));
+    .gte('created_at', inicio30d.toISOString())));
 
   const soma = arr => arr.reduce((t,o)=> t + Number(o.amount || 0), 0);
   STATE.metrics.geradaHoje = soma(criados.filter(o=> new Date(o.created_at) >= inicioHoje));
@@ -2535,10 +2538,10 @@ async function loadMetrics(){
   // `.gte('approved_at', ...)` descartava NULL e esse dinheiro sumia do
   // painel sem aviso.
   const isoHoje = inicioHoje.toISOString(), iso7 = inicio7d.toISOString(), iso30 = inicio30d.toISOString();
-  const aprovados = await paginar(() => sb.from('orders')
+  const aprovados = await paginar(() => B(sb.from('orders')
     .select('amount,paid_amount,approved_at,created_at')
     .eq('status','approved')
-    .or(`approved_at.gte.${iso30},and(approved_at.is.null,created_at.gte.${iso30})`));
+    .or(`approved_at.gte.${iso30},and(approved_at.is.null,created_at.gte.${iso30})`)));
 
   const valor = o => Number(o.paid_amount ?? o.amount ?? 0);
   const quando = o => new Date(o.approved_at || o.created_at);   // fallback do NULL
@@ -2576,21 +2579,21 @@ async function loadMetrics(){
     },
   };
 
-  const { count: pendentes } = await sb.from('orders')
-    .select('id', { count:'exact', head:true }).eq('status','pending');
+  const { count: pendentes } = await B(sb.from('orders')
+    .select('id', { count:'exact', head:true }).eq('status','pending'));
   STATE.metrics.pedidosPendentes = pendentes || 0;
 
-  const { count: vips } = await sb.from('subscriptions')
+  const { count: vips } = await B(sb.from('subscriptions')
     .select('id', { count:'exact', head:true })
-    .eq('status','active').gt('current_period_end', new Date().toISOString());
+    .eq('status','active').gt('current_period_end', new Date().toISOString()));
   STATE.metrics.vipAtivos = vips || 0;
 
   const dias = [];
   for(let i=6; i>=0; i--){
     const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i);
     const dNext = new Date(d); dNext.setDate(d.getDate()+1);
-    const { count } = await sb.from('messages').select('id', { count:'exact', head:true })
-      .gte('created_at', d.toISOString()).lt('created_at', dNext.toISOString());
+    const { count } = await B(sb.from('messages').select('id', { count:'exact', head:true })
+      .gte('created_at', d.toISOString()).lt('created_at', dNext.toISOString()));
     dias.push({ label: d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''), count: count || 0 });
   }
   STATE.metrics.dailyMessages = dias;
@@ -2598,8 +2601,8 @@ async function loadMetrics(){
   // Ordenado por last_interaction, entao "Novo lead" mentia: lead antigo
   // que responde todo dia ficava fixo aqui como se tivesse acabado de
   // chegar. Agora distingue pela data de criacao.
-  const { data: recentes } = await sb.from('leads')
-    .select('name,username,created_at,last_interaction')
+  const { data: recentes } = await B(sb.from('leads')
+    .select('name,username,created_at,last_interaction'))
     .order('last_interaction', { ascending:false, nullsFirst:false }).limit(4);
   STATE.recentActivity = (recentes || []).map(l => {
     const novo = l.created_at && l.last_interaction
@@ -2621,6 +2624,8 @@ let selectedNodeId = null;
 const STATE = {
   currentUser: null,
   dashPeriodo: 'hoje',
+  dashBot: '',   // '' = todos os bots
+  avisos: undefined, avisoCodigo: null,   // avisos de venda no Telegram do dono
   dashOculto: (() => { try { return localStorage.getItem('falcon_dash_oculto') === '1'; } catch { return false; } })(),
   tema: (localStorage.getItem('falconbot_tema') === 'azul') ? 'azul' : 'vermelho',
   // Som e histórico do sino de vendas. Mudo fica salvo entre sessões;
@@ -2864,6 +2869,7 @@ function go(id){
     Promise.all([loadContasTelegram(), loadClones()]).then(render);
   }
   if(id==='perfil' && STATE.mfaAtivo === null) carregarMfa().then(render);
+  if(id==='perfil') loadAvisos().then(render);
   if(id==='perfil' && STATE.botsArquivados===null){
     loadBotsArquivados().then(render);
   }
@@ -2874,6 +2880,11 @@ function go(id){
 }
 
 function setDashPeriodo(p){ STATE.dashPeriodo = p; render(); }
+async function setDashBot(id){
+  STATE.dashBot = id || '';
+  try{ await loadMetrics(); }catch(e){ console.error('[setDashBot]', e); }
+  render();
+}
 
 // Nasce EXPANDIDA: com 16 itens em 4 grupos, comecar so com icones
 // esconde os nomes dos grupos e a pessoa nao ve a organizacao.
@@ -3248,7 +3259,15 @@ function pageDashboard(){
             `).join('')}
           </div>
         </div>
-        <p class="text-[12px]" style="color:var(--text-faint)">Os números e o gráfico abaixo seguem este período.</p>
+        ${(STATE.bots||[]).length > 1 ? `
+        <div>
+          <p class="text-[11px] mb-1.5" style="color:var(--text-faint)">Bot</p>
+          <select onchange="setDashBot(this.value)" style="min-width:190px">
+            <option value="">Todos os bots</option>
+            ${(STATE.bots||[]).map(b=>`<option value="${b.id}" ${STATE.dashBot===b.id?'selected':''}>${esc(b.name || b.username || 'bot')}</option>`).join('')}
+          </select>
+        </div>` : ''}
+        <p class="text-[12px]" style="color:var(--text-faint)">Os números e o gráfico abaixo seguem ${STATE.dashBot ? 'este período e este bot' : 'este período'}.</p>
       </div>
 
       <!-- MÉTRICAS: quatro cartões à esquerda, gráfico de receita à direita -->
@@ -7439,7 +7458,38 @@ function secPagamentos(e){
              ['spoiler','Escondido em spoiler']].map(([v,r])=>`
             <option value="${v}" ${(c.pix_formato||'mono')===v?'selected':''}>${r}</option>`).join('')}
         </select>
-      </div>` : ''}
+      </div>
+
+      ${(() => {
+        const rec = e.config?.pagamentos?.recuperacao || {};
+        const lemb = (Array.isArray(rec.lembretes) && rec.lembretes.length ? rec.lembretes : RECUP_PADRAO);
+        const linhas = [0,1,2].map(i => lemb[i] || { minutos:'', texto:'' });
+        return `
+      ${switchLinha('Recuperar PIX não pago', 'Lembra automaticamente quem gerou o PIX e não pagou', 'pg-rec-on', rec.ativo !== false, 'alternarCaixaRecuperacao()')}
+      <div class="surface rounded-xl p-5" id="pg-rec-box" style="${rec.ativo !== false ? '' : 'display:none'}">
+        <p class="text-[13px] font-medium mb-1 flex items-center gap-2">
+          <i data-lucide="bell-ring" style="width:14px;height:14px;color:var(--warn)"></i> Lembretes de pagamento
+        </p>
+        <p class="text-[11.5px] mb-3" style="color:var(--text-dim)">
+          Cada lembrete sai depois do tempo que você definir, contado a partir do PIX gerado. Se o PIX já expirou
+          (30 min), o botão vira “Gerar novo PIX”. Não envia de 22h às 8h e para quando o lead paga ou gera outro PIX.
+          Use <span class="font-mono">{first_name}</span>, <span class="font-mono">{plano}</span> e <span class="font-mono">{valor}</span>. Deixe o texto vazio para desligar um lembrete.
+        </p>
+        <div class="space-y-3">
+          ${linhas.map((l,i)=>`
+          <div class="flex items-start gap-2">
+            <div style="width:92px;flex-shrink:0">
+              <label class="mb-1 block text-[10.5px]" style="color:var(--text-faint)">Após (min)</label>
+              <input type="number" min="1" max="4000" id="pg-rec-min-${i}" value="${esc(String(l.minutos ?? ''))}" oninput="marcarSujo()" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <label class="mb-1 block text-[10.5px]" style="color:var(--text-faint)">Lembrete ${i+1}</label>
+              <textarea id="pg-rec-txt-${i}" rows="2" maxlength="600" oninput="marcarSujo()" placeholder="${i===2?'Opcional: um terceiro lembrete (ex.: 1440 min = 24 h)':''}">${esc(l.texto || '')}</textarea>
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>`;
+      })()}` : ''}
 
     <div class="surface rounded-xl p-5">
       <div class="flex flex-wrap items-center gap-2">
@@ -7459,10 +7509,32 @@ function secPagamentos(e){
 
 // Copia o que está nos campos para o config em memória (sem gravar no
 // banco), pra um re-render de toggle não descartar texto não salvo.
+const RECUP_PADRAO = [
+  { minutos: 10,  texto: '⏰ {first_name}, seu PIX de <b>{plano}</b> ({valor}) ainda está disponível. Copie o código e pague para liberar seu acesso.' },
+  { minutos: 120, texto: '😕 Seu PIX de <b>{plano}</b> expirou. Quer gerar um novo? É só tocar no botão abaixo.' },
+];
+function alternarCaixaRecuperacao(){
+  const box = document.getElementById('pg-rec-box');
+  const chk = document.getElementById('pg-rec-on');
+  if(box && chk) box.style.display = chk.checked ? '' : 'none';
+  marcarSujo();
+}
+// lê a tela dos lembretes; descarta linha sem texto ou sem minutos e ordena pelo tempo
+function lerRecuperacao(){
+  const on = document.getElementById('pg-rec-on');
+  if(!on) return null;
+  const lembretes = [0,1,2].map(i => ({
+    minutos: Math.round(Number(document.getElementById('pg-rec-min-'+i)?.value) || 0),
+    texto: (document.getElementById('pg-rec-txt-'+i)?.value || '').trim(),
+  })).filter(l => l.minutos >= 1 && l.texto).sort((a,b) => a.minutos - b.minutos);
+  return { ativo: !!on.checked, lembretes };
+}
+
 function guardarRascunhoPg(){
   const e = ed();
   const aba = e.pgAba || 'gerado';
   const pg = { ...(e.config?.pagamentos || {}) };
+  if(aba === 'gerado'){ const r = lerRecuperacao(); if(r) pg.recuperacao = r; }
   const atual = { ...(pg[aba] || {}) };
   const t = document.getElementById('pg-text');
   if(t) atual.texto = t.value;
@@ -7552,6 +7624,11 @@ async function salvarPagamentos(){
     atual.pix_formato = document.getElementById('pg-fmt')?.value || 'mono';
     if(!atual.bt_verificar && !atual.bt_copiar && !atual.pix_junto){
       toast('Sem botão e sem código junto, o lead não tem como pagar', 'warn'); return;
+    }
+    const rec = lerRecuperacao();
+    if(rec){
+      if(rec.ativo && !rec.lembretes.length){ toast('Preencha pelo menos um lembrete (tempo e texto) ou desligue a recuperação', 'warn'); return; }
+      pg.recuperacao = rec;
     }
   }
 
@@ -9972,6 +10049,38 @@ function pagePlans(){
 }
 
 /* ---------------- PERFIL ---------------- */
+/* ---- avisos no Telegram do dono (venda aprovada + resumo do dia) ---- */
+async function loadAvisos(){
+  const { data, error } = await sb.from('owner_notifications')
+    .select('telegram_chat_id,notif_bot_id,ativo,resumo_diario,link_expires_at').maybeSingle();
+  if(error){ console.error('[avisos]', error.message); STATE.avisos = null; return; }
+  STATE.avisos = data || null;
+}
+async function gerarCodigoAviso(){
+  const { data, error } = await sb.rpc('gerar_codigo_notificacao');
+  if(error || !data){ toast('Não consegui gerar o código', 'danger'); return; }
+  STATE.avisoCodigo = data;
+  render();
+}
+async function verificarVinculoAviso(){
+  await loadAvisos();
+  if(STATE.avisos?.telegram_chat_id){ STATE.avisoCodigo = null; toast('Telegram vinculado!'); }
+  else toast('Ainda não chegou. Mande o comando ao seu bot e tente de novo.', 'warn');
+  render();
+}
+async function alternarAviso(campo, valor){
+  const { error } = await sb.from('owner_notifications').update({ [campo]: !!valor, updated_at: new Date().toISOString() }).eq('owner_id', STATE.currentUser.id);
+  if(error){ toast('Erro ao salvar', 'danger'); }
+  await loadAvisos(); render();
+}
+async function desvincularAviso(){
+  if(!confirm('Parar de receber avisos no Telegram?')) return;
+  const { error } = await sb.rpc('desvincular_notificacao');
+  if(error){ toast('Erro ao desvincular', 'danger'); return; }
+  STATE.avisoCodigo = null;
+  await loadAvisos(); render();
+}
+
 function pagePerfil(){
   const user = STATE.currentUser;
   if(!user){
@@ -10016,6 +10125,49 @@ function pagePerfil(){
         ${mfa === null ? '' : mfa
           ? `<span class="perfil-selo ok"><i data-lucide="shield-check" style="width:13px;height:13px"></i> Conta protegida</span>`
           : `<span class="perfil-selo falta"><i data-lucide="shield-alert" style="width:13px;height:13px"></i> Só com senha</span>`}
+      </div>
+
+      <!-- AVISOS NO TELEGRAM: venda aprovada na hora + resumo do dia -->
+      <div class="perfil-secao">
+        <h2>Avisos no Telegram</h2>
+        <div class="regua"></div>
+      </div>
+      <div class="perfil-bloco" style="margin-bottom:18px">
+        ${(() => {
+          const a = STATE.avisos;
+          if(a === undefined) return `<p class="perfil-vazio">carregando...</p>`;
+          const ligado = !!(a && a.telegram_chat_id);
+          if(ligado) return `
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+              <i data-lucide="bell-ring" style="width:16px;height:16px;color:var(--pulse)"></i>
+              <h3 class="font-display" style="font-size:14px;font-weight:600;margin:0">Vinculado ao seu Telegram</h3>
+            </div>
+            <div class="space-y-2" style="margin-bottom:12px">
+              ${switchLinha('Avisar cada venda aprovada', 'Mensagem na hora, com valor, plano e total do dia', 'av-ativo', a.ativo !== false, "alternarAviso('ativo', this.checked)")}
+              ${switchLinha('Resumo do dia às 22h', 'Receita, vendas, PIX gerados e conversão', 'av-resumo', a.resumo_diario !== false, "alternarAviso('resumo_diario', this.checked)")}
+            </div>
+            <button class="btn btn-sm btn-danger-ghost" onclick="desvincularAviso()">
+              <i data-lucide="unlink" style="width:13px;height:13px"></i> Desvincular
+            </button>`;
+          const cod = STATE.avisoCodigo;
+          return `
+            <p style="font-size:12.5px;color:var(--text-dim);line-height:1.55;margin:0 0 12px">
+              Receba no seu Telegram um aviso a cada venda aprovada e um resumo do dia.
+              ${cod ? '' : 'Gere um código e mande para um dos seus bots.'}
+            </p>
+            ${cod ? `
+              <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px">
+                <p style="font-size:11px;color:var(--text-faint);margin:0 0 4px">Mande esta mensagem para qualquer um dos seus bots (vale 15 minutos):</p>
+                <p class="font-mono" style="font-size:15px;margin:0;user-select:all">/vincular ${esc(cod)}</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-sm btn-primary" onclick="verificarVinculoAviso()"><i data-lucide="refresh-cw" style="width:12px;height:12px"></i> Já mandei</button>
+                <button class="btn btn-sm btn-ghost" onclick="gerarCodigoAviso()">Gerar outro código</button>
+              </div>` : `
+              <button class="btn btn-primary" onclick="gerarCodigoAviso()">
+                <i data-lucide="bell-plus" style="width:13px;height:13px"></i> Vincular meu Telegram
+              </button>`}`;
+        })()}
       </div>
 
       <!-- SEGURANÇA primeiro: é o que guarda o token do bot, a sessão do
