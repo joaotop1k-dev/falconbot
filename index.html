@@ -2112,6 +2112,24 @@ html #app-root .dash-alerta{background:linear-gradient(120deg,color-mix(in srgb,
   .mstat-bar{display:block;height:4px;border-radius:99px;background:color-mix(in srgb,var(--cor) 16%,var(--border-soft));overflow:hidden;margin-top:7px}
   .mstat-bar i{display:block;height:100%;border-radius:99px;background:var(--cor);transition:width .5s}
 }
+/* mapa de desistência do funil (Analytics) */
+.funil-resumo{margin:0 0 14px;padding:10px 14px;border-radius:12px;font-size:12.5px;line-height:1.5;color:var(--text-dim);background:color-mix(in srgb,var(--warn) 9%,transparent);border:1px solid color-mix(in srgb,var(--warn) 28%,var(--border))}
+.funil-resumo b{color:var(--text);font-weight:600}
+.funil-resumo span{display:block;color:var(--text-faint);font-size:11.5px;margin-top:2px}
+.funil-lista{display:flex;flex-direction:column;gap:10px}
+.funil-linha{padding:10px 12px;border-radius:12px;border:1px solid var(--border-soft);background:var(--surface-2)}
+.funil-linha.maior{border-color:color-mix(in srgb,var(--warn) 55%,var(--border))}
+.funil-topo{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:7px}
+.funil-nome{font-size:13px;font-weight:500;min-width:0}
+.funil-nome em{font-style:normal;margin-left:8px;font-size:10.5px;letter-spacing:.3px;text-transform:uppercase;color:var(--text-faint)}
+.funil-num{display:flex;align-items:baseline;gap:10px;flex-shrink:0;font-size:12px}
+.funil-num strong{font-family:var(--font-display);font-size:18px;font-weight:600;min-width:28px;text-align:right}
+.funil-perda{color:var(--danger);font-size:11.5px}
+.funil-erro{color:var(--warn);font-size:11px}
+.funil-tag{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 8px;border-radius:99px;color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+.funil-barra{height:8px;border-radius:99px;background:color-mix(in srgb,var(--signal) 10%,var(--border-soft));overflow:hidden}
+.funil-barra i{display:block;height:100%;border-radius:99px;transition:width .5s}
+@media (max-width:767px){ .funil-topo{flex-direction:column;gap:4px} .funil-num{justify-content:space-between;width:100%} }
 @media (max-width:767px){ .dash-topo{padding:14px 16px} .dash-oi{font-size:19px} .dash-ctrl{width:100%} .seg{flex:1} .seg button{flex:1} .mstat-bar{display:none} }
 </style>
 
@@ -2682,6 +2700,7 @@ const STATE = {
   currentUser: null,
   dashPeriodo: 'hoje',
   dashBot: '',   // '' = todos os bots
+  funilDes: undefined,   // mapa de desistência do funil (aba Analytics)
   avisos: undefined, avisoCodigo: null,   // avisos de venda no Telegram do dono
   dashOculto: (() => { try { return localStorage.getItem('falcon_dash_oculto') === '1'; } catch { return false; } })(),
   tema: (localStorage.getItem('falconbot_tema') === 'azul') ? 'azul' : 'vermelho',
@@ -2927,6 +2946,7 @@ function go(id){
   }
   if(id==='perfil' && STATE.mfaAtivo === null) carregarMfa().then(render);
   if(id==='perfil') loadAvisos().then(render);
+  if(id==='analytics') loadFunilDesistencia().then(render);
   if(id==='perfil' && STATE.botsArquivados===null){
     loadBotsArquivados().then(render);
   }
@@ -9963,6 +9983,104 @@ async function removeTag(id){
   render();
 }
 
+/* ---------------- MAPA DE DESISTÊNCIA DO FUNIL ----------------
+   Quantos leads chegaram a cada etapa (do /start até o pagamento) e onde
+   a maior parte sai. Vem da função funil_desistencia (roda como o usuário,
+   então o RLS já limita aos funis dele). */
+const FUNIL_TIPO = {
+  start:'Entrou no bot', message:'Mensagem', capture:'Pergunta', plan:'Viu os planos', payment:'Viu os planos',
+  upsell:'Upsell', downsell:'Downsell', orderbump:'Order bump', pack:'Pack', previa:'Prévia', card:'Cartão',
+  delay:'Espera', delay_random:'Espera', typing:'Digitando', condition:'Condição', ab_split:'Teste A/B',
+  voice:'Áudio', audio:'Áudio', document:'Arquivo', video_note:'Vídeo', location:'Localização',
+  tag_add:'Etiqueta', tag_remove:'Etiqueta', variable_set:'Variável', group_add:'Entrada no grupo',
+  group_remove:'Saída do grupo', redirect_flow:'Outro funil', finish:'Fim', pix:'Gerou o PIX', pago:'Pagou'
+};
+async function loadFunilDesistencia(){
+  const flows = STATE.flows || [];
+  const cur = STATE.funilDes || {};
+  if(!flows.length){ STATE.funilDes = { flowId:null, dias:cur.dias || 30, rows:[] }; return; }
+  const flowId = flows.find(f => f.id === cur.flowId)?.id || flows[0].id;
+  const dias = cur.dias || 30;
+  const { data, error } = await sb.rpc('funil_desistencia', { p_flow_id: flowId, p_dias: dias });
+  if(error) console.error('[funil_desistencia]', error.message);
+  STATE.funilDes = { flowId, dias, rows: data || [], erro: !!error };
+}
+function setFunilDes(campo, valor){
+  STATE.funilDes = { ...(STATE.funilDes || {}), [campo]: campo === 'dias' ? Number(valor) : valor };
+  loadFunilDesistencia().then(render);
+}
+function blocoFunil(){
+  const fd = STATE.funilDes;
+  const flows = STATE.flows || [];
+  const cabeca = `
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <h2 class="font-display text-[15px] font-semibold flex items-center gap-2">
+          <i data-lucide="filter" style="width:15px;height:15px;color:var(--signal)"></i> Onde os leads desistem
+        </h2>
+        <p class="text-[12px] mt-0.5" style="color:var(--text-dim)">Quantos leads chegam a cada etapa do funil, até o pagamento.</p>
+      </div>
+      ${flows.length ? `
+      <div class="flex flex-wrap items-center gap-2">
+        ${flows.length > 1 ? `<select onchange="setFunilDes('flowId', this.value)" aria-label="Funil">
+          ${flows.map(f => `<option value="${f.id}" ${fd?.flowId === f.id ? 'selected' : ''}>${esc(f.name || 'Funil')}</option>`).join('')}
+        </select>` : ''}
+        <div class="seg" role="group" aria-label="Período">
+          ${[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']].map(([d,l]) =>
+            `<button type="button" class="${(fd?.dias || 30) === d ? 'on' : ''}" onclick="setFunilDes('dias', ${d})">${l}</button>`).join('')}
+        </div>
+      </div>` : ''}
+    </div>`;
+
+  if(fd === undefined) return `<div class="surface rounded-xl p-5">${cabeca}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  const rows = (fd.rows || []).map(r => ({ ...r, chegaram: Number(r.chegaram), falharam: Number(r.falharam) }));
+  const comDados = rows.length && rows[0].chegaram > 0;
+  if(!flows.length || !comDados){
+    return `<div class="surface rounded-xl p-5">${cabeca}
+      <p class="text-[13px]" style="color:var(--text-faint)">${!flows.length ? 'Crie um funil para ver o mapa.' : 'Nenhum lead passou por este funil nesse período ainda.'}</p></div>`;
+  }
+  const topo = Math.max(1, rows[0].chegaram);
+  // maior perda entre duas etapas seguidas (só conta quando a etapa seguinte tem menos leads)
+  let iMaior = -1, maior = 0;
+  rows.forEach((r, i) => { if(i > 0){ const p = rows[i-1].chegaram - r.chegaram; if(p > maior){ maior = p; iMaior = i; } } });
+  const nome = r => {
+    if(r.tipo === 'pix' || r.tipo === 'pago' || r.tipo === 'start') return FUNIL_TIPO[r.tipo];
+    const generico = /^(node|n|step|no)[_-]?\d*$/i.test(r.node_key);
+    const bonito = String(r.node_key).replace(/[_-]+/g, ' ').replace(/^\w/, c => c.toUpperCase());
+    return generico ? (FUNIL_TIPO[r.tipo] || bonito) : bonito;
+  };
+  const linhas = rows.map((r, i) => {
+    const pct = Math.round(r.chegaram / topo * 100);
+    const prev = i > 0 ? rows[i-1].chegaram : null;
+    const perda = prev != null ? Math.max(0, prev - r.chegaram) : 0;
+    const perdaPct = prev ? Math.round(perda / prev * 100) : 0;
+    const ehMaior = i === iMaior && maior > 0;
+    const cor = r.tipo === 'pago' ? 'var(--pulse)' : r.tipo === 'pix' ? 'var(--violet)' : 'var(--signal)';
+    return `
+      <div class="funil-linha ${ehMaior ? 'maior' : ''}">
+        <div class="funil-topo">
+          <span class="funil-nome">${esc(nome(r))}${r.tipo !== 'pix' && r.tipo !== 'pago' && r.tipo !== 'start' ? `<em>${esc(FUNIL_TIPO[r.tipo] || r.tipo)}</em>` : ''}</span>
+          <span class="funil-num">
+            ${ehMaior ? '<b class="funil-tag">maior perda</b>' : ''}
+            ${perda > 0 ? `<span class="funil-perda">−${perda} (${perdaPct}%)</span>` : ''}
+            ${r.falharam ? `<span class="funil-erro" title="Falhou ao executar nesta etapa">${r.falharam} com erro</span>` : ''}
+            <strong>${r.chegaram}</strong>
+          </span>
+        </div>
+        <div class="funil-barra"><i style="width:${Math.max(pct, r.chegaram ? 2 : 0)}%;background:${cor}"></i></div>
+      </div>`;
+  }).join('');
+  const resumo = iMaior > 0
+    ? `A maior perda é entre <b>${esc(nome(rows[iMaior-1]))}</b> e <b>${esc(nome(rows[iMaior]))}</b>: ${maior} ${maior === 1 ? 'lead saiu' : 'leads saíram'} (${Math.round(maior / Math.max(1, rows[iMaior-1].chegaram) * 100)}%).`
+    : 'Nenhuma perda entre as etapas neste período.';
+  const pagos = rows.find(r => r.tipo === 'pago')?.chegaram || 0;
+  return `<div class="surface rounded-xl p-5">${cabeca}
+    <div class="funil-resumo">${resumo} <span>${pagos} ${pagos === 1 ? 'lead pagou' : 'leads pagaram'} de ${topo}.</span></div>
+    <div class="funil-lista">${linhas}</div>
+    <p class="text-[11px] mt-3" style="color:var(--text-faint)">Conta leads únicos por etapa. Em funis com ramificação, uma etapa pode ter mais leads que a anterior.</p>
+  </div>`;
+}
+
 /* ---------------- ANALYTICS ---------------- */
 // Esta tela mostrava 186 usuarios, 412 fluxos, 0.8% de erro e um
 // grafico de barras gerado por (i*37)%90 - tudo inventado. Agora e
@@ -10002,6 +10120,8 @@ function pageAnalytics(){
         ${statCard('Conclusão de fluxos', taxaConclusao + '%', 'check-circle-2', 'var(--violet)')}
         ${statCard('Assinantes VIP', m.vipAtivos, 'shield-check', 'var(--warn)')}
       </div>
+
+      ${blocoFunil()}
 
       <div class="surface rounded-xl p-5">
         <h2 class="font-display text-[15px] font-semibold mb-4">Receita aprovada — últimos 14 dias</h2>
