@@ -1966,6 +1966,93 @@
   .valor-oculto{ filter:blur(8px); user-select:none; transition:filter .15s }
 
   /* ==================================================================
+     COMPONENTES DE FORMULÁRIO (todas as telas)
+     ================================================================== */
+  /* Caixa de marcar: no lugar do quadrado branco do navegador */
+  html #app-root input[type="checkbox"]:not(.tgl), html .modal-root input[type="checkbox"]:not(.tgl){
+    appearance:none; -webkit-appearance:none; width:18px; height:18px; flex-shrink:0; padding:0; cursor:pointer;
+    border:1.5px solid var(--border-strong); background:var(--surface-2);
+    display:inline-grid; place-content:center; transition:background .15s, border-color .15s, box-shadow .15s;
+  }
+  html #app-root input[type="checkbox"]:not(.tgl):hover, html .modal-root input[type="checkbox"]:not(.tgl):hover{ border-color:var(--signal) }
+  html #app-root input[type="checkbox"]:not(.tgl):checked, html .modal-root input[type="checkbox"]:not(.tgl):checked{
+    background:var(--signal); border-color:var(--signal);
+  }
+  html #app-root input[type="checkbox"]:not(.tgl):checked::after, html .modal-root input[type="checkbox"]:not(.tgl):checked::after{
+    content:''; width:9px; height:5px; border-left:2px solid #fff; border-bottom:2px solid #fff;
+    transform:translateY(-1px) rotate(-45deg);
+  }
+  html #app-root input[type="checkbox"]:focus-visible, html .modal-root input[type="checkbox"]:focus-visible{ box-shadow:0 0 0 3px var(--signal-ring); outline:none }
+
+  /* Interruptor (linhas "ligar/desligar"): checkbox com a classe .tgl */
+  html #app-root input.tgl, html .modal-root input.tgl{
+    appearance:none; -webkit-appearance:none; width:38px; height:22px; padding:0; flex-shrink:0; cursor:pointer;
+    border:0; border-radius:99px !important; background:var(--border-strong); position:relative; transition:background .18s;
+  }
+  html #app-root input.tgl::after, html .modal-root input.tgl::after{
+    content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.35); transition:transform .18s;
+  }
+  html #app-root input.tgl:checked, html .modal-root input.tgl:checked{ background:var(--signal) }
+  html #app-root input.tgl:checked::after, html .modal-root input.tgl:checked::after{ transform:translateX(16px) }
+  html #app-root input.tgl:focus-visible, html .modal-root input.tgl:focus-visible{ box-shadow:0 0 0 3px var(--signal-ring); outline:none }
+
+  /* Lista suspensa com seta própria (a do navegador some com o tema e fica crua) */
+  html :where(#main, .modal-root) select{
+    appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:34px;
+    background-repeat:no-repeat; background-position:right 12px center; background-size:12px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b93a7' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  /* Excluir: discreto até passar o mouse (antes era um círculo vermelho gritando em cada linha) */
+  html #app-root #main .btn-danger-ghost{ color:var(--text-faint); border-color:var(--border-soft); background:transparent }
+  html #app-root #main .btn-danger-ghost:hover{ color:var(--danger); border-color:var(--danger); background:var(--danger-dim) }
+
+  /* Quadros de upload de mídia: vazio tracejado com "+", enviado em verde com o nome do arquivo */
+  .midia-grade{ display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px }
+  .midia-tile{
+    position:relative; height:78px; border-radius:12px; overflow:hidden; transition:.15s;
+    border:1.5px dashed var(--border-strong); background:var(--surface-2);
+  }
+  .midia-tile:hover{ border-color:var(--signal); background:color-mix(in srgb, var(--signal) 7%, var(--surface-2)) }
+  .midia-tile.tem{ border-style:solid; border-color:color-mix(in srgb, var(--pulse) 55%, var(--border)); background:color-mix(in srgb, var(--pulse) 8%, var(--surface-2)) }
+  .midia-chip{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:5px; padding:0 8px; pointer-events:none; color:var(--text-faint); font-size:11px; font-weight:500;
+  }
+  .midia-chip span{ max-width:100%; font-size:10.5px }
+  .midia-tile:hover .midia-chip{ color:var(--signal) }
+  .midia-tile.tem .midia-chip, .midia-tile.tem:hover .midia-chip{ color:var(--pulse) }
+  .midia-up{ position:absolute; inset:0; cursor:pointer; z-index:1 }
+  .midia-x{
+    position:absolute; top:5px; right:5px; z-index:2; width:20px; height:20px; border:0; border-radius:99px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); color:#fff;
+  }
+  .midia-x:hover{ background:var(--danger) }
+  .midia-st{ position:absolute; bottom:3px; left:0; right:0; z-index:2; text-align:center; font-size:9.5px; color:var(--text-faint); pointer-events:none }
+
+  /* Mais vida no painel: fundo com brilho suave da cor da marca em vez de chapado */
+  html #app-root #main{
+    background-repeat:no-repeat;
+    background-image:radial-gradient(1000px 420px at 15% -6%, color-mix(in srgb, var(--signal) 9%, transparent), transparent 70%);
+  }
+  /* Título de bloco com barra de acento */
+  .secao-titulo::before{
+    content:''; display:inline-block; width:3px; height:15px; border-radius:2px; margin-right:9px;
+    background:var(--signal); vertical-align:-2px;
+  }
+  /* Editor: cartões com borda e brilho levemente tingidos, menu com destaque */
+  html #app-root .fe-root .surface{
+    border-color:color-mix(in srgb, var(--signal) 15%, var(--border-soft)) !important;
+    background-image:linear-gradient(180deg, color-mix(in srgb, var(--signal) 6%, transparent), transparent 130px) !important;
+  }
+  html #app-root .fe-root .editor-grupo{ color:color-mix(in srgb, var(--signal) 70%, var(--text-faint)) !important }
+  html #app-root .fe-root .nav-item.active{
+    background:color-mix(in srgb, var(--signal) 15%, transparent) !important; color:var(--signal) !important;
+    box-shadow:inset 3px 0 0 var(--signal);
+  }
+
+  /* ==================================================================
      EDITOR DE FUNIL — tipografia e campos
      Dois problemas juntos faziam o editor parecer pesado e desalinhado:
      1) o tema global força todo <h1> em 32px e todo <h2> em 24px com
@@ -3742,24 +3829,25 @@ function nomeMidia(url){
   } catch { return url; }
 }
 
+// Cada mídia é um quadro: vazio (tracejado, "+") ou enviado (verde, com o nome do arquivo).
+// Os ids (-chip, -clear, -status, -tile) são os mesmos de antes, então o envio e a remoção seguem iguais.
 function linhaMidia(idBase, i, valorAtual, placeholder){
+  const tem = !!valorAtual;
   return `
-    <div class="flex items-center gap-1.5">
+    <div class="midia-tile ${tem ? 'tem' : ''}" id="${idBase}-${i}-tile" title="${tem ? esc(nomeMidia(valorAtual)) : 'Clique para enviar foto ou vídeo'}">
       <input id="${idBase}-${i}" type="hidden" value="${esc(valorAtual)}" />
-      <div id="${idBase}-${i}-chip" class="w-full flex items-center gap-1.5 rounded-lg px-2.5 font-mono text-[11.5px] truncate"
-           style="height:32px;background:var(--surface-2);border:1px solid var(--border);color:${valorAtual?'var(--text)':'var(--text-faint)'}">
-        <i data-lucide="${valorAtual ? 'file-check-2' : 'image-off'}" style="width:12px;height:12px;flex-shrink:0"></i>
-        <span class="truncate">${valorAtual ? esc(nomeMidia(valorAtual)) : placeholder}</span>
+      <div id="${idBase}-${i}-chip" class="midia-chip">
+        <i data-lucide="${tem ? 'file-check-2' : 'image-plus'}" style="width:20px;height:20px;flex-shrink:0"></i>
+        <span class="truncate">${tem ? esc(nomeMidia(valorAtual)) : (i === 0 ? 'Adicionar mídia' : 'Opcional')}</span>
       </div>
-      <label class="btn btn-ghost btn-sm shrink-0" style="cursor:pointer; padding:6px 8px" title="Enviar arquivo (foto ou vídeo)">
-        <i data-lucide="upload" style="width:13px;height:13px"></i>
+      <label class="midia-up" title="Enviar arquivo (foto ou vídeo)">
         <input type="file" accept="image/*,video/*" style="display:none" onchange="handleUploadMidia(event,'${idBase}',${i})" />
       </label>
-      <button type="button" id="${idBase}-${i}-clear" class="btn btn-ghost btn-sm shrink-0" style="padding:6px 8px;${valorAtual?'':'display:none'}"
+      <button type="button" id="${idBase}-${i}-clear" class="midia-x" style="${tem ? '' : 'display:none'}"
               title="Remover arquivo" onclick="removerMidia('${idBase}',${i})">
-        <i data-lucide="x" style="width:13px;height:13px"></i>
+        <i data-lucide="x" style="width:11px;height:11px"></i>
       </button>
-      <span id="${idBase}-${i}-status" class="text-[10px] font-mono shrink-0" style="color:var(--text-faint)"></span>
+      <span id="${idBase}-${i}-status" class="midia-st"></span>
     </div>`;
 }
 
@@ -3767,10 +3855,12 @@ function removerMidia(idBase, i){
   const input = document.getElementById(`${idBase}-${i}`);
   const chip = document.getElementById(`${idBase}-${i}-chip`);
   const clearBtn = document.getElementById(`${idBase}-${i}-clear`);
+  const tile = document.getElementById(`${idBase}-${i}-tile`);
   if(input) input.value = '';
+  if(tile){ tile.classList.remove('tem'); tile.title = 'Clique para enviar foto ou vídeo'; }
   if(chip){
-    chip.style.color = 'var(--text-faint)';
-    chip.innerHTML = `<i data-lucide="image-off" style="width:12px;height:12px;flex-shrink:0"></i><span class="truncate">Nenhum arquivo enviado</span>`;
+    chip.style.color = '';
+    chip.innerHTML = `<i data-lucide="image-plus" style="width:20px;height:20px;flex-shrink:0"></i><span class="truncate">${i === 0 ? 'Adicionar mídia' : 'Opcional'}</span>`;
     if(window.lucide) lucide.createIcons();
   }
   if(clearBtn) clearBtn.style.display = 'none';
@@ -3817,10 +3907,12 @@ async function handleUploadMidia(event, idBase, i){
 
   const { data } = sb.storage.from('midias').getPublicUrl(caminho);
   if(input) input.value = data.publicUrl;
+  const tile = document.getElementById(`${idBase}-${i}-tile`);
+  if(tile){ tile.classList.add('tem'); tile.title = nomeMidia(data.publicUrl); }
   if(chip){
     chip.style.opacity = '1';
-    chip.style.color = 'var(--text)';
-    chip.innerHTML = `<i data-lucide="file-check-2" style="width:12px;height:12px;flex-shrink:0"></i><span class="truncate">${esc(nomeMidia(data.publicUrl))}</span>`;
+    chip.style.color = '';
+    chip.innerHTML = `<i data-lucide="file-check-2" style="width:20px;height:20px;flex-shrink:0"></i><span class="truncate">${esc(nomeMidia(data.publicUrl))}</span>`;
     if(window.lucide) lucide.createIcons();
   }
   if(clearBtn) clearBtn.style.display = '';
@@ -6210,8 +6302,8 @@ function camposMidiaN(idBase, midias, max, rotulo){
       <p class="text-[11px]" style="color:var(--text-dim)">${rotulo}</p>
       <span class="text-[10px] font-mono" style="color:var(--text-faint)">${usadas}/${max}</span>
     </div>
-    <div class="space-y-1.5">
-      ${lista.map((v,i)=> linhaMidia(idBase, i, v, `Nenhum arquivo enviado ${i===0?'(primeira)':'(opcional)'}`)).join('')}
+    <div class="midia-grade">
+      ${lista.map((v,i)=> linhaMidia(idBase, i, v, '')).join('')}
     </div>`;
 }
 function lerMidiasN(idBase, max){
@@ -6227,7 +6319,7 @@ function switchLinha(rotulo, sub, id, ligado, onchange){
         <span class="block text-[12.5px]">${rotulo}</span>
         ${sub ? `<span class="block text-[11px] leading-snug" style="color:var(--text-faint)">${sub}</span>` : ''}
       </span>
-      <input type="checkbox" id="${id}" ${ligado?'checked':''} onchange="${onchange||'marcarSujo()'}" style="flex-shrink:0" />
+      <input type="checkbox" class="tgl" id="${id}" ${ligado?'checked':''} onchange="${onchange||'marcarSujo()'}" style="flex-shrink:0" />
     </label>`;
 }
 
@@ -6768,7 +6860,7 @@ function cabecalho(titulo, sub, extra){
   return `
     <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
       <div>
-        <h2 class="font-display text-[15px] font-semibold">${titulo}</h2>
+        <h2 class="font-display text-[15px] font-semibold secao-titulo">${titulo}</h2>
         <p class="text-[12px] mt-0.5" style="color:var(--text-faint)">${sub}</p>
       </div>
       ${extra || ''}
@@ -6806,8 +6898,8 @@ function camposMidia(idBase, midias){
   const lista = [0,1,2].map(i => midias[i] || '');
   return `
     <p class="text-[11px] mb-1.5" style="color:var(--text-dim)">Mídias (até 3 — envie foto ou vídeo do computador)</p>
-    <div class="space-y-1.5">
-      ${lista.map((v,i)=> linhaMidia(idBase, i, v, `Nenhum arquivo enviado ${i===0?'(principal)':'(opcional)'}`)).join('')}
+    <div class="midia-grade">
+      ${lista.map((v,i)=> linhaMidia(idBase, i, v, '')).join('')}
     </div>
     <p class="text-[10.5px] mt-1.5" style="color:var(--text-faint)">
       Clique no ícone de upload pra escolher foto ou vídeo do computador. Na primeira vez o bot sobe o arquivo pro Telegram; depois reaproveita o mesmo <span class="font-mono">file_id</span>, então o envio fica instantâneo.
