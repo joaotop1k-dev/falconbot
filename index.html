@@ -7053,8 +7053,9 @@ function secPagamentos(e){
         </button>
       </div>
       <p class="text-[11.5px] mt-3 leading-relaxed" style="color:var(--text-faint)">
-        A aprovação hoje é manual na aba Pedidos. Quando um gateway PIX entrar, ele chama a mesma
-        rota de aprovação por webhook e estes textos passam a sair sozinhos — nada aqui muda.
+        Com um gateway ativo, o PIX é gerado e o pagamento é aprovado sozinho. Pedidos sem PIX
+        gerado você ainda aprova à mão na aba Pedidos. Atenção: por enquanto o bot usa o texto
+        padrão do PIX; os campos acima ainda não mudam a mensagem enviada ao lead.
       </p>
     </div>`;
 }
@@ -11817,6 +11818,14 @@ const PAGES = {
 function render(){
   renderNav();
   renderMetricsStrip();
+  // Dentro do editor de funil a faixa de métricas só tira altura de quem está
+  // montando o funil (~100px de ~600). `important` inline para vencer o
+  // `display:grid !important` que o CSS do celular aplica à faixa.
+  const faixa = document.getElementById('metrics-strip');
+  if(faixa){
+    if(current === 'flows' && STATE.flowEditor) faixa.style.setProperty('display', 'none', 'important');
+    else faixa.style.removeProperty('display');
+  }
   document.getElementById('main').innerHTML = PAGES[current]();
   document.querySelectorAll('.modal-root').forEach(m=>m.remove());
   if(modal){
