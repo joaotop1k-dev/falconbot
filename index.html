@@ -10219,7 +10219,7 @@ function pagePlans(){
 /* ---- avisos no Telegram do dono (venda aprovada + resumo do dia) ---- */
 async function loadAvisos(){
   const { data, error } = await sb.from('owner_notifications')
-    .select('telegram_chat_id,notif_bot_id,ativo,resumo_diario,link_expires_at').maybeSingle();
+    .select('telegram_chat_id,notif_bot_id,ativo,resumo_diario,resumo_semanal,link_expires_at').maybeSingle();
   if(error){ console.error('[avisos]', error.message); STATE.avisos = null; return; }
   STATE.avisos = data || null;
 }
@@ -10312,6 +10312,7 @@ function pagePerfil(){
             <div class="space-y-2" style="margin-bottom:12px">
               ${switchLinha('Avisar cada venda aprovada', 'Mensagem na hora, com valor, plano e total do dia', 'av-ativo', a.ativo !== false, "alternarAviso('ativo', this.checked)")}
               ${switchLinha('Resumo do dia às 22h', 'Receita, vendas, PIX gerados e conversão', 'av-resumo', a.resumo_diario !== false, "alternarAviso('resumo_diario', this.checked)")}
+              ${switchLinha('Relatório da semana, segunda às 8h', 'Receita contra a semana anterior, plano campeão, melhor dia e novos leads', 'av-semanal', a.resumo_semanal !== false, "alternarAviso('resumo_semanal', this.checked)")}
             </div>
             <button class="btn btn-sm btn-danger-ghost" onclick="desvincularAviso()">
               <i data-lucide="unlink" style="width:13px;height:13px"></i> Desvincular
