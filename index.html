@@ -2849,20 +2849,100 @@ function gaugeCard(label, pct, caption){
       <p class="text-[11px] text-center" style="color:var(--text-faint)">${caption}</p>
     </div>`;
 }
+// Cabeçalho de todas as telas: cartão com ícone, título e ações, na mesma linguagem do dashboard
 function pageHeader(icon, title, subtitle, right){
   return `
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <span class="flex h-10 w-10 items-center justify-center shrink-0" style="background:color-mix(in srgb, var(--signal) 13%, transparent)">
+    <div class="surface rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="flex h-10 w-10 items-center justify-center shrink-0 rounded-xl" style="background:color-mix(in srgb, var(--signal) 13%, transparent)">
           <i data-lucide="${icon}" style="width:18px;height:18px;color:var(--signal)"></i>
         </span>
-        <div>
-          <h1 class="font-display text-2xl font-semibold">${title}</h1>
+        <div class="min-w-0">
+          <h1 class="font-display">${title}</h1>
           <p class="text-[13px] mt-0.5" style="color:var(--text-dim)">${subtitle}</p>
         </div>
       </div>
       ${right || ''}
     </div>`;
+}
+
+// Cartões de resumo no topo das telas de lista (mesmo cartão do dashboard)
+function resumo(itens){
+  return `
+    <div class="grid grid-cols-2 gap-3 ${itens.length > 3 ? 'md:grid-cols-4' : 'md:grid-cols-3'}">
+      ${itens.map(i => kpiCard(i.rot, i.icone, i.cor || 'var(--signal)', String(i.valor),
+        i.sub ? `<p class="text-[10.5px]" style="color:var(--text-faint)">${i.sub}</p>` : '')).join('')}
+    </div>`;
+}
+const inicioDeHoje = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+
+function resumoLeads(){
+  const ls = STATE.leads || [], ini = inicioDeHoje();
+  const compraram = new Set((STATE.orders || []).filter(o => o.status === 'approved').map(o => o.lead_id));
+  const comCompra = ls.filter(l => compraram.has(l.id)).length;
+  return resumo([
+    { rot:'Total de leads', icone:'users', valor:ls.length, sub:'em todos os bots' },
+    { rot:'Ativos hoje', icone:'zap', valor:ls.filter(l => l.lastRaw && new Date(l.lastRaw) >= ini).length, sub:'falaram com o bot hoje' },
+    { rot:'Já compraram', icone:'shopping-cart', cor:'var(--pulse)', valor:comCompra, sub: ls.length ? Math.round(comCompra / ls.length * 100) + '% dos leads' : '—' },
+    { rot:'Bloquearam o bot', icone:'user-x', cor:'var(--warn)', valor:ls.filter(l => l.status === 'blocked').length, sub:'não recebem mensagens' },
+  ]);
+}
+function resumoAssinaturas(){
+  const s = STATE.subscriptions || [], agora = Date.now();
+  const vigente = x => x.status === 'active' && (!x.current_period_end || new Date(x.current_period_end) > agora);
+  return resumo([
+    { rot:'Assinaturas ativas', icone:'shield-check', cor:'var(--pulse)', valor:s.filter(vigente).length, sub:'com acesso agora' },
+    { rot:'Vencem em 7 dias', icone:'clock', cor:'var(--warn)', valor:s.filter(x => vigente(x) && x.current_period_end && new Date(x.current_period_end) - agora <= 7 * 86400000).length, sub:'bom momento para avisar' },
+    { rot:'Vencidas', icone:'calendar-x', cor:'var(--danger)', valor:s.filter(x => x.status === 'expired').length, sub:'já removidas do grupo' },
+    { rot:'Canceladas', icone:'ban', cor:'var(--text-faint)', valor:s.filter(x => x.status === 'cancelled').length, sub:'revogadas à mão' },
+  ]);
+}
+function resumoGrupos(){
+  const g = STATE.vipGroups || [];
+  const prontos = g.filter(x => x.bot_is_admin && x.can_invite && x.can_restrict).length;
+  return resumo([
+    { rot:'Grupos e canais', icone:'shield', valor:g.length, sub:'cadastrados' },
+    { rot:'Prontos para vender', icone:'check-circle-2', cor:'var(--pulse)', valor:prontos, sub:'bot é admin e tem permissão' },
+    { rot:'Sem permissão', icone:'shield-alert', cor:'var(--warn)', valor:g.length - prontos, sub:'precisam de ajuste' },
+    { rot:'Planos vinculados', icone:'credit-card', cor:'var(--violet)', valor:(STATE.plans || []).filter(p => p.vipGroupId).length, sub:'liberam um grupo' },
+  ]);
+}
+function resumoCampanhas(){
+  const c = STATE.campaigns || [];
+  return resumo([
+    { rot:'Campanhas', icone:'megaphone', valor:c.length, sub:'criadas' },
+    { rot:'Em andamento', icone:'send', cor:'var(--signal)', valor:c.filter(x => x.status === 'RUNNING').length, sub:'enviando agora' },
+    { rot:'Concluídas', icone:'check-circle-2', cor:'var(--pulse)', valor:c.filter(x => x.status === 'FINISHED').length, sub:'envio terminado' },
+    { rot:'Mensagens enviadas', icone:'mail', cor:'var(--violet)', valor:c.reduce((t, x) => t + (x.sent || 0), 0), sub:'somando todas' },
+  ]);
+}
+function resumoPlanos(){
+  const p = (STATE.plans || []), ativos = p.filter(x => x.status === 'active');
+  const precos = ativos.map(x => Number(x.price) || 0);
+  const media = precos.length ? precos.reduce((t, v) => t + v, 0) / precos.length : 0;
+  return resumo([
+    { rot:'Planos ativos', icone:'credit-card', valor:ativos.length, sub:`de ${p.length} cadastrados` },
+    { rot:'Preço médio', icone:'dollar-sign', cor:'var(--pulse)', valor:moeda(media), sub:'entre os ativos' },
+    { rot:'Mais barato', icone:'trending-down', cor:'var(--violet)', valor:moeda(precos.length ? Math.min(...precos) : 0), sub:'plano ativo' },
+    { rot:'Mais caro', icone:'trending-up', cor:'var(--warn)', valor:moeda(precos.length ? Math.max(...precos) : 0), sub:'plano ativo' },
+  ]);
+}
+function resumoBots(){
+  const b = STATE.bots || [];
+  return resumo([
+    { rot:'Bots conectados', icone:'bot', valor:b.length, sub:'nesta conta' },
+    { rot:'Online', icone:'activity', cor:'var(--pulse)', valor:b.filter(x => x.status === 'ACTIVE').length, sub:'recebendo mensagens' },
+    { rot:'Desligados', icone:'power-off', cor:'var(--text-faint)', valor:b.filter(x => x.status !== 'ACTIVE').length, sub:'não respondem' },
+    { rot:'Webhook assinado', icone:'shield-check', cor:'var(--signal)', valor:b.filter(x => x.protegido).length, sub:'conexão protegida' },
+  ]);
+}
+function resumoLogs(){
+  const l = STATE.logs || [];
+  return resumo([
+    { rot:'Eventos recentes', icone:'scroll-text', valor:l.length, sub:'últimos 100' },
+    { rot:'Tipos de evento', icone:'tags', cor:'var(--violet)', valor:new Set(l.map(x => x.type)).size, sub:'bot, tag, campanha...' },
+    { rot:'Último evento', icone:'clock', cor:'var(--pulse)', valor:l[0] ? esc(l[0].time) : '—', sub:l[0] ? esc(String(l[0].msg).slice(0, 38)) : 'nada ainda' },
+  ]);
 }
 function statusBadge(status){
   const map = {
@@ -2871,7 +2951,9 @@ function statusBadge(status){
     FINISHED:['var(--pulse)','var(--pulse-dim)'], PAUSED:['var(--warn)','var(--warn-dim)'],
     CANCELLED:['var(--danger)','var(--danger-dim)'], SCHEDULED:['var(--violet)','rgba(167,139,250,.14)'],
   };
-  const [fg,bg] = map[status] || map.DRAFT;
+  // 'active', 'blocked' etc. chegam em minúsculas do banco; sem isto caíam todos na cor de rascunho
+  map.BLOCKED = ['var(--danger)','var(--danger-dim)'];
+  const [fg,bg] = map[String(status).toUpperCase()] || map.DRAFT;
   return `<span class="badge" style="color:${fg}; background:${bg}">${status}</span>`;
 }
 
@@ -3182,6 +3264,7 @@ function pageBots(){
   return `
     <div class="space-y-6 fade-in">
       ${pageHeader('bot', 'Bots', 'Conecte e gerencie seus bots do Telegram', `<button class="btn btn-primary" onclick="openModal('addBot')"><i data-lucide="plus" style="width:15px;height:15px"></i> Adicionar Bot</button>`)}
+      ${resumoBots()}
       <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         ${STATE.bots.map(b => `
           <div class="card-hover surface rounded-xl p-5">
@@ -8367,8 +8450,9 @@ function pageLeads(){
   });
   return `
     <div class="space-y-6 fade-in">
-      ${pageHeader('users', 'Leads', `${filtered.length} de ${STATE.leads.length} usuários`, `<select class="w-56"><option>Atendimento Vendas</option></select>`)}
-      <div class="flex flex-wrap items-center gap-3">
+      ${pageHeader('users', 'Leads', `${filtered.length} de ${STATE.leads.length} usuários`)}
+      ${resumoLeads()}
+      <div class="surface rounded-xl px-4 py-3 flex flex-wrap items-center gap-3">
         <div class="relative">
           <i data-lucide="search" class="absolute left-3 top-2.5" style="width:14px;height:14px;color:var(--text-faint)"></i>
           <input placeholder="Buscar por nome, username ou ID" value="${esc(f.search)}" oninput="STATE.leadFilter.search=this.value; renderMainOnly()" class="pl-9 w-64" />
@@ -8666,8 +8750,10 @@ function pageSubscriptions(){
   return `
     <div class="space-y-6 fade-in">
       ${pageHeader('shield-check', 'Assinaturas', 'Quem tem acesso, até quando, e quem já foi removido')}
+      ${resumoAssinaturas()}
 
-      <div class="flex flex-wrap gap-2">
+      <div class="surface rounded-xl px-4 py-3 flex flex-wrap items-center gap-2">
+        <span class="text-[11px] mr-1" style="color:var(--text-faint)">Mostrar</span>
         ${[['active','Ativas'],['expired','Vencidas'],['cancelled','Canceladas'],['all','Todas']].map(([k,rot])=>`
           <button class="btn btn-sm ${f===k?'btn-primary':'btn-ghost'}" onclick="STATE.subFilter='${k}'; render()">${rot}</button>
         `).join('')}
@@ -8734,6 +8820,7 @@ function pageVipGroups(){
       ${pageHeader('shield', 'Grupos VIP', 'Os grupos e canais onde o bot libera e remove acesso', `<button class="btn btn-primary" ${STATE.bots.length===0?'disabled':''} onclick="openModal('addVipGroup')">
           <i data-lucide="plus" style="width:15px;height:15px"></i> Adicionar Grupo
         </button>`)}
+      ${resumoGrupos()}
 
       <div class="rounded-lg p-3 text-[12px] leading-relaxed" style="background:var(--signal-dim); color:var(--signal-text-on-tint); border:1px solid var(--signal-border-tint)">
         Jeito mais fácil: adicione o bot ao grupo e promova ele a administrador com permissão de
@@ -9558,6 +9645,7 @@ function pageCampaigns(){
   return `
     <div class="space-y-6 fade-in">
       ${pageHeader('megaphone', 'Campanhas', 'Envios em massa segmentados', `<button class="btn btn-primary" onclick="abrirWizardCampanha()"><i data-lucide="plus" style="width:15px;height:15px"></i> Nova Campanha</button>`)}
+      ${resumoCampanhas()}
       ${STATE.campaigns.length ? `<div class="camp-grade">${cartoes}</div>` : vazio}
     </div>`;
 }
@@ -9746,6 +9834,7 @@ function pagePlans(){
   return `
     <div class="space-y-6 fade-in">
       ${pageHeader('credit-card', 'Planos', 'Planos pagos que cada bot pode oferecer aos seguidores', `<button class="btn btn-primary" onclick="openModal('addPlan')" ${STATE.bots.length===0?'disabled':''}><i data-lucide="plus" style="width:15px;height:15px"></i> Novo Plano</button>`)}
+      ${resumoPlanos()}
       <div class="rounded-lg p-3 text-[12px] leading-relaxed" style="background:var(--signal-dim); color:var(--signal-text-on-tint); border:1px solid var(--signal-border-tint)">
         Cada plano precisa de um <b>grupo VIP</b> e de uma <b>duração em dias</b>. Sem grupo vinculado, aprovar
         o pedido cria a assinatura mas não tem para onde mandar o cliente. Com um gateway ativo em Integrações,
@@ -10329,7 +10418,8 @@ function pageLogs(){
   const colorMap = { bot:'var(--signal)', tag:'var(--violet)', campanha:'var(--warn)', webhook:'var(--text-dim)', erro:'var(--danger)' };
   return `
     <div class="space-y-6 fade-in">
-      ${pageHeader('scroll-text', 'Logs', 'Tudo que aconteceu por trás do painel', `<select class="w-56"><option>Todos os tipos</option></select>`)}
+      ${pageHeader('scroll-text', 'Logs', 'Tudo que aconteceu por trás do painel')}
+      ${resumoLogs()}
       ${logs.length ? `
       <div class="surface rounded-xl divide-y" style="--tw-divide-opacity:1">
         ${logs.map(l => `
