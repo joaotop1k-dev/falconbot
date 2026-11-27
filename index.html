@@ -1962,6 +1962,9 @@
   /* a marca-d'água chapada não convive com o objeto — são o mesmo bicho */
   .login-crista{ display:none !important }
 
+  /* "Ocultar valores" do dashboard */
+  .valor-oculto{ filter:blur(8px); user-select:none; transition:filter .15s }
+
   /* ==================================================================
      EDITOR DE FUNIL — tipografia e campos
      Dois problemas juntos faziam o editor parecer pesado e desalinhado:
@@ -2455,6 +2458,30 @@ async function loadMetrics(){
   STATE.metrics.receitaHoje = STATE.metrics.confirmadaHoje;
   STATE.metrics.receita30d  = STATE.metrics.confirmada30d;
 
+  // Dashboard: contagens por período e a série de receita do gráfico (hoje por
+  // hora, 7 e 30 dias por dia), tudo calculado em cima dos MESMOS pedidos já
+  // carregados acima, sem nenhuma consulta nova.
+  const doDia = (d) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+  const baldes = (qtd, passoMs, inicio, rotulo) => Array.from({ length: qtd }, (_, i) => {
+    const a = new Date(inicio.getTime() + i * passoMs);
+    return { a, b: new Date(a.getTime() + passoMs), l: rotulo(a) };
+  });
+  const somaBalde = (b) => aprovados.filter(o => { const q = quando(o); return q >= b.a && q < b.b; }).reduce((t, o) => t + valor(o), 0);
+  const dia = (n) => doDia(new Date(Date.now() - n * 86400000));
+  const montaSerie = (qtd, passo, inicio, rot) => baldes(qtd, passo, inicio, rot).map(b => ({ l: b.l, v: somaBalde(b) }));
+  const dMes = (a) => a.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const porPeriodo = (fn) => ({ hoje: fn(inicioHoje), '7d': fn(inicio7d), '30d': fn(inicio30d) });
+  STATE.metrics.dash = {
+    vendas:     porPeriodo(desde => aprovados.filter(o => quando(o) >= desde).length),
+    pixGerados: porPeriodo(desde => criados.filter(o => new Date(o.created_at) >= desde).length),
+    pixPagos:   porPeriodo(desde => criados.filter(o => new Date(o.created_at) >= desde && o.status === 'approved').length),
+    serie: {
+      hoje: montaSerie(24, 3600000, inicioHoje, a => String(a.getHours()).padStart(2, '0') + 'h'),
+      '7d': montaSerie(7, 86400000, dia(6), a => a.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')),
+      '30d': montaSerie(30, 86400000, dia(29), dMes),
+    },
+  };
+
   const { count: pendentes } = await sb.from('orders')
     .select('id', { count:'exact', head:true }).eq('status','pending');
   STATE.metrics.pedidosPendentes = pendentes || 0;
@@ -2500,6 +2527,7 @@ let selectedNodeId = null;
 const STATE = {
   currentUser: null,
   dashPeriodo: 'hoje',
+  dashOculto: (() => { try { return localStorage.getItem('falcon_dash_oculto') === '1'; } catch { return false; } })(),
   tema: (localStorage.getItem('falconbot_tema') === 'azul') ? 'azul' : 'vermelho',
   // Som e histórico do sino de vendas. Mudo fica salvo entre sessões;
   // o histórico é só da sessão atual — não é um substituto do extrato
@@ -2841,6 +2869,91 @@ function statusBadge(status){
 }
 
 /* ---------------- DASHBOARD ---------------- */
+const moeda = v => Number(v || 0).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+
+// "Ocultar valores": desfoca todo dinheiro do dashboard (útil para mostrar a tela sem expor faturamento)
+function mon(txt){ return `<span class="${STATE.dashOculto ? 'valor-oculto' : ''}">${txt}</span>`; }
+function alternarValoresOcultos(){
+  STATE.dashOculto = !STATE.dashOculto;
+  try { localStorage.setItem('falcon_dash_oculto', STATE.dashOculto ? '1' : '0'); } catch {}
+  render();
+}
+
+function dashHero(){
+  const u = STATE.currentUser || {};
+  const nome = u.user_metadata?.name || (u.email || '').split('@')[0] || '';
+  const h = Number(new Intl.DateTimeFormat('pt-BR', { hour:'numeric', hour12:false, timeZone:'America/Sao_Paulo' }).format(new Date()));
+  const saudacao = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const data = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric', timeZone:'America/Sao_Paulo' }).toUpperCase();
+  const ocu = STATE.dashOculto;
+  return `
+    <div class="surface rounded-xl px-5 py-4 flex items-center justify-between gap-3">
+      <button class="btn btn-sm btn-ghost shrink-0" onclick="alternarValoresOcultos()" title="${ocu ? 'Mostrar' : 'Ocultar'} os valores em dinheiro">
+        <i data-lucide="${ocu ? 'eye-off' : 'eye'}" style="width:13px;height:13px"></i>
+        <span class="hidden sm:inline">${ocu ? 'Mostrar valores' : 'Ocultar valores'}</span>
+      </button>
+      <div class="text-center min-w-0">
+        <p class="text-[18px] font-semibold truncate">${saudacao}, <span style="color:var(--signal)">${esc(nome)}</span></p>
+        <p class="text-[10.5px] tracking-wider mt-0.5" style="color:var(--text-faint)">${data}</p>
+      </div>
+      <span class="hidden md:block shrink-0" style="width:132px"></span>
+    </div>`;
+}
+
+function kpiCard(rotulo, icone, cor, valor, corpo){
+  return `
+    <div class="stat-card surface rounded-xl p-4" style="display:flex;flex-direction:column;gap:8px;min-width:0">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[12.5px] font-medium" style="color:var(--text-dim)">${rotulo}</span>
+        <i data-lucide="${icone}" style="width:15px;height:15px;color:${cor};flex-shrink:0"></i>
+      </div>
+      ${valor ? `<p class="font-display" style="font-size:25px;font-weight:600;line-height:1.1">${valor}</p>` : ''}
+      ${corpo || ''}
+    </div>`;
+}
+
+function mediaGauge(pct){
+  const p = Math.min(100, Math.max(0, pct || 0)), C = Math.PI * 54, off = C * (1 - p / 100);
+  return `
+    <svg viewBox="0 0 140 76" style="width:100%;max-width:150px;height:auto;margin:0 auto;display:block">
+      <path d="M16,64 A54,54 0 0 1 124,64" fill="none" stroke="var(--border-soft)" stroke-width="10" stroke-linecap="round"/>
+      <path d="M16,64 A54,54 0 0 1 124,64" fill="none" stroke="var(--signal)" stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+      <text x="70" y="58" text-anchor="middle" font-weight="700" font-size="21" fill="var(--text)">${p.toFixed(1).replace('.', ',')}%</text>
+    </svg>`;
+}
+
+// Gráfico de receita: linha + área, eixo em R$ com "teto redondo" (1, 2, 5, 10...) e rótulos espaçados
+function graficoReceita(serie){
+  const W = 640, H = 230, L = 62, R = 12, T = 12, B = 26;
+  const n = serie.length;
+  const max = Math.max(0, ...serie.map(p => p.v));
+  const nice = v => { if(v <= 1) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+  const topo = nice(max);
+  const x = i => n > 1 ? L + i * (W - L - R) / (n - 1) : L + (W - L - R) / 2;
+  const y = v => T + (1 - v / topo) * (H - T - B);
+  const oculto = STATE.dashOculto;
+  const fmt = v => 'R$ ' + (topo < 10 ? v.toFixed(2).replace('.', ',') : Math.round(v).toLocaleString('pt-BR'));
+  const grade = [0, .25, .5, .75, 1].map(f => f * topo).map(t => `
+    <line x1="${L}" y1="${y(t).toFixed(1)}" x2="${W - R}" y2="${y(t).toFixed(1)}" stroke="var(--border-soft)" stroke-width="1"/>
+    <text x="${L - 8}" y="${(y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-faint)">${oculto ? '•••' : fmt(t)}</text>`).join('');
+  const passo = Math.max(1, Math.ceil(n / 8));
+  const rot = serie.map((p, i) => (i % passo === 0 || i === n - 1)
+    ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--text-faint)">${p.l}</text>` : '').join('');
+  const pts = serie.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`);
+  const area = pts.length ? `<polygon points="${L},${y(0).toFixed(1)} ${pts.join(' ')} ${x(n - 1).toFixed(1)},${y(0).toFixed(1)}" fill="url(#gradReceita)"/>` : '';
+  const linha = pts.length ? `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--signal)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : '';
+  const bolas = serie.map((p, i) => p.v > 0
+    ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.4" fill="var(--signal)"><title>${p.l}: ${oculto ? '•••' : moeda(p.v)}</title></circle>` : '').join('');
+  return `
+    <svg viewBox="0 0 ${W} ${H}" class="w-full" style="height:auto;max-height:270px">
+      <defs><linearGradient id="gradReceita" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--signal)" stop-opacity=".28"/><stop offset="1" stop-color="var(--signal)" stop-opacity="0"/>
+      </linearGradient></defs>
+      ${grade}${area}${linha}${bolas}${rot}
+    </svg>`;
+}
+
 function pageDashboard(){
   const dias = STATE.metrics.dailyMessages || [];
   const temMensagens = dias.some(d => d.count > 0);
@@ -2865,9 +2978,16 @@ function pageDashboard(){
   const pegar = (base, chave) => STATE.metrics[base + (chave==='hoje'?'Hoje':chave)] || 0;
   const brl = v => 'R$ ' + Number(v||0).toFixed(2);
 
+  // números do período escolhido (série do gráfico e contagens vêm de loadMetrics)
+  const dd = STATE.metrics.dash || { vendas:{}, pixGerados:{}, pixPagos:{}, serie:{} };
+  const vendas = dd.vendas[per] || 0, gerados = dd.pixGerados[per] || 0, pagos = dd.pixPagos[per] || 0;
+  const pctPeriodo = gerados ? pagos / gerados * 100 : 0;
+  const pctConfirmada = geradaMain ? confirmadaMain / geradaMain * 100 : 0;
+  const serieAtual = dd.serie[per] || [];
+
   return `
-    <div class="space-y-6 fade-in">
-      ${pageHeader('layout-dashboard', 'Dashboard', 'Visão geral da sua operação em tempo real')}
+    <div class="space-y-5 fade-in">
+      ${dashHero()}
 
       <!-- PEDIDOS AGUARDANDO
            Subiu para o Dashboard porque, sem gateway automático, aprovar
@@ -2941,17 +3061,54 @@ function pageDashboard(){
         </div>
       `;})()}
 
-      <div class="flex items-center" style="border:1px solid var(--border);width:fit-content">
-        ${[['hoje','Hoje'],['7d','7 Dias'],['30d','30 Dias']].map(([id,lbl],i)=>`
-          <button onclick="setDashPeriodo('${id}')" style="padding:8px 16px;font-size:12.5px;font-weight:500;border:0;cursor:pointer;font-family:var(--font-body);white-space:nowrap;${i>0?'border-left:1px solid var(--border);':''}background:${STATE.dashPeriodo===id?'var(--signal)':'transparent'};color:${STATE.dashPeriodo===id?'#fff':'var(--text-dim)'}">${lbl}</button>
-        `).join('')}
+      <!-- FILTRO DE PERÍODO: o seletor vive numa barra própria, no topo, como filtro da página inteira -->
+      <div class="surface rounded-xl px-5 py-3.5 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div>
+          <p class="text-[11px] mb-1.5" style="color:var(--text-faint)">Período</p>
+          <div class="flex items-center" style="border:1px solid var(--border);width:fit-content">
+            ${[['hoje','Hoje'],['7d','7 dias'],['30d','30 dias']].map(([id,lbl],i)=>`
+              <button onclick="setDashPeriodo('${id}')" style="padding:7px 16px;font-size:12.5px;font-weight:500;border:0;cursor:pointer;font-family:var(--font-body);white-space:nowrap;${i>0?'border-left:1px solid var(--border);':''}background:${STATE.dashPeriodo===id?'var(--signal)':'transparent'};color:${STATE.dashPeriodo===id?'#fff':'var(--text-dim)'}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+        <p class="text-[12px]" style="color:var(--text-faint)">Os números e o gráfico abaixo seguem este período.</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-        ${statCardPeriodo('Total de Starts', 'zap', 'var(--signal)', startsMain, outros[0][0], pegar('starts', outros[0][1]), outros[1][0], pegar('starts', outros[1][1]))}
-        ${statCardPeriodo('Receita Gerada', 'dollar-sign', 'var(--pulse)', brl(geradaMain), outros[0][0], brl(pegar('gerada', outros[0][1])), outros[1][0], brl(pegar('gerada', outros[1][1])))}
-        ${statCardPeriodo('Receita Confirmada', 'shopping-cart', 'var(--pulse)', brl(confirmadaMain), outros[0][0], brl(pegar('confirmada', outros[0][1])), outros[1][0], brl(pegar('confirmada', outros[1][1])))}
-        ${gaugeCard('Taxa de Conversão', STATE.metrics.taxaConversaoGeral, `${STATE.metrics.pedidosAprovados30d} de ${STATE.metrics.pedidosTotais30d} pedidos aprovados (30d)`)}
+      <!-- MÉTRICAS: quatro cartões à esquerda, gráfico de receita à direita -->
+      <div class="grid gap-4 lg:grid-cols-5">
+        <div class="lg:col-span-2 grid grid-cols-2 gap-3" style="align-content:start">
+          ${kpiCard('Receita confirmada', 'dollar-sign', 'var(--pulse)', mon(moeda(confirmadaMain)), `
+            <div style="height:5px;background:var(--border-soft);border-radius:99px;overflow:hidden">
+              <div style="height:100%;width:${Math.min(100, pctConfirmada).toFixed(1)}%;background:var(--pulse);border-radius:99px;transition:width .4s"></div>
+            </div>
+            <div class="flex items-center justify-between text-[10.5px]" style="color:var(--text-faint);gap:6px">
+              <span>${mon(moeda(geradaMain))} gerado</span><span>${pctConfirmada.toFixed(0)}% pago</span>
+            </div>`)}
+          ${kpiCard('Taxa de conversão', 'trending-up', 'var(--signal)', '', `
+            ${mediaGauge(pctPeriodo)}
+            <p class="text-[10.5px] text-center" style="color:var(--text-faint)">${pagos} pagos de ${gerados} PIX gerados</p>`)}
+          ${kpiCard('Total de starts', 'zap', 'var(--signal)', String(startsMain), `
+            <p class="text-[10.5px]" style="color:var(--text-faint)">leads iniciaram conversa</p>
+            <p class="text-[10.5px]" style="color:var(--text-dim)">${vendas ? (startsMain / vendas).toFixed(1).replace('.', ',') : '—'} starts por venda</p>`)}
+          ${kpiCard('Ticket médio', 'receipt', 'var(--violet)', mon(moeda(vendas ? confirmadaMain / vendas : 0)), `
+            <p class="text-[10.5px]" style="color:var(--text-faint)">por venda aprovada</p>
+            <p class="text-[10.5px]" style="color:var(--text-dim)">${vendas} ${vendas === 1 ? 'venda' : 'vendas'} · ${gerados} PIX gerados</p>`)}
+        </div>
+
+        <div class="lg:col-span-3 surface rounded-xl p-5" style="min-width:0">
+          <div class="flex items-start justify-between gap-3 mb-1">
+            <div class="flex items-center gap-2">
+              <i data-lucide="line-chart" style="width:15px;height:15px;color:var(--signal)"></i>
+              <p class="text-[14px] font-semibold">Desempenho</p>
+            </div>
+            <span class="flex items-center gap-1.5 text-[11px]" style="color:var(--text-dim)">
+              <span style="width:6px;height:6px;background:var(--signal);display:inline-block;border-radius:99px"></span> Receita
+            </span>
+          </div>
+          <p class="font-display" style="font-size:24px;font-weight:600;line-height:1.15">${mon(moeda(confirmadaMain))}</p>
+          <p class="text-[11px] mb-3" style="color:var(--text-faint)">${vendas} ${vendas === 1 ? 'venda aprovada' : 'vendas aprovadas'} · ${{hoje:'hoje',  '7d':'últimos 7 dias', '30d':'últimos 30 dias'}[per]}</p>
+          ${graficoReceita(serieAtual)}
+        </div>
       </div>
 
       ${STATE.metrics.pedidosPendentes > 0 ? `
@@ -2975,7 +3132,7 @@ function pageDashboard(){
               <i data-lucide="activity" style="width:14px;height:14px;color:var(--signal)"></i>
             </span>
             <div>
-              <h2 class="font-display text-[13px] font-semibold" style="text-transform:uppercase;letter-spacing:.04em">Seu Desempenho</h2>
+              <h2 class="font-display text-[13px] font-semibold" style="text-transform:uppercase;letter-spacing:.04em">Mensagens</h2>
               <p class="text-[10px]" style="color:var(--text-faint);text-transform:uppercase;letter-spacing:.04em">Últimos 7 dias</p>
             </div>
           </div>
