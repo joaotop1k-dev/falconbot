@@ -1981,12 +1981,17 @@
   html #app-root .fe-root h2{ font-size:16px !important; line-height:1.3 !important; font-weight:600 !important; letter-spacing:-.005em !important }
   html #app-root .fe-root h3{ font-size:13.5px !important; font-weight:600 !important }
   .fe-root input[type="checkbox"], .fe-root input[type="radio"]{ accent-color:var(--signal) }
+  /* `html :where(.fe-root) campo` = especificidade (0,0,2): ganha do reset do
+     Tailwind (0,0,1) seja qual for a ordem em que ele entrar na página, e
+     continua perdendo para as classes utilitárias (0,1,0), então um campo
+     que já traz text-[11px] ou px-2 mantém o seu tamanho. */
   @media (min-width:768px){
-    :where(.fe-root) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
-    :where(.fe-root) select, :where(.fe-root) textarea{ font-size:13px; line-height:1.45 }
-    :where(.fe-root) textarea,
-    :where(.fe-root) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]){ padding:9px 12px }
-    :where(.fe-root) select{ padding:9px 34px 9px 12px }
+    html :where(.fe-root) input, html :where(.fe-root) select, html :where(.fe-root) textarea{
+      font-size:13px; line-height:1.45; padding:9px 12px;
+    }
+    html :where(.fe-root) select{ padding-right:34px }
+    html :where(.fe-root) input[type="checkbox"], html :where(.fe-root) input[type="radio"],
+    html :where(.fe-root) input[type="range"], html :where(.fe-root) input[type="file"]{ padding:0 }
   }
 </style>
 </head>
