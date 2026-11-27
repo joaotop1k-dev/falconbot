@@ -7053,9 +7053,8 @@ function secPagamentos(e){
         </button>
       </div>
       <p class="text-[11.5px] mt-3 leading-relaxed" style="color:var(--text-faint)">
-        Com um gateway ativo, o PIX é gerado e o pagamento é aprovado sozinho. Pedidos sem PIX
-        gerado você ainda aprova à mão na aba Pedidos. Atenção: por enquanto o bot usa o texto
-        padrão do PIX; os campos acima ainda não mudam a mensagem enviada ao lead.
+        Com um gateway ativo, o PIX é gerado e o pagamento é aprovado sozinho, usando os textos e
+        opções desta tela. Pedidos sem PIX gerado você ainda aprova à mão na aba Pedidos.
       </p>
     </div>`;
 }
@@ -7329,7 +7328,7 @@ function secAssinatura(e){
     <div class="surface rounded-xl p-5">
       ${cabecalho('Assinatura', 'Como o sistema trata vencimento e renovação de quem já é assinante.')}
       <div class="rounded-lg p-3 mb-4 text-[12px] leading-relaxed" style="background:var(--signal-dim);color:var(--signal-text-on-tint);border:1px solid var(--signal-border-tint)">
-        A verificação roda a cada 15 minutos. Quem vence é removido do grupo automaticamente,
+        A verificação roda a cada 5 minutos. Quem vence é removido do grupo automaticamente,
         e volta a entrar sozinho se renovar — a remoção não é banimento.
       </div>
       <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Avisar quantas horas antes de vencer</label>
