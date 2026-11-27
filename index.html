@@ -2201,11 +2201,27 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 @media (max-width:767px){
   /* !important: o JS mostra a tela com style.display='grid' inline, o que vencia esta regra e deixava o cartão com ~150px de largura */
   #login-screen.lg-page{display:block !important}
-  #login-screen .lg-visual{position:fixed;inset:0;min-height:100%;opacity:.24}
-  #login-screen .lg-visual img{object-position:24% center}
-  #login-screen .lg-visual::after{background:linear-gradient(90deg,rgba(7,4,15,.38),rgba(7,4,15,.78)),linear-gradient(0deg,#07040f 0%,rgba(7,4,15,.36) 50%,#07040f 100%)}
-  #login-screen .lg-side{min-height:100vh;min-height:100dvh;padding:28px 16px;background:rgba(7,4,15,.48)}
-  #login-screen .lg-card{width:min(100%,480px);padding:31px 24px 27px;border-radius:21px}
+  /* celular: a harpia vira o fundo da tela inteira, aparecendo por trás do cartão translúcido */
+  #login-screen .lg-visual{position:fixed;inset:0;min-height:100%;opacity:1}
+  #login-screen .lg-visual img{inset:0 auto auto 0;height:60%;object-position:31% 6%;filter:saturate(.85) contrast(1.08) brightness(.95)}
+  #login-screen .lg-visual::after{background:linear-gradient(180deg,rgba(7,4,15,0) 0%,rgba(7,4,15,.12) 34%,rgba(7,4,15,.7) 52%,#07040f 64%)}
+  #login-screen .lg-side{min-height:100vh;min-height:100dvh;padding:27vh 16px 20px;align-items:flex-start;background:transparent}
+  #login-screen .lg-sub{display:none}
+  #login-screen .lg-title{margin-bottom:14px}
+  #login-screen .lg-card{padding:24px 22px 20px !important}
+  #login-screen .lg-title{margin-top:2px}
+  #login-screen .lg-brand{margin-bottom:14px}
+  #login-screen .lg-sub{margin-bottom:16px}
+  #login-screen .lg-field{margin-bottom:12px}
+  #login-screen .lg-label{margin-bottom:7px}
+  #login-screen .lg-input{height:50px}
+  #login-screen .lg-options{margin-bottom:14px}
+  #login-screen .lg-submit{min-height:52px}
+  #login-screen .lg-or{margin:12px 0}
+  #login-screen .lg-google{min-height:48px}
+  #login-screen .lg-foot{margin-top:14px}
+  #login-screen .lg-side::before,#login-screen .lg-side::after{display:none}
+  #login-screen .lg-card{width:min(100%,480px);padding:31px 24px 27px;border-radius:21px;background:linear-gradient(145deg,rgba(18,14,30,.66),rgba(8,6,15,.78));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   #login-screen .lg-brand{margin-bottom:28px}
   #login-screen .lg-name{font-size:25px}
   #login-screen .lg-title{font-size:16px}
