@@ -2112,6 +2112,15 @@ html #app-root .dash-alerta{background:linear-gradient(120deg,color-mix(in srgb,
   .mstat-bar{display:block;height:4px;border-radius:99px;background:color-mix(in srgb,var(--cor) 16%,var(--border-soft));overflow:hidden;margin-top:7px}
   .mstat-bar i{display:block;height:100%;border-radius:99px;background:var(--cor);transition:width .5s}
 }
+/* Janelas (modais): o título e a barra de botões herdavam canto arredondado de 12px, o que curvava as linhas
+   nas pontas (parecia uma caixa em volta do título) e deixava a barra de botões como um bloco preto solto. */
+html .modal-backdrop > form > h2,
+html .modal-backdrop > form > .flex.justify-end,
+html .modal-backdrop > div > h2{ border-radius:0 !important }
+html .modal-backdrop > form > .flex.justify-end{ background:transparent !important; padding-bottom:0 !important }
+html .modal-backdrop > form > h2{ margin-bottom:6px !important }
+html .modal-backdrop .modal-rola{ padding-bottom:4px }
+html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overflow-wrap:anywhere }
 /* mapa de desistência do funil (Analytics) */
 .funil-resumo{margin:0 0 14px;padding:10px 14px;border-radius:12px;font-size:12.5px;line-height:1.5;color:var(--text-dim);background:color-mix(in srgb,var(--warn) 9%,transparent);border:1px solid color-mix(in srgb,var(--warn) 28%,var(--border))}
 .funil-resumo b{color:var(--text);font-weight:600}
