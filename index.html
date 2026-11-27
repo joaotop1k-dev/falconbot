@@ -6880,6 +6880,12 @@ function formBump(etapa, n){
           <input id="ob-yes" class="w-full" placeholder="Sim, adicionar!" value="${esc(c.accept_label || '')}" oninput="marcarSujo()" />
         </div>
       </div>
+      <div>
+        <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Prazo da oferta (contagem regressiva)</label>
+        <select id="ob-prazo" class="w-full" onchange="marcarSujo()">
+          ${PRAZOS_OFERTA.map(([v,r])=>`<option value="${v}" ${Number(c.prazo_min||0)===v?'selected':''}>${r}</option>`).join('')}
+        </select>
+      </div>
       <div>${camposMidiaN('ob-midia', midias, 2, 'Mídia do bump (opcional)')}</div>
       <div>
         <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Mensagem do bump</label>
@@ -6931,6 +6937,7 @@ async function salvarBump(etapa){
     plan_id: document.getElementById('ob-plano').value || null,
     desconto_pct: parseInt(document.getElementById('ob-desc').value,10) || 0,
     accept_label: document.getElementById('ob-yes').value.trim() || null,
+    prazo_min: parseInt(document.getElementById('ob-prazo')?.value,10) || 0,
     midias: lerMidiasN('ob-midia', 2),
     text: document.getElementById('ob-text').value.trim(),
   };
@@ -7333,6 +7340,13 @@ function formSeq(n, tipo){
             <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Botão de recusa</label>
             <input id="sq-no" class="w-full" placeholder="Agora não" value="${esc(c.decline_label || '')}" oninput="marcarSujo()" />
           </div>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Prazo da oferta (contagem regressiva)</label>
+          <select id="sq-prazo" class="w-full" onchange="marcarSujo()">
+            ${PRAZOS_OFERTA.map(([v,r])=>`<option value="${v}" ${Number(c.prazo_min||0)===v?'selected':''}>${r}</option>`).join('')}
+          </select>
+          <p class="text-[11px] mt-1" style="color:var(--text-faint)">A mensagem mostra “válida até HH:MM”. Passado o prazo, o botão deixa de comprar e o funil segue pelo caminho de recusa (por exemplo, o downsell).</p>
         </div>
         <label class="flex items-center justify-between rounded-lg px-3 py-2.5 cursor-pointer"
                style="background:var(--surface);border:1px solid var(--border)">
@@ -8247,6 +8261,7 @@ async function salvarSeq(id, tipo){
     c.accept_label = document.getElementById('sq-yes').value.trim() || null;
     c.decline_label = document.getElementById('sq-no').value.trim() || null;
     c.esconder_recusar = !!document.getElementById('sq-hide')?.checked;
+    c.prazo_min = parseInt(document.getElementById('sq-prazo')?.value,10) || 0;
     if(!c.plan_id){ toast('Escolha o plano da oferta', 'warn'); return; }
     if(!c.text.trim()){ toast('Escreva a mensagem da oferta', 'warn'); return; }
   }
@@ -9982,6 +9997,9 @@ async function removeTag(id){
   await loadTags();
   render();
 }
+
+// prazos da contagem regressiva das ofertas (minutos)
+const PRAZOS_OFERTA = [[0,'Sem prazo'],[10,'10 minutos'],[15,'15 minutos'],[30,'30 minutos'],[60,'1 hora'],[180,'3 horas'],[720,'12 horas'],[1440,'24 horas']];
 
 /* ---------------- MAPA DE DESISTÊNCIA DO FUNIL ----------------
    Quantos leads chegaram a cada etapa (do /start até o pagamento) e onde
