@@ -2194,7 +2194,8 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 #login-screen .lg-foot a:hover{color:#c4b5fd}
 @media (max-width:1100px){#login-screen.lg-page{grid-template-columns:49% 51%}#login-screen .lg-side{padding:34px 26px}#login-screen .lg-card{padding:36px 32px 32px}}
 @media (max-width:767px){
-  #login-screen.lg-page{display:block}
+  /* !important: o JS mostra a tela com style.display='grid' inline, o que vencia esta regra e deixava o cartão com ~150px de largura */
+  #login-screen.lg-page{display:block !important}
   #login-screen .lg-visual{position:fixed;inset:0;min-height:100%;opacity:.24}
   #login-screen .lg-visual img{object-position:24% center}
   #login-screen .lg-visual::after{background:linear-gradient(90deg,rgba(7,4,15,.38),rgba(7,4,15,.78)),linear-gradient(0deg,#07040f 0%,rgba(7,4,15,.36) 50%,#07040f 100%)}
