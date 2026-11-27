@@ -2548,8 +2548,8 @@ async function loadMetrics(){
   STATE.metrics.messages30d = msg30d || 0;
   STATE.metrics.activeLeadsToday = leadsHoje || 0;
 
-  const { count: flowsStarted } = await B(sb.from('flow_executions').select('id', { count:'exact', head:true }));
-  const { count: flowsCompleted } = await B(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('status','completed'));
+  const { count: flowsStarted } = await B(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false));
+  const { count: flowsCompleted } = await B(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('status','completed').eq('modo_teste', false));
   STATE.metrics.flowsStarted = flowsStarted || 0;
   STATE.metrics.flowsCompleted = flowsCompleted || 0;
 
@@ -2581,7 +2581,7 @@ async function loadMetrics(){
   // servidor, sem trazer linha nenhuma pro navegador.
   const contarExecs = async (desde) => {
     const { count } = await B(sb.from('flow_executions')
-      .select('id', { count:'exact', head:true }).gte('created_at', desde.toISOString()));
+      .select('id', { count:'exact', head:true }).eq('modo_teste', false).gte('created_at', desde.toISOString()));
     return count || 0;
   };
   STATE.metrics.startsHoje = await contarExecs(inicioHoje);
@@ -3623,7 +3623,7 @@ function pageFlows(){
             <div class="mt-4 flex flex-wrap items-center gap-2">
               <button class="btn btn-sm btn-ghost" onclick="openFlowEditor('${f.id}')"><i data-lucide="pencil" style="width:12px;height:12px"></i> Editar</button>
               <button class="btn btn-sm btn-ghost" onclick="duplicateFlow('${f.id}')"><i data-lucide="copy" style="width:12px;height:12px"></i> Duplicar</button>
-              <button class="btn btn-sm btn-ghost" onclick="STATE.testFlowId='${f.id}'; openModal('testFlow')"><i data-lucide="play" style="width:12px;height:12px"></i> Testar</button>
+              <button class="btn btn-sm btn-ghost" onclick="testarComoLead('${f.id}')"><i data-lucide="flask-conical" style="width:12px;height:12px"></i> Testar como lead</button>
               <button class="btn btn-sm btn-ghost" onclick="openFlowExecutions('${f.id}')"><i data-lucide="activity" style="width:12px;height:12px"></i> Execuções</button>
               <button class="btn btn-sm btn-ghost" onclick="${f.status==='active' ? `pauseFlow('${f.id}')` : `activateFlow('${f.id}')`}">
                 <i data-lucide="${f.status==='active'?'pause':'play-circle'}" style="width:12px;height:12px"></i> ${f.status==='active'?'Pausar':'Ativar'}
@@ -3719,13 +3719,22 @@ async function duplicateFlow(id){
 async function submitTestFlow(form){
   const lead_id = form.lead_id.value;
   const flowId = STATE.testFlowId;
+  if(!lead_id){ toast('Vincule o seu Telegram e fale com o bot antes de testar', 'warn'); return; }
   closeModal();
   toast('Iniciando teste...');
-  const { data, error } = await sb.functions.invoke('flow-engine?action=start', { body: { flowId, leadId: lead_id } });
-  if(error){ console.error(error); toast('Erro ao iniciar teste', 'danger'); return; }
-  toast('Fluxo iniciado — confira o Telegram do lead escolhido');
+  const { data, error } = await sb.functions.invoke('flow-engine?action=start', { body: { flowId, leadId: lead_id, teste: true } });
+  if(error){
+    let msg = 'Erro ao iniciar o teste';
+    try{ const j = await error.context?.json?.(); if(j?.error) msg = j.error; }catch{}
+    console.error(error); toast(msg, 'danger'); return;
+  }
+  toast('Teste iniciado: confira o seu Telegram');
 }
-
+function testarComoLead(flowId){
+  STATE.testFlowId = flowId;
+  openModal('testFlow');
+  loadAvisos().then(render);
+}
 /* ==================================================================
    EDITOR DE FUNIL — navegação por seções
 
@@ -4059,6 +4068,9 @@ function renderFlowEditor(){
             <button class="btn btn-sm btn-ghost" onclick="abrirCanvasFull()" title="Ver o funil inteiro no canvas">
               <i data-lucide="git-fork" style="width:13px;height:13px"></i> Canvas
             </button>` : ''}
+          <button class="btn btn-sm btn-ghost" onclick="testarComoLead('${e.flowId}')" title="Roda o funil no seu Telegram, sem cobrança real">
+            <i data-lucide="flask-conical" style="width:13px;height:13px"></i> Testar como lead
+          </button>
           <button class="btn btn-sm ${ativo?'btn-ghost':'btn-primary'}" onclick="alternarStatusFluxo()">
             <i data-lucide="${ativo?'pause':'play'}" style="width:13px;height:13px"></i>${ativo?'Pausar':'Ativar'}
           </button>
@@ -11693,33 +11705,42 @@ function renderModal(){
       </div>`;
   }
   if(modal.type === 'testFlow'){
-    const botId = STATE.flows.find(f=>f.id===STATE.testFlowId)?.bot_id;
-    // sem "|| !botId": aquele fallback listava lead de qualquer bot e
-    // fazia o teste disparar pro lead errado
-    const leadsDoBot = botId ? STATE.leads.filter(l => l.botId === botId) : [];
+    const fl = STATE.flows.find(f=>f.id===STATE.testFlowId);
+    const botId = fl?.bot_id;
+    const bot = (STATE.bots||[]).find(b=>b.id===botId);
+    const meuTg = STATE.avisos?.telegram_chat_id;
+    // o teste só roda no Telegram do próprio dono: nunca no de um cliente
+    const meuLead = (botId && meuTg) ? (STATE.leads||[]).find(l => l.botId === botId && String(l.tgid) === String(meuTg)) : null;
+    const carregando = STATE.avisos === undefined;
+    const corpo = carregando ? `<p class="text-[12.5px]" style="color:var(--text-faint)">Carregando…</p>`
+      : !meuTg ? `
+        <p class="text-[12.5px]" style="color:var(--text-dim)">O teste roda no <b>seu</b> Telegram, como se você fosse um lead. Para isso, vincule o seu Telegram primeiro.</p>
+        <button type="button" class="btn btn-primary" onclick="closeModal(); go('perfil')">Vincular em Perfil</button>`
+      : !meuLead ? `
+        <p class="text-[12.5px]" style="color:var(--text-dim)">Seu Telegram está vinculado, mas você ainda não falou com este bot.
+        Abra <b>${bot?.username ? '@' + esc(bot.username) : 'o bot'}</b> no Telegram, mande <span class="font-mono">/start</span> e volte aqui.</p>`
+      : `
+        <p class="text-[12.5px]" style="color:var(--text-dim)">O funil roda no seu Telegram (<b>${esc(meuLead.name || meuLead.username || 'você')}</b>), do começo, como um lead de verdade.</p>
+        <ul class="text-[12px] space-y-1" style="color:var(--text-dim);list-style:disc;padding-left:18px">
+          <li>O PIX é de mentira: nada é cobrado e nenhum pedido é criado.</li>
+          <li>Um botão “Simular pagamento” mostra a mensagem de aprovação.</li>
+          <li>Nada entra nas suas métricas nem no mapa de desistência.</li>
+        </ul>`;
     return `
       <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" onsubmit="event.preventDefault(); submitTestFlow(this)">
-          <h2 class="font-display text-[16px] font-semibold">Testar Fluxo</h2>
-          <div class="modal-rola space-y-4">
-          <p class="text-[12px]" style="color:var(--text-dim)">Escolha um lead real que já interagiu com esse bot — o fluxo vai rodar de verdade e enviar mensagens pra ele no Telegram.</p>
-          <div>
-            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Lead</label>
-            <select name="lead_id" required class="w-full">
-              ${leadsDoBot.length ? leadsDoBot.map(l=>`<option value="${l.id}">${esc(l.name || l.username || l.tgid)}</option>`).join('') : `<option disabled>Nenhum lead encontrado</option>`}
-            </select>
-          </div>
-          </div>
+          <h2 class="font-display text-[16px] font-semibold flex items-center gap-2"><i data-lucide="flask-conical" style="width:16px;height:16px;color:var(--signal)"></i> Testar como lead</h2>
+          <div class="modal-rola space-y-3">${corpo}</div>
+          <input type="hidden" name="lead_id" value="${meuLead ? meuLead.id : ''}" />
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
-            <button type="submit" class="btn btn-primary" ${leadsDoBot.length===0?'disabled':''}>Iniciar Teste</button>
+            <button type="submit" class="btn btn-primary" ${meuLead ? '' : 'disabled'}>Iniciar teste</button>
           </div>
         </form>
       </div>`;
   }
   return '';
-}
-async function submitAddBot(form){
+}async function submitAddBot(form){
   const name = form.name.value.trim();
   const token = form.token.value.trim();
   const btn = form.querySelector('button[type=submit]');
