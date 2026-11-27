@@ -2091,6 +2091,30 @@
     html :where(#main, .modal-root) input[type="range"], html :where(#main, .modal-root) input[type="file"]{ padding:0 }
   }
 </style>
+<style id="dash-topo-css">
+/* ===== Topo do Dashboard: cumprimento + filtros num cartão só; faixa de métricas colorida ===== */
+html #app-root .dash-topo{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px;padding:18px 22px;border-radius:16px !important;border:1px solid color-mix(in srgb,var(--signal) 26%,var(--border));background:radial-gradient(120% 240% at 0% 0%,color-mix(in srgb,var(--signal) 16%,transparent),transparent 58%),var(--surface)}
+.dash-oi{margin:0;font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.3px;font-family:var(--font-display)}
+.dash-oi span{color:var(--signal)}
+.dash-data{margin:5px 0 0;font-size:10.5px;letter-spacing:.9px;color:var(--text-faint)}
+.dash-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.dash-ctrl select{min-width:170px}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
+.seg button{border:0;background:transparent;color:var(--text-dim);font-size:12.5px;font-weight:500;padding:6px 15px;border-radius:999px;cursor:pointer;white-space:nowrap;font-family:var(--font-body);transition:background .15s,color .15s}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--signal);color:#fff;box-shadow:0 2px 12px color-mix(in srgb,var(--signal) 45%,transparent)}
+html #app-root .dash-alerta{background:linear-gradient(120deg,color-mix(in srgb,var(--warn) 10%,var(--surface)),var(--surface) 62%) !important;border:1px solid color-mix(in srgb,var(--warn) 32%,var(--border)) !important;border-left:3px solid var(--warn) !important}
+@media (min-width:768px){
+  html #app-root #metrics-strip{padding:14px 24px !important;gap:14px !important}
+  html #app-root .mstat{position:relative;overflow:hidden;border-radius:14px !important;padding:12px 16px !important;border:1px solid color-mix(in srgb,var(--cor) 28%,var(--border)) !important;background:linear-gradient(135deg,color-mix(in srgb,var(--cor) 13%,var(--surface-2)),var(--surface-2) 70%) !important;transition:transform .15s,border-color .15s}
+  html #app-root .mstat:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--cor) 55%,var(--border)) !important}
+  html #app-root .mstat-num{font-size:24px !important}
+  .mstat-bar{display:block;height:4px;border-radius:99px;background:color-mix(in srgb,var(--cor) 16%,var(--border-soft));overflow:hidden;margin-top:7px}
+  .mstat-bar i{display:block;height:100%;border-radius:99px;background:var(--cor);transition:width .5s}
+}
+@media (max-width:767px){ .dash-topo{padding:14px 16px} .dash-oi{font-size:19px} .dash-ctrl{width:100%} .seg{flex:1} .seg button{flex:1} .mstat-bar{display:none} }
+</style>
+
 <style id="login-novo-css">
 /* ===== Nova tela de login (harpia). Escopo: #login-screen. A lógica continua a de sempre (ids e funções iguais). ===== */
 #login-screen.lg-page{display:grid;grid-template-columns:55% 45%;background:#07040f;color:#fff;overflow-x:hidden;overflow-y:auto;color-scheme:dark;font-family:var(--font-body,'Inter',sans-serif)}
@@ -3116,19 +3140,30 @@ function dashHero(){
   const nome = u.user_metadata?.name || (u.email || '').split('@')[0] || '';
   const h = Number(new Intl.DateTimeFormat('pt-BR', { hour:'numeric', hour12:false, timeZone:'America/Sao_Paulo' }).format(new Date()));
   const saudacao = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  const data = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric', timeZone:'America/Sao_Paulo' }).toUpperCase();
+  const data = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'2-digit', month:'long', year:'numeric', timeZone:'America/Sao_Paulo' }).toUpperCase();
   const ocu = STATE.dashOculto;
+  const bots = (STATE.bots || []).filter(b => !b.deleted_at);
   return `
-    <div class="surface rounded-xl px-5 py-4 flex items-center justify-between gap-3">
-      <button class="btn btn-sm btn-ghost shrink-0" onclick="alternarValoresOcultos()" title="${ocu ? 'Mostrar' : 'Ocultar'} os valores em dinheiro">
-        <i data-lucide="${ocu ? 'eye-off' : 'eye'}" style="width:13px;height:13px"></i>
-        <span class="hidden sm:inline">${ocu ? 'Mostrar valores' : 'Ocultar valores'}</span>
-      </button>
-      <div class="text-center min-w-0">
-        <p class="text-[18px] font-semibold truncate">${saudacao}, <span style="color:var(--signal)">${esc(nome)}</span></p>
-        <p class="text-[10.5px] tracking-wider mt-0.5" style="color:var(--text-faint)">${data}</p>
+    <div class="dash-topo">
+      <div class="min-w-0">
+        <p class="dash-oi">${saudacao}, <span>${esc(nome)}</span></p>
+        <p class="dash-data">${data}</p>
       </div>
-      <span class="hidden md:block shrink-0" style="width:132px"></span>
+      <div class="dash-ctrl">
+        ${bots.length > 1 ? `
+          <select onchange="setDashBot(this.value)" aria-label="Filtrar por bot">
+            <option value="">Todos os bots</option>
+            ${bots.map(b => `<option value="${b.id}" ${STATE.dashBot === b.id ? 'selected' : ''}>${esc(b.name || b.username || 'bot')}</option>`).join('')}
+          </select>` : ''}
+        <div class="seg" role="group" aria-label="Período">
+          ${[['hoje','Hoje'],['7d','7 dias'],['30d','30 dias']].map(([id, lbl]) =>
+            `<button type="button" class="${STATE.dashPeriodo === id ? 'on' : ''}" onclick="setDashPeriodo('${id}')">${lbl}</button>`).join('')}
+        </div>
+        <button class="btn btn-sm btn-ghost shrink-0" onclick="alternarValoresOcultos()" title="${ocu ? 'Mostrar' : 'Ocultar'} os valores em dinheiro">
+          <i data-lucide="${ocu ? 'eye-off' : 'eye'}" style="width:13px;height:13px"></i>
+          <span class="hidden sm:inline">${ocu ? 'Mostrar valores' : 'Ocultar valores'}</span>
+        </button>
+      </div>
     </div>`;
 }
 
@@ -3249,12 +3284,12 @@ function pageDashboard(){
             </div>` : '';
         }
         return `
-        <div class="surface rounded-xl p-5" style="border-left:3px solid var(--warn)">
+        <div class="surface rounded-xl p-5 dash-alerta">
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="font-display text-[15px] font-semibold flex items-center gap-2">
                 <i data-lucide="receipt" style="width:15px;height:15px;color:var(--warn)"></i>
-                ${pend.length} pedido(s) aguardando você
+                ${pend.length} ${pend.length === 1 ? 'pedido aguarda' : 'pedidos aguardam'} a sua aprovação
               </h2>
               <p class="text-[12px] mt-0.5" style="color:var(--text-dim)">
                 Estes não têm PIX gerado, então ninguém vai confirmar automaticamente.
@@ -3273,7 +3308,7 @@ function pageDashboard(){
               <div class="flex items-center gap-3 rounded-lg px-3 py-2.5" style="background:var(--surface-2)">
                 <div class="min-w-0 flex-1">
                   <p class="text-[13px] truncate">
-                    ${esc(plano?.name || 'pedido')} — R$ ${Number(o.amount||0).toFixed(2)}
+                    ${esc(plano?.name || 'Pedido')} · <b>${moeda(o.amount)}</b>
                   </p>
                   <p class="text-[11px] truncate" style="color:var(--text-faint)">
                     ${esc(lead?.name || lead?.telegram_id || 'lead')} ·
@@ -3292,27 +3327,6 @@ function pageDashboard(){
           </div>
         </div>
       `;})()}
-
-      <!-- FILTRO DE PERÍODO: o seletor vive numa barra própria, no topo, como filtro da página inteira -->
-      <div class="surface rounded-xl px-5 py-3.5 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div>
-          <p class="text-[11px] mb-1.5" style="color:var(--text-faint)">Período</p>
-          <div class="flex items-center" style="border:1px solid var(--border);width:fit-content">
-            ${[['hoje','Hoje'],['7d','7 dias'],['30d','30 dias']].map(([id,lbl],i)=>`
-              <button onclick="setDashPeriodo('${id}')" style="padding:7px 16px;font-size:12.5px;font-weight:500;border:0;cursor:pointer;font-family:var(--font-body);white-space:nowrap;${i>0?'border-left:1px solid var(--border);':''}background:${STATE.dashPeriodo===id?'var(--signal)':'transparent'};color:${STATE.dashPeriodo===id?'#fff':'var(--text-dim)'}">${lbl}</button>
-            `).join('')}
-          </div>
-        </div>
-        ${(STATE.bots||[]).length > 1 ? `
-        <div>
-          <p class="text-[11px] mb-1.5" style="color:var(--text-faint)">Bot</p>
-          <select onchange="setDashBot(this.value)" style="min-width:190px">
-            <option value="">Todos os bots</option>
-            ${(STATE.bots||[]).map(b=>`<option value="${b.id}" ${STATE.dashBot===b.id?'selected':''}>${esc(b.name || b.username || 'bot')}</option>`).join('')}
-          </select>
-        </div>` : ''}
-        <p class="text-[12px]" style="color:var(--text-faint)">Os números e o gráfico abaixo seguem ${STATE.dashBot ? 'este período e este bot' : 'este período'}.</p>
-      </div>
 
       <!-- MÉTRICAS: quatro cartões à esquerda, gráfico de receita à direita -->
       <div class="grid gap-4 lg:grid-cols-5">
@@ -12111,22 +12125,22 @@ function renderMetricsStrip(){
       cor:'var(--pulse)', icone:'send',
       rot:'Mensagens hoje', rotCurto:'Mensagens',
       num:m.messagesToday,
-      sub:'sem limite de plano definido ainda',
+      sub:'enviadas e recebidas hoje',
     }),
     cartao({
       cor:corTaxa, icone:'target',
-      grafico:gaugeSVG(flowPct, 'var(--signal)'),
+
       rot:'Conclusão geral', rotCurto:'Conclusão total',
       num:m.flowsStarted ? flowPct + '%' : '—',
       corNum:corTaxa,
-      sub:m.flowsStarted ? `${m.flowsCompleted} de ${m.flowsStarted} fluxos iniciados`
+      sub:m.flowsStarted ? `${m.flowsCompleted} de ${m.flowsStarted} fluxos concluídos<span class="mstat-bar"><i style="width:${flowPct}%"></i></span>`
                          : 'nenhum fluxo executado ainda',
     }),
     cartao({
       cor:'var(--signal)', icone:'users',
       rot:'Leads ativos hoje', rotCurto:'Leads hoje',
       num:m.activeLeadsToday,
-      sub:'atividade nas últimas 24h',
+      sub:'conversaram com seus bots hoje',
     }),
   ].join('');
 }
