@@ -2463,6 +2463,141 @@ html #app-root input, html #app-root select, html #app-root textarea{border-radi
   </form>
 </div>
 
+<style id="landing-css">
+#landing{position:fixed;inset:0;z-index:190;overflow-y:auto;overflow-x:hidden;background:#0e0d0b;color:#f5f1ea;font-family:'DM Sans','Inter',system-ui,sans-serif;display:none;scroll-behavior:smooth}
+#landing *{box-sizing:border-box}
+#landing a{color:inherit;text-decoration:none}
+#landing .l-nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(18px,5vw,64px);background:linear-gradient(180deg,rgba(14,13,11,.85),rgba(14,13,11,0));backdrop-filter:blur(6px)}
+#landing .l-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.02em}
+#landing .l-links{display:flex;gap:28px;font-size:14px;color:rgba(245,241,234,.72)}
+#landing .l-links a:hover{color:#fff}
+#landing .l-btns{display:flex;gap:10px}
+#landing .l-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:999px;border:1px solid rgba(255,236,212,.2);background:transparent;color:#f5f1ea;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}
+#landing .l-btn:hover{transform:translateY(-1px);background:rgba(255,236,212,.06)}
+#landing .l-btn.pri{background:#f68b3c;border-color:#f68b3c;color:#1b1209}
+#landing .l-btn.pri:hover{background:#ff9a52;box-shadow:0 10px 30px rgba(246,139,60,.3)}
+#landing .l-btn.grande{padding:15px 28px;font-size:15px}
+#landing .l-hero{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px clamp(18px,5vw,64px) 80px;overflow:hidden}
+#landing .l-hero-img{position:absolute;inset:-4% 0 0 0;background:#0e0d0b center 30%/cover no-repeat;filter:hue-rotate(125deg) saturate(.9) brightness(.55) contrast(1.1);transform:scale(1.06);will-change:transform}
+#landing .l-hero::after{content:'';position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 40%,rgba(246,139,60,.14),transparent 70%),linear-gradient(180deg,rgba(14,13,11,.55) 0%,rgba(14,13,11,.25) 40%,#0e0d0b 100%)}
+#landing .l-hero-c{position:relative;z-index:2;max-width:920px}
+#landing .l-tag{display:inline-block;margin-bottom:22px;padding:6px 14px;border:1px solid rgba(255,236,212,.18);border-radius:999px;font-size:12.5px;color:rgba(245,241,234,.75)}
+#landing h1{margin:0;font-size:clamp(40px,7vw,84px);line-height:1.02;font-weight:600;letter-spacing:-.035em}
+#landing h1 em{font-style:normal;color:#f68b3c}
+#landing .l-sub{margin:24px auto 0;max-width:620px;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:rgba(245,241,234,.72)}
+#landing .l-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:34px}
+#landing .l-faixa{border-top:1px solid rgba(255,236,212,.08);border-bottom:1px solid rgba(255,236,212,.08);overflow:hidden;padding:22px 0;background:#0e0d0b}
+#landing .l-faixa-in{display:flex;gap:64px;width:max-content;animation:lmarq 28s linear infinite;font-size:20px;font-weight:600;letter-spacing:-.01em;color:rgba(245,241,234,.38)}
+@keyframes lmarq{to{transform:translateX(-50%)}}
+#landing section.l-sec{padding:clamp(70px,10vw,130px) clamp(18px,5vw,64px);max-width:1200px;margin:0 auto}
+#landing .l-sec h2{margin:0 0 14px;font-size:clamp(30px,4.4vw,52px);line-height:1.06;font-weight:600;letter-spacing:-.03em;max-width:760px}
+#landing .l-sec > p.l-lead{margin:0 0 48px;max-width:560px;font-size:17px;line-height:1.55;color:rgba(245,241,234,.62)}
+#landing .l-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,236,212,.09);border:1px solid rgba(255,236,212,.09);border-radius:14px;overflow:hidden}
+#landing .l-item{background:#0e0d0b;padding:30px 28px 34px;transition:background .2s}
+#landing .l-item:hover{background:#14120f}
+#landing .l-item b{display:block;font-size:13px;font-weight:600;color:#f68b3c;letter-spacing:.04em;margin-bottom:34px}
+#landing .l-item h3{margin:0 0 10px;font-size:20px;font-weight:600;letter-spacing:-.02em}
+#landing .l-item p{margin:0;font-size:14.5px;line-height:1.6;color:rgba(245,241,234,.6)}
+#landing .l-passos{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;counter-reset:p}
+#landing .l-passo{padding-top:22px;border-top:1px solid rgba(255,236,212,.16)}
+#landing .l-passo span{font-size:13px;color:#f68b3c;font-weight:600}
+#landing .l-passo h3{margin:10px 0 8px;font-size:22px;font-weight:600;letter-spacing:-.02em}
+#landing .l-passo p{margin:0;font-size:15px;line-height:1.6;color:rgba(245,241,234,.62)}
+#landing .l-painel{margin-top:10px;border:1px solid rgba(255,236,212,.12);border-radius:16px;background:#12100e;padding:18px;box-shadow:0 40px 120px rgba(0,0,0,.5)}
+#landing .l-barra{display:flex;gap:6px;margin-bottom:16px}.l-barra i{width:9px;height:9px;border-radius:50%;background:rgba(255,236,212,.18)}
+#landing .l-mk{display:grid;grid-template-columns:1.2fr 2fr;gap:14px}
+#landing .l-mk .c{border:1px solid rgba(255,236,212,.09);border-radius:10px;padding:16px}
+#landing .l-mk small{display:block;font-size:12px;color:rgba(245,241,234,.5)}
+#landing .l-mk strong{display:block;margin-top:6px;font-size:28px;font-weight:600;letter-spacing:-.02em}
+#landing .l-mk .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;grid-column:1/-1}
+#landing .l-mk .graf{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:14px}
+#landing .l-mk .graf i{flex:1;background:linear-gradient(180deg,#f68b3c,rgba(246,139,60,.25));border-radius:4px 4px 0 0}
+#landing .l-final{text-align:center;padding:clamp(80px,12vw,150px) clamp(18px,5vw,64px);background:radial-gradient(50% 60% at 50% 100%,rgba(246,139,60,.16),transparent 70%)}
+#landing .l-final h2{margin:0 auto 14px;font-size:clamp(32px,5vw,60px);line-height:1.05;font-weight:600;letter-spacing:-.035em;max-width:760px}
+#landing .l-final p{margin:0 auto 30px;max-width:520px;color:rgba(245,241,234,.62);font-size:17px;line-height:1.55}
+#landing footer{padding:28px clamp(18px,5vw,64px);border-top:1px solid rgba(255,236,212,.08);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;font-size:13px;color:rgba(245,241,234,.45)}
+#landing .rev{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+#landing .rev.on{opacity:1;transform:none}
+@media (max-width:860px){#landing .l-links{display:none}#landing .l-grid,#landing .l-passos{grid-template-columns:1fr}#landing .l-mk{grid-template-columns:1fr}#landing .l-mk .nums{grid-template-columns:1fr 1fr}#landing .l-btn:not(.pri){padding:10px 16px}}
+@media (prefers-reduced-motion:reduce){#landing .rev{opacity:1;transform:none;transition:none}#landing .l-faixa-in{animation:none}}
+#lg-voltar{position:absolute;top:18px;left:22px;z-index:6;font-size:13px;color:rgba(245,241,234,.6);cursor:pointer;text-decoration:none}
+#lg-voltar:hover{color:#fff}
+</style>
+<div id="landing" aria-label="FalconBot">
+  <nav class="l-nav">
+    <a class="l-logo" href="#topo" onclick="document.getElementById('landing').scrollTo({top:0});return false"><svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true"><defs><linearGradient id="lLogoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#e8731a"/></linearGradient></defs><path fill="url(#lLogoG)" d="M47 72L5 22L20 30L12 12L30 26L26 8L45 40Z M53 72L95 22L80 30L88 12L70 26L74 8L55 40Z M50 95C44 87 42 75 43 60L43 30L46 7L50 15L54 7L57 30L57 60C58 75 56 87 50 95Z"/></svg>FalconBot</a>
+    <div class="l-links"><a href="#recursos" onclick="lIr('l-recursos');return false">Recursos</a><a href="#como" onclick="lIr('l-como');return false">Como funciona</a><a href="#painel" onclick="lIr('l-painel');return false">Painel</a></div>
+    <div class="l-btns"><button class="l-btn" onclick="abrirLogin(false)">Entrar</button><button class="l-btn pri" onclick="abrirLogin(true)">Criar conta</button></div>
+  </nav>
+  <header class="l-hero" id="topo">
+    <div class="l-hero-img" id="l-hero-img"></div>
+    <div class="l-hero-c">
+      <span class="l-tag rev">Telegram · PIX · páginas de venda</span>
+      <h1 class="rev">Venda no Telegram <em>sem ficar</em> no manual.</h1>
+      <p class="l-sub rev">Funis de conversa, cobrança por PIX, entrega do acesso VIP e página de venda com checkout. Tudo em um painel só.</p>
+      <div class="l-cta rev"><button class="l-btn pri grande" onclick="abrirLogin(true)">Criar minha conta</button><button class="l-btn grande" onclick="abrirLogin(false)">Já tenho conta</button></div>
+    </div>
+  </header>
+  <div class="l-faixa" aria-label="Gateways de pagamento"><div class="l-faixa-in"><span>NexusPag</span><span>SyncPay</span><span>PushinPay</span><span>AtenasPay</span><span>SmokePay</span><span>NexusPag</span><span>SyncPay</span><span>PushinPay</span><span>AtenasPay</span><span>SmokePay</span><span>NexusPag</span><span>SyncPay</span><span>PushinPay</span><span>AtenasPay</span><span>SmokePay</span><span>NexusPag</span><span>SyncPay</span><span>PushinPay</span><span>AtenasPay</span><span>SmokePay</span></div></div>
+  <section class="l-sec" id="l-recursos">
+    <h2 class="rev">Do primeiro contato ao acesso liberado, sem você apertar nada.</h2>
+    <p class="l-lead rev">O lead chega, conversa com o bot, paga e entra. Você acompanha tudo em tempo real.</p>
+    <div class="l-grid rev">
+      <div class="l-item"><b>01</b><h3>Funis de conversa</h3><p>Monte a sequência de mensagens, perguntas e ofertas. O bot conduz o lead até a compra.</p></div>
+      <div class="l-item"><b>02</b><h3>PIX com várias gateways</h3><p>Se uma gateway recusar, o bot tenta a próxima. A venda não trava.</p></div>
+      <div class="l-item"><b>03</b><h3>Acesso VIP automático</h3><p>Convite do grupo na hora do pagamento e remoção quando a assinatura vence.</p></div>
+      <div class="l-item"><b>04</b><h3>Página de venda e checkout</h3><p>Perfil, planos, order bump, upsell e cupom de desconto. O cliente paga sem sair da página.</p></div>
+      <div class="l-item"><b>05</b><h3>Rastreio de anúncios</h3><p>Veja qual anúncio trouxe cada venda, de que estado veio o lead, e conecte o pixel do Meta e do TikTok.</p></div>
+      <div class="l-item"><b>06</b><h3>Avisos no seu Telegram</h3><p>Receba cada venda aprovada e o resumo do dia e da semana direto no celular.</p></div>
+    </div>
+  </section>
+  <section class="l-sec" id="l-como">
+    <h2 class="rev">Três passos para começar.</h2>
+    <p class="l-lead rev">Sem programar nada.</p>
+    <div class="l-passos">
+      <div class="l-passo rev"><span>PASSO 1</span><h3>Conecte o bot</h3><p>Cole o token do seu bot do Telegram e escolha a gateway de pagamento.</p></div>
+      <div class="l-passo rev"><span>PASSO 2</span><h3>Monte o funil e a página</h3><p>Crie os planos, escreva as mensagens e publique sua página de venda.</p></div>
+      <div class="l-passo rev"><span>PASSO 3</span><h3>Divulgue e acompanhe</h3><p>Use o link, veja as vendas entrando e o acesso saindo sozinho.</p></div>
+    </div>
+  </section>
+  <section class="l-sec" id="l-painel">
+    <h2 class="rev">Tudo o que importa numa tela.</h2>
+    <p class="l-lead rev">Receita, conversão, starts e vendas por origem, atualizados conforme acontecem. Imagem ilustrativa.</p>
+    <div class="l-painel rev"><div class="l-barra"><i></i><i></i><i></i></div>
+      <div class="l-mk"><div class="c"><small>Receita confirmada</small><strong>R$ 4.280,00</strong></div><div class="c"><small>Vendas na semana</small><div class="graf"><i style="height:35%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:61%"></i><i style="height:88%"></i><i style="height:100%"></i></div></div>
+        <div class="nums"><div class="c"><small>Starts</small><strong>312</strong></div><div class="c"><small>Conversão</small><strong>14,2%</strong></div><div class="c"><small>Ticket médio</small><strong>R$ 38,90</strong></div></div></div></div>
+  </section>
+  <section class="l-final"><h2 class="rev">Pronto para vender no automático?</h2><p class="rev">Crie sua conta e conecte o primeiro bot em minutos.</p><div class="l-cta rev"><button class="l-btn pri grande" onclick="abrirLogin(true)">Criar minha conta</button><button class="l-btn grande" onclick="abrirLogin(false)">Entrar</button></div></section>
+  <footer><span>© FalconBot</span><span>Telegram · PIX · Vendas</span></footer>
+</div>
+<script>
+/* página de entrada: aparece para quem não está logado; "Entrar" e "Criar conta" abrem o cartão de login */
+function lIr(id){ const el = document.getElementById(id); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
+function entradaDireta(){ return !!(location.hash || location.search); }   /* links de recuperar senha / retorno do Google vão direto ao login */
+function mostrarEntrada(forcar){
+  const lp = document.getElementById('landing'), lg = document.getElementById('login-screen');
+  if(!lp || (!forcar && (entradaDireta() || window._pulouLanding))){ lg.style.display = 'grid'; return; }
+  const img = document.querySelector('#login-screen .lg-visual img');
+  const alvo = document.getElementById('l-hero-img');
+  if(img && alvo && !alvo.style.backgroundImage) alvo.style.backgroundImage = 'url("' + img.getAttribute('src') + '")';
+  lg.style.display = 'none'; lp.style.display = 'block'; lp.scrollTop = 0;
+  if(!window._landingObs){
+    window._landingObs = new IntersectionObserver((es) => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add('on'); window._landingObs.unobserve(e.target); } }), { root: lp, threshold: .12 });
+    lp.querySelectorAll('.rev').forEach((el, i) => { el.style.transitionDelay = (i % 3) * 90 + 'ms'; window._landingObs.observe(el); });
+    lp.addEventListener('scroll', () => { const h = document.getElementById('l-hero-img'); if(h && lp.scrollTop < innerHeight) h.style.transform = 'scale(1.06) translateY(' + (lp.scrollTop * .18) + 'px)'; }, { passive:true });
+  }
+}
+function abrirLogin(cadastro){
+  const lp = document.getElementById('landing'), lg = document.getElementById('login-screen');
+  window._pulouLanding = true;
+  lp.style.display = 'none'; lg.style.display = 'grid';
+  if(typeof modoCadastro !== 'undefined' && !!modoCadastro !== !!cadastro) alternarModoLogin();
+  const card = lg.querySelector('.lg-card');
+  if(card && !document.getElementById('lg-voltar')) card.insertAdjacentHTML('beforebegin', '<a id="lg-voltar" onclick="voltarLanding()">← Voltar ao início</a>');
+}
+function voltarLanding(){ window._pulouLanding = false; mostrarEntrada(true); }
+</script>
+
 <div id="login-screen" class="fixed inset-0 z-[200] lg-page">
 
   <section class="lg-visual" aria-hidden="true">
@@ -13803,7 +13938,7 @@ async function checarSessao(){
   // Sessão marcada como temporária cuja aba já morreu: encerra antes de
   // restaurar, senão "não lembrar de mim" não teria efeito nenhum.
   if(await encerrarSessaoTemporariaOrfa()){
-    document.getElementById('login-screen').style.display = 'grid';
+    mostrarEntrada();
     return;
   }
   const { data } = await sb.auth.getSession();
@@ -13812,7 +13947,7 @@ async function checarSessao(){
     // de digitar o código não deve entrar direto na próxima visita.
     await depoisDoLogin(data.session.user);
   } else {
-    document.getElementById('login-screen').style.display = 'grid';
+    mostrarEntrada();
   }
 }
 
