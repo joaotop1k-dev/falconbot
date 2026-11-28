@@ -3499,7 +3499,7 @@ function go(id){
   }
   if(id==='perfil' && STATE.mfaAtivo === null) carregarMfa().then(render);
   if(id==='perfil') loadAvisos().then(render);
-  if(id==='analytics') loadFunilDesistencia().then(render);
+  if(id==='analytics'){ loadFunilDesistencia().then(render); loadEtapas().then(render); }
   if(id==='dashboard') loadGeo().then(render);
   if(id==='telas' || id==='linkbio' || id==='presell'){ STATE.telaEd = null; loadTelas().then(render); }
   if(id==='cupons'){ STATE.cupomForm = false; loadCupons().then(render); }
@@ -11817,6 +11817,61 @@ function setFunilDes(campo, valor){
   STATE.funilDes = { ...(STATE.funilDes || {}), [campo]: campo === 'dias' ? Number(valor) : valor };
   loadFunilDesistencia().then(render);
 }
+/* ---- Conversões por etapa: PIX gerados, pagos, receita e conversão de cada tipo de venda ---- */
+const ETAPAS_VENDA = {
+  inicial:['Compra no funil','PIX gerado ao escolher um plano no bot'],
+  pagina:['Página de venda','Checkout aberto numa tela (PIX na página)'],
+  order_bump:['Order bump','Compra com o extra adicionado antes do PIX'],
+  upsell:['Upsell','Oferta feita depois do pagamento'],
+  downsell:['Downsell','Segunda chance depois de recusar o upsell'],
+  recuperacao:['Recuperação de PIX','Quem recebeu lembrete do PIX e pagou depois'],
+};
+async function loadEtapas(){
+  const cur = STATE.etapas || {};
+  const dias = cur.dias === undefined ? 30 : cur.dias;
+  const { data, error } = await sb.rpc('conversoes_etapas', { p_dias:dias, p_bot:null });
+  if(error) console.error('[conversoes_etapas]', error.message);
+  STATE.etapas = { dias, rows: error ? [] : (data || []).map(r => ({ etapa:r.etapa, gerados:Number(r.gerados), pagos:Number(r.pagos), receita:Number(r.receita) })), erro: !!error };
+}
+function setEtapasDias(d){ STATE.etapas = { ...(STATE.etapas || {}), dias:d }; loadEtapas().then(render); }
+function blocoEtapas(){
+  const E = STATE.etapas;
+  const periodos = [[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[null,'Tudo']];
+  const cab = `<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div>
+      <h2 class="font-display text-[15px] font-semibold flex items-center gap-2"><i data-lucide="layers" style="width:15px;height:15px;color:var(--signal)"></i> Conversões por etapa</h2>
+      <p class="text-[12px] mt-0.5" style="color:var(--text-dim)">Qual tipo de venda converte, e qual não está funcionando.</p></div>
+    <div class="seg" role="group" aria-label="Período">${periodos.map(([d, l]) => `<button type="button" class="${(E?.dias === undefined ? 30 : E.dias) === d ? 'on' : ''}" onclick="setEtapasDias(${d})">${l}</button>`).join('')}</div></div>`;
+  if(E === undefined) return `<div class="surface rounded-xl p-5">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  const por = Object.fromEntries(E.rows.map(r => [r.etapa, r]));
+  const lista = Object.keys(ETAPAS_VENDA).map(k => ({ k, ...(por[k] || { gerados:0, pagos:0, receita:0 }) }));
+  const comDados = lista.filter(x => x.gerados > 0);
+  if(!comDados.length) return `<div class="surface rounded-xl p-5">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Nenhum PIX gerado nesse período ainda.</p></div>`;
+  const conv = (x) => x.gerados ? x.pagos / x.gerados : 0;
+  // destaques só entre etapas com volume mínimo (3 PIX), senão 1 de 1 vira "campeão"
+  const base = comDados.filter(x => x.k !== 'recuperacao' && x.gerados >= 3);
+  const melhor = base.length > 1 ? base.reduce((a, b) => (b.receita > a.receita ? b : a)) : null;
+  const pior = base.length > 1 ? base.reduce((a, b) => (conv(b) < conv(a) ? b : a)) : null;
+  const total = lista.filter(x => x.k !== 'recuperacao').reduce((t, x) => ({ g:t.g + x.gerados, p:t.p + x.pagos, r:t.r + x.receita }), { g:0, p:0, r:0 });
+  const dest = (melhor || pior) ? `<div class="flex flex-wrap gap-2 mb-4 text-[12px]">
+    ${melhor ? `<span class="tela-pill ok">Maior receita: ${esc(ETAPAS_VENDA[melhor.k][0])} · ${esc(moeda(melhor.receita))}</span>` : ''}
+    ${pior && pior.k !== melhor?.k ? `<span class="tela-pill">Menor conversão: ${esc(ETAPAS_VENDA[pior.k][0])} · ${Math.round(conv(pior) * 100)}%</span>` : ''}</div>` : '';
+  const cartoes = lista.filter(x => x.gerados > 0).map(x => {
+    const pct = Math.round(conv(x) * 100);
+    const [nome, dica] = ETAPAS_VENDA[x.k];
+    return `<div class="rounded-lg p-4" style="border:1px solid var(--border-hi, rgba(255,236,212,.13))">
+      <p class="text-[13px] font-semibold">${esc(nome)}</p><p class="text-[11px] mb-3" style="color:var(--text-faint)">${esc(dica)}</p>
+      <div class="grid grid-cols-3 gap-2 text-[12px]">
+        <div><span style="color:var(--text-faint)">Gerados</span><br><b class="text-[15px]">${x.gerados}</b></div>
+        <div><span style="color:var(--text-faint)">Pagos</span><br><b class="text-[15px]">${x.pagos}</b></div>
+        <div><span style="color:var(--text-faint)">Receita</span><br><b class="text-[15px]">${esc(moeda(x.receita))}</b></div></div>
+      <div class="funil-barra mt-3"><i style="width:${Math.max(pct, x.pagos ? 2 : 0)}%;background:var(--pulse)"></i></div>
+      <p class="text-[11.5px] mt-1.5" style="color:var(--text-dim)">${pct}% de conversão</p></div>`;
+  }).join('');
+  return `<div class="surface rounded-xl p-5">${cab}${dest}
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${cartoes}</div>
+    <p class="text-[11px] mt-3" style="color:var(--text-faint)">Total sem a recuperação: ${total.g} PIX gerados, ${total.p} pagos, ${esc(moeda(total.r))}. A Recuperação é um recorte: conta quem recebeu o lembrete e pagou depois dele, e já está somada na etapa onde o PIX nasceu.</p></div>`;
+}
+
 function blocoFunil(){
   const fd = STATE.funilDes;
   const flows = STATE.flows || [];
@@ -11928,6 +11983,8 @@ function pageAnalytics(){
         ${statCard('Conclusão de fluxos', taxaConclusao + '%', 'check-circle-2', 'var(--violet)')}
         ${statCard('Assinantes VIP', m.vipAtivos, 'shield-check', 'var(--warn)')}
       </div>
+
+      ${blocoEtapas()}
 
       ${blocoFunil()}
 
