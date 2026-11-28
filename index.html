@@ -3367,7 +3367,8 @@ const NAV = [
   { grupo:'Vendas',    id:'plans',         label:'Planos',       icon:'package' },
   { grupo:'Vendas',    id:'subscriptions', label:'Assinaturas',  icon:'shield-check' },
   { grupo:'Vendas',    id:'vipgroups',     label:'Grupos VIP',   icon:'crown' },
-  { grupo:'Vendas',    id:'estoque',       label:'Estoque',      icon:'package' },
+  { grupo:'Vendas',    id:'clientes',      label:'Clientes',     icon:'users' },
+  { grupo:'Vendas',    id:'estoque',      label:'Estoque',      icon:'package' },
   { grupo:'Vendas',    id:'cupons',        label:'Cupons',       icon:'ticket' },
 
   { grupo:'Ferramentas', id:'rastreio',    label:'Rastreio',     icon:'link' },
@@ -3509,6 +3510,7 @@ function go(id){
   if(id==='vipgroups'){ STATE.gpostForm = false; loadGrupoPosts().then(render); }
   if(id==='estoque'){ STATE.estoqueForm = false; STATE.estoqueAberto = null; loadEstoques().then(render); }
   if(id==='plans') loadEstoques().then(render);
+  if(id==='clientes'){ STATE.clientes = undefined; STATE.clientesBusca = ''; loadClientes().then(render); }
   if(id==='equipes'){ STATE.equipeLink = null; loadEquipe().then(render); }
   if(id==='perfil' && STATE.botsArquivados===null){
     loadBotsArquivados().then(render);
@@ -11882,6 +11884,58 @@ function pagePendencias(){
     ${medias.length ? `<div class="space-y-3"><p class="text-[12px] font-medium" style="color:var(--warn)">Para ajustar (${medias.length})</p>${medias.map(card).join('')}</div>` : ''}</div>`;
 }
 
+/* ---- Clientes: ranking de quem mais comprou (pedidos aprovados), com filtro de período e busca ---- */
+STATE.clientes = undefined; STATE.clientesDias = null; STATE.clientesBusca = '';
+async function loadClientes(){
+  const { data, error } = await sb.rpc('clientes_ranking', { p_dias: STATE.clientesDias, p_bot: STATE.clientesBot || null });
+  if(error){ console.error('[clientes]', error.message); STATE.clientes = []; return; }
+  STATE.clientes = (data || []).map(c => ({ ...c, compras:Number(c.compras), total:Number(c.total), ticket:Number(c.ticket) }));
+}
+function setClientes(campo, v){ STATE[campo] = v; if(campo === 'clientesBusca'){ render(); return; } STATE.clientes = undefined; render(); loadClientes().then(render); }
+function clientesCsv(){
+  const L = (STATE.clientes || []);
+  const cel = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const linhas = [['Posição','Nome','Username','Telegram ID','Compras','Total','Ticket médio','Primeira compra','Última compra','Acesso ativo'].map(cel).join(',')]
+    .concat(L.map((c, i) => [i + 1, c.nome, c.username ? '@' + c.username : '', c.telegram_id, c.compras, c.total.toFixed(2), c.ticket.toFixed(2),
+      c.primeira ? new Date(c.primeira).toLocaleDateString('pt-BR') : '', c.ultima ? new Date(c.ultima).toLocaleDateString('pt-BR') : '', c.acesso_ativo ? 'Sim' : 'Não'].map(cel).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + linhas.join('\n')], { type:'text/csv;charset=utf-8' }));
+  a.download = 'clientes.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function pageClientes(){
+  const periodos = [[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[null,'Tudo']];
+  const cab = pageHeader('users', 'Clientes', 'Quem mais compra de você. Só conta pedido pago.',
+    `<button class="btn btn-ghost" onclick="clientesCsv()"><i data-lucide="download" style="width:14px;height:14px"></i> Exportar CSV</button>`);
+  const filtros = `<div class="flex flex-wrap items-center gap-3">
+    <div class="seg" role="group" aria-label="Período">${periodos.map(([d, l]) => `<button type="button" class="${STATE.clientesDias === d ? 'on' : ''}" onclick="setClientes('clientesDias', ${d})">${l}</button>`).join('')}</div>
+    ${STATE.bots.length > 1 ? `<select class="w-auto" onchange="setClientes('clientesBot', this.value)"><option value="">Todos os bots</option>${STATE.bots.map(b => `<option value="${b.id}" ${STATE.clientesBot === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}
+    <input class="w-auto" style="min-width:200px" placeholder="Buscar nome ou @usuário" value="${esc(STATE.clientesBusca)}" oninput="STATE.clientesBusca=this.value; clearTimeout(window._cb); window._cb=setTimeout(()=>{ const p=this.selectionStart; render(); const i=document.querySelector('input[placeholder^=Buscar]'); if(i){ i.focus(); i.setSelectionRange(p,p); } }, 250)" /></div>`;
+  const C = STATE.clientes;
+  if(C === undefined) return `<div class="space-y-6 fade-in">${cab}${filtros}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  const q = STATE.clientesBusca.trim().toLowerCase().replace(/^@/, '');
+  const L = q ? C.filter(c => (c.nome || '').toLowerCase().includes(q) || (c.username || '').toLowerCase().includes(q)) : C;
+  const totalGeral = C.reduce((t, c) => t + c.total, 0);
+  const recorrentes = C.filter(c => c.compras > 1).length;
+  const kpi = (r, v) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p></div>`;
+  const resumo = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    ${kpi('Clientes que compraram', C.length)}${kpi('Receita deles', moeda(totalGeral))}${kpi('Compraram mais de uma vez', C.length ? `${recorrentes} (${Math.round(recorrentes / C.length * 100)}%)` : '0')}</div>`;
+  if(!C.length) return `<div class="space-y-6 fade-in">${cab}${filtros}<div class="surface rounded-xl p-10 text-center"><p class="font-display text-[16px] font-semibold">Nenhuma compra nesse período</p></div></div>`;
+  const data = d => d ? new Date(d).toLocaleDateString('pt-BR') : '—';
+  const linhas = L.map(c => { const pos = C.indexOf(c) + 1; return `<tr style="border-top:1px solid var(--line, rgba(128,128,128,.18))">
+      <td class="py-2.5 pr-3 text-[12px]" style="color:var(--text-faint)">${pos <= 3 ? ['🥇','🥈','🥉'][pos - 1] : pos}</td>
+      <td class="py-2.5 pr-3"><p class="text-[13px] font-medium">${esc(c.nome)}</p><p class="text-[11.5px]" style="color:var(--text-faint)">${c.username ? '@' + esc(c.username) : 'sem @'}</p></td>
+      <td class="py-2.5 pr-3 text-[13px] text-right">${c.compras}</td>
+      <td class="py-2.5 pr-3 text-[13px] text-right font-medium">${moeda(c.total)}</td>
+      <td class="py-2.5 pr-3 text-[13px] text-right">${moeda(c.ticket)}</td>
+      <td class="py-2.5 pr-3 text-[12px]">${data(c.ultima)}</td>
+      <td class="py-2.5 text-[12px]">${c.acesso_ativo ? '<span class="tela-pill ok">Ativo</span>' : '<span class="tela-pill">Sem acesso</span>'}</td></tr>`; }).join('');
+  return `<div class="space-y-6 fade-in">${cab}${resumo}${filtros}
+    <div class="surface rounded-xl p-5" style="overflow-x:auto"><table class="w-full" style="min-width:560px;text-align:left">
+      <thead><tr class="text-[11.5px]" style="color:var(--text-dim)"><th class="pb-2 pr-3">#</th><th class="pb-2 pr-3">Cliente</th><th class="pb-2 pr-3 text-right">Compras</th><th class="pb-2 pr-3 text-right">Total</th><th class="pb-2 pr-3 text-right">Ticket</th><th class="pb-2 pr-3">Última</th><th class="pb-2">Acesso</th></tr></thead>
+      <tbody>${linhas || `<tr><td colspan="7" class="py-6 text-center text-[13px]" style="color:var(--text-faint)">Ninguém com esse nome.</td></tr>`}</tbody></table>
+      ${C.length >= 200 ? '<p class="text-[11.5px] mt-3" style="color:var(--text-faint)">Mostrando os 200 maiores.</p>' : ''}</div></div>`;
+}
+
 /* ---- Estoque: lista de itens (contas, códigos, chaves). Cada venda paga entrega um item diferente, sem repetir. ---- */
 STATE.estoques = undefined; STATE.estoqueForm = false; STATE.estoqueAberto = null; STATE.estoqueItens = [];
 async function loadEstoques(){
@@ -14603,7 +14657,7 @@ const PAGES = {
   conversations: pageConversations, campaigns: pageCampaigns,
   plans: pagePlans, orders: pageOrders, subscriptions: pageSubscriptions,
   rastreio: pageRastreio,
-  vipgroups: pageVipGroups, estoque: pageEstoque, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
+  vipgroups: pageVipGroups, estoque: pageEstoque, clientes: pageClientes, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,
