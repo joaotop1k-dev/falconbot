@@ -365,13 +365,48 @@ function renderPresell(d, op) {
   const bg = claro ? '#fdf1ec' : '#0d0b09', tx = claro ? '#1d1a17' : '#f5f1ea', mu = claro ? '#7a6f66' : '#a8a39a';
   const avatar = `<span class="chip">${foto ? `<img src="${esc(foto)}" alt="">` : `<i>${esc((nome.trim()[0] || 'N').toUpperCase())}</i>`}${esc(nome)}</span>`;
   const presente = `<svg class="gift" viewBox="0 0 200 190" aria-hidden="true"><ellipse cx="100" cy="176" rx="64" ry="9" fill="rgba(0,0,0,.12)"/><rect x="32" y="84" width="136" height="86" rx="10" fill="${ac}"/><rect x="24" y="58" width="152" height="34" rx="9" fill="${ac}" style="filter:brightness(1.12)"/><rect x="90" y="58" width="20" height="112" fill="#fff6e8" opacity=".92"/><path d="M100 58c-8-26-38-30-38-12 0 14 24 14 38 12zm0 0c8-26 38-30 38-12 0 14-24 14-38 12z" fill="#fff6e8"/></svg>`;
+  // destino de um botão: o bot (link rastreado da tela) ou um link externo / grupo do Telegram
+  const alvo = (destino, url) => {
+    if (destino === 'link') { const u = https(url); return u ? { h: u, ext: true } : null; }
+    return { h: href, ext: false };
+  };
+  const aEl = (cls, destino, url, txt, extra = '') => {
+    const a = alvo(destino, url);
+    return a ? `<a class="${cls}" ${a.ext ? 'target="_blank" rel="noopener noreferrer"' : 'data-cta'} href="${esc(a.h)}" ${extra}>${esc(txt)}</a>` : '';
+  };
+  const PAPEIS = { classico: '💬', pintinho: '🐥', neve: '⛄', diamante: '💎', estudos: '📚', flores: '🌷', coracao: '💜', natal: '🎄', jogos: '🎮' };
+  const CORES_BT = { azul: '#2a8bd8', verde: '#2fa65a', vermelho: '#d64545', laranja: '#e8812e', roxo: '#7c5ce0' };
+  const emo = PAPEIS[pr.papel] || PAPEIS.classico;
+  const tile = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='130' height='130'><text x='12' y='44' font-size='28' opacity='.2'>${emo}</text><text x='76' y='104' font-size='24' opacity='.14'>${emo}</text></svg>`);
+  const MSGS_PADRAO = [
+    { texto: 'Olá! 👋 Que bom ter você por aqui.' },
+    { texto: 'Preparei um conteúdo especial para você. Vamos conversar?' },
+    { texto: 'Escolha uma opção abaixo para continuar 👇', botoes: [{ texto: 'Abrir presente', destino: 'bot' }] },
+  ];
+  const hora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const botNome = String(pr.botNome || p.nome || d.nome || 'Nome do bot').slice(0, 60);
+  const botFoto = https(pr.botFoto);
+  let nbt = 0;
+  const msgsHtml = (Array.isArray(pr.mensagens) && pr.mensagens.length ? pr.mensagens : MSGS_PADRAO).slice(0, 30).map((m) => {
+    const t = String(m?.texto || '').slice(0, 1000);
+    if (!t.trim()) return '';
+    const bts = (Array.isArray(m.botoes) ? m.botoes : []).map((b) => {
+      const tx = String(b?.texto || '').trim().slice(0, 60);
+      if (!tx || nbt >= 20) return '';
+      const el = aEl('tb', b.destino, b.url, tx, CORES_BT[b.cor] ? `style="background:${CORES_BT[b.cor]}"` : '');
+      if (el) nbt++;
+      return el;
+    }).join('');
+    return `<div class="msg"><div class="bal">${esc(t)}<span class="hr">${hora}</span></div>${bts ? `<div class="bts">${bts}</div>` : ''}</div>`;
+  }).join('');
   let corpo;
   if (tema === 'previa') {
-    corpo = `<div class="full"><div class="vel"></div><div class="cen">${avatar}<h1>${esc(titulo)}</h1>${desc ? `<p class="d">${esc(desc)}</p>` : ''}<a class="btn" data-cta href="${esc(href)}">${esc(cta)}</a></div></div>`;
+    corpo = `<div class="full"><div class="vel"></div><div class="cen">${avatar}<h1>${esc(titulo)}</h1>${desc ? `<p class="d">${esc(desc)}</p>` : ''}${aEl('btn', pr.destino, pr.url, cta)}</div></div>`;
   } else if (tema === 'telegram') {
-    corpo = `<div class="chat"><div class="cabc">${avatar}</div><div class="msgs"><div class="bal">${esc(titulo)}</div>${desc ? `<div class="bal">${esc(desc)}</div>` : ''}<a class="btn blue" data-cta href="${esc(href)}">${esc(cta)}</a></div></div>`;
+    corpo = `<div class="chat"><div class="cabc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span class="bav">${botFoto ? `<img src="${esc(botFoto)}" alt="">` : esc((botNome.trim()[0] || 'N').toUpperCase())}</span><div><b>${esc(botNome)}</b><small>bot</small></div></div>
+<div class="msgs"><p class="hoje"><span>Hoje</span></p>${msgsHtml}</div><div class="comp"><span>Você não pode conversar.</span></div></div>`;
   } else {
-    corpo = `<div class="cen">${avatar}<h1>${esc(titulo)}</h1>${presente}${desc ? `<p class="d">${esc(desc)}</p>` : ''}<a class="btn" data-cta href="${esc(href)}">${esc(cta)}</a></div>`;
+    corpo = `<div class="cen">${avatar}<h1>${esc(titulo)}</h1>${presente}${desc ? `<p class="d">${esc(desc)}</p>` : ''}${aEl('btn', pr.destino, pr.url, cta)}</div>`;
   }
   const metaId = /^\d{8,20}$/.test(String(c.pixel?.meta || '').trim()) ? String(c.pixel.meta).trim() : '';
   const ttId = /^[A-Za-z0-9]{8,30}$/.test(String(c.pixel?.tiktok || '').trim()) ? String(c.pixel.tiktok).trim() : '';
@@ -390,10 +425,17 @@ h1{margin:0;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-1px}
 .btn.blue{background:#2aabee;color:#fff;align-self:stretch;text-align:center;margin-top:10px}
 .full{position:relative;flex:1;display:flex;background:${imagem ? `url("${esc(imagem)}") center/cover` : 'linear-gradient(160deg,#6d3a52,#2a1420)'}}
 .vel{position:absolute;inset:0;background:rgba(0,0,0,.38);backdrop-filter:blur(${imagem ? 6 : 0}px)}.full .cen{position:relative}
-.chat{flex:1;display:flex;flex-direction:column;background:${claro ? '#e7ecf0' : '#0e1621'}}
-.cabc{padding:12px 16px;background:${claro ? '#fff' : '#17212b'};border-bottom:1px solid rgba(128,128,128,.2)}
-.msgs{flex:1;padding:20px 16px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
-.bal{align-self:flex-start;max-width:82%;padding:10px 14px;border-radius:14px 14px 14px 4px;background:${claro ? '#fff' : '#182533'};font-size:15px;line-height:1.4;white-space:pre-line}
+.chat{flex:1;display:flex;flex-direction:column;background:${claro ? '#9fc79a' : '#0e1621'} url("data:image/svg+xml,${tile}")}
+.cabc{display:flex;align-items:center;gap:12px;padding:10px 14px;background:${claro ? '#fff' : '#17212b'};border-bottom:1px solid rgba(128,128,128,.2);color:${claro ? '#444' : '#9aa9b8'}}
+.cabc div{display:flex;flex-direction:column;line-height:1.2;color:${tx}}.cabc b{font-size:16px}.cabc small{font-size:12.5px;color:${claro ? '#8a8f95' : '#6d7f91'}}
+.bav{width:42px;height:42px;border-radius:50%;background:#4a9ee0;color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:0 0 auto}.bav img{width:100%;height:100%;object-fit:cover}
+.msgs{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+.hoje{text-align:center;margin:0 0 6px}.hoje span{background:rgba(0,0,0,.32);color:#fff;font-size:12.5px;padding:3px 12px;border-radius:99px}
+.msg{display:flex;flex-direction:column;gap:4px;align-self:flex-start;max-width:86%}
+.bal{padding:8px 12px 6px;border-radius:14px 14px 14px 4px;background:${claro ? '#fff' : '#182533'};font-size:15.5px;line-height:1.4;white-space:pre-line;color:${tx}}
+.hr{display:block;text-align:right;font-size:11px;color:${mu};margin-top:2px}
+.bts{display:grid;gap:4px}.tb{display:block;text-align:center;padding:10px;border-radius:10px;background:rgba(0,0,0,.34);color:#fff;font-size:15px;font-weight:500;text-decoration:none;backdrop-filter:blur(4px)}.tb:active{opacity:.85}
+.comp{padding:12px 16px;background:${claro ? '#fff' : '#17212b'};color:${mu};font-size:14px;text-align:center}
 .rod{padding:14px 22px 22px;text-align:center;color:${mu};font-size:12px;${tema === 'previa' ? 'color:rgba(255,255,255,.7)' : ''}}`;
   const tit = esc(titulo);
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

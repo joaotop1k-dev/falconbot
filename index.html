@@ -11097,7 +11097,7 @@ async function telaUpload(campo, input){
   const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
   if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); input.value = ''; return; }
   const { data } = sb.storage.from('midias').getPublicUrl(caminho);
-  if(campo === 'presell.imagem') STATE.telaEd.config.presell.imagem = data.publicUrl; else STATE.telaEd.config.perfil[campo] = data.publicUrl;
+  if(campo === 'presell.imagem') STATE.telaEd.config.presell.imagem = data.publicUrl; else if(campo === 'presell.botFoto') STATE.telaEd.config.presell.botFoto = data.publicUrl; else STATE.telaEd.config.perfil[campo] = data.publicUrl;
   STATE.telaEd.sujo = true; render();
 }
 /* prévia: o mesmo arquivo que a página pública usa (tela-render.js), dentro de um quadro sem scripts */
@@ -11367,8 +11367,54 @@ function preTema(v){
   const e = STATE.telaEd, pr = e.config.presell;
   const padroes = Object.values(PRE_TEMAS).map(x => x[2]);
   if(!pr.cta || padroes.includes(pr.cta)) pr.cta = PRE_TEMAS[v][2];
-  if(pr.tema === 'previa' && pr.titulo === 'Tem algo te esperando aqui...' ) pr.titulo = pr.titulo;
-  pr.tema = v; e.sujo = true; render();
+  pr.tema = v; if(v === 'telegram') preMsgsGarante(); e.sujo = true; render();
+}
+const PRE_PAPEIS = [['classico','💬','Clássico'],['pintinho','🐥','Pintinho'],['neve','⛄','Neve'],['diamante','💎','Diamante'],['estudos','📚','Estudos'],['flores','🌷','Flores'],['coracao','💜','Coração'],['natal','🎄','Natal'],['jogos','🎮','Jogos']];
+const PRE_CORES = [['','Padrão do tema'],['azul','Azul'],['verde','Verde'],['vermelho','Vermelho'],['laranja','Laranja'],['roxo','Roxo']];
+const PRE_MSGS = () => [{ texto:'Olá! 👋 Que bom ter você por aqui.', botoes:[] }, { texto:'Preparei um conteúdo especial para você. Vamos conversar?', botoes:[] }, { texto:'Escolha uma opção abaixo para continuar 👇', botoes:[{ texto:'Abrir presente', cor:'', destino:'bot', url:'' }] }];
+const preRot = (t) => `<label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${t}</label>`;
+/* destino do botão principal: o bot (link rastreado) ou um link externo / grupo do Telegram */
+function preDestino(pr){
+  return `<div>${preRot('Destino do botão')}<select class="w-full" onchange="telaSet('presell.destino', this.value); render()"><option value="bot" ${pr.destino !== 'link' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${pr.destino === 'link' ? 'selected' : ''}>Link externo / grupo do Telegram</option></select>
+    ${pr.destino === 'link' ? `<input class="w-full mt-2" inputmode="url" value="${esc(pr.url || '')}" placeholder="https://t.me/seu_grupo" oninput="telaSet('presell.url', this.value)" /><p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Link externo mede só as visitas da página. Para contar starts e vendas, use o bot.</p>` : '<p class="text-[10.5px] mt-1" style="color:var(--text-faint)">O clique entra na contagem da página e leva o lead para o seu bot.</p>'}</div>`;
+}
+function preMsgsGarante(){ const pr = STATE.telaEd.config.presell; if(!Array.isArray(pr.mensagens) || !pr.mensagens.length) pr.mensagens = PRE_MSGS(); return pr.mensagens; }
+function preMsgAdd(){ const l = preMsgsGarante(); if(l.length >= 30){ toast('Máximo de 30 mensagens', 'warn'); return; } l.push({ texto:'', botoes:[] }); STATE.telaEd.sujo = true; render(); }
+function preMsgDel(i){ preMsgsGarante().splice(i, 1); STATE.telaEd.sujo = true; render(); }
+function preMsgSet(i, v){ preMsgsGarante()[i].texto = v; STATE.telaEd.sujo = true; telaPreviaDeb(); }
+function preBtAdd(i){ const l = preMsgsGarante(); const total = l.reduce((s, m) => s + (m.botoes || []).length, 0); if(total >= 20){ toast('Máximo de 20 botões', 'warn'); return; } (l[i].botoes = l[i].botoes || []).push({ texto:'', cor:'', destino:'bot', url:'' }); STATE.telaEd.sujo = true; render(); }
+function preBtDel(i, j){ preMsgsGarante()[i].botoes.splice(j, 1); STATE.telaEd.sujo = true; render(); }
+function preBtSet(i, j, campo, v, redesenha){ preMsgsGarante()[i].botoes[j][campo] = v; STATE.telaEd.sujo = true; if(redesenha) render(); else telaPreviaDeb(); }
+function prePapel(k){ STATE.telaEd.config.presell.papel = k; STATE.telaEd.sujo = true; render(); }
+function preTelegram(e){
+  const c = e.config, pr = c.presell, msgs = preMsgsGarante(), foto = pr.botFoto;
+  return `<div class="space-y-4">
+    ${telaCampoTxt('Nome do bot <span style="color:var(--danger)">*</span>', 'presell.botNome', pr.botNome || '', 'maxlength="60" placeholder="Ex.: Comunidade Bot"')}
+    <div>${preRot('Foto do bot')}<div class="tela-up"><div class="tela-up-prev foto" style="${foto ? `background-image:url('${esc(foto)}')` : ''}">${foto ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div>
+      <div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaUpload('presell.botFoto', this)" /> Enviar imagem</label>
+      ${foto ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaSet('presell.botFoto',''); render()">Remover</button>` : ''}</div></div></div>
+    <div>${preRot('Tema da conversa')}<div class="seg">${[['claro', 'Claro'], ['escuro', 'Escuro']].map(([v, r]) => `<button type="button" class="${c.estilo.tema === v ? 'on' : ''}" onclick="telaSet('estilo.tema','${v}'); render()">${r}</button>`).join('')}</div></div>
+    <div>${preRot('Papel de parede')}<div class="flex flex-wrap gap-2">${PRE_PAPEIS.map(([k, em, r]) => `<button type="button" class="btn btn-sm ${(pr.papel || 'classico') === k ? 'btn-primary' : 'btn-ghost'}" onclick="prePapel('${k}')">${em} ${r}</button>`).join('')}</div></div>
+    <div><div class="flex items-center justify-between mb-1.5"><span class="text-[13px] font-medium">Mensagens</span><span class="text-[11px]" style="color:var(--text-faint)">${msgs.length}/30</span></div>
+      <div class="space-y-3">${msgs.map((m, i) => `
+        <div class="bio-bt">
+          <div class="flex items-center justify-between"><b class="text-[13px]">Mensagem ${i + 1}</b><button type="button" class="btn btn-sm btn-danger-ghost" onclick="preMsgDel(${i})" aria-label="Remover"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div>
+          <div>${preRot('Texto da mensagem ' + (i + 1) + ' *')}<textarea class="w-full" rows="2" maxlength="1000" oninput="preMsgSet(${i}, this.value)">${esc(m.texto)}</textarea></div>
+          ${(m.botoes || []).map((b, j) => `
+          <div class="bio-bt" style="background:rgba(255,255,255,.02)">
+            <div class="flex items-center justify-between"><b class="text-[12px]">Botão ${j + 1}</b><button type="button" class="btn btn-sm btn-danger-ghost" onclick="preBtDel(${i}, ${j})">Remover botão</button></div>
+            <div>${preRot('Texto do botão ' + (j + 1) + ' *')}<input class="w-full" maxlength="60" value="${esc(b.texto)}" oninput="preBtSet(${i}, ${j}, 'texto', this.value)" /></div>
+            <div>${preRot('Cor do botão')}<select class="w-full" onchange="preBtSet(${i}, ${j}, 'cor', this.value)">${PRE_CORES.map(([v, r]) => `<option value="${v}" ${(b.cor || '') === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+            <div>${preRot('Destino do botão')}<select class="w-full" onchange="preBtSet(${i}, ${j}, 'destino', this.value, true)"><option value="bot" ${b.destino !== 'link' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${b.destino === 'link' ? 'selected' : ''}>Link externo / grupo do Telegram</option></select></div>
+            ${b.destino === 'link' ? `<div>${preRot('Link')}<input class="w-full" inputmode="url" value="${esc(b.url || '')}" placeholder="https://t.me/seu_grupo" oninput="preBtSet(${i}, ${j}, 'url', this.value)" /></div>` : ''}
+          </div>`).join('')}
+          <button type="button" class="btn btn-sm btn-ghost" onclick="preBtAdd(${i})"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar botão</button>
+        </div>`).join('')}
+        <button type="button" class="btn btn-ghost w-full" onclick="preMsgAdd()"><i data-lucide="plus" style="width:13px;height:13px"></i> Adicionar mensagem</button></div>
+      <p class="text-[10.5px] mt-2" style="color:var(--text-faint)">Até 30 mensagens e 20 botões. Botões para o bot contam visitas, cliques, starts e vendas; links externos contam só visitas.</p></div>
+    ${telaCampoTxt('Texto do rodapé <span style="color:var(--text-faint)">(opcional)</span>', 'rodape', c.rodape, 'maxlength="160"')}
+    <div>${preRot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-presell" /></div></div>
+  </div>`;
 }
 function prePainel(e){
   const c = e.config, pr = c.presell, a = e.bioAba || 'tema';
@@ -11377,6 +11423,7 @@ function prePainel(e){
     return `<div class="space-y-3"><p class="text-[12px]" style="color:var(--text-dim)">Escolha a apresentação. O botão da página leva o lead para o seu bot no Telegram.</p>
       ${Object.entries(PRE_TEMAS).map(([k, [r, d]]) => `<button type="button" class="tela-plano ${pr.tema === k ? 'on' : ''}" style="text-align:left;cursor:pointer;width:100%" onclick="preTema('${k}')"><span><b>${r}</b><small style="display:block;margin-top:2px">${d}</small></span></button>`).join('')}</div>`;
   }
+  if(a === 'aparencia' && pr.tema === 'telegram') return preTelegram(e);
   if(a === 'aparencia'){
     const foto = c.perfil.foto, img = pr.imagem;
     const up = (campo, url, titulo, dica, path) => `<div>${rot(titulo)}<div class="tela-up"><div class="tela-up-prev ${campo}" style="${url ? `background-image:url('${esc(url)}')` : ''}">${url ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div>
@@ -11389,6 +11436,7 @@ function prePainel(e){
       ${telaCampoTxt('Chamada', 'presell.titulo', pr.titulo, 'maxlength="120"')}
       <div>${rot('Descrição <span style="color:var(--text-faint)">(opcional)</span>')}<textarea class="w-full" rows="3" maxlength="400" oninput="telaSet('presell.descricao', this.value)">${esc(pr.descricao)}</textarea></div>
       ${telaCampoTxt('Texto do botão', 'presell.cta', pr.cta, 'maxlength="40"')}
+      ${preDestino(pr)}
       ${up('foto', foto, 'Foto do perfil <span style="color:var(--text-faint)">(opcional)</span>', 'Aparece ao lado do nome. Até 5 MB.', 'foto')}
       ${pr.tema === 'previa' ? up('banner', img, 'Imagem da prévia', 'Vertical funciona melhor. Até 5 MB.', 'presell.imagem') : ''}
       ${telaCampoTxt('Texto do rodapé <span style="color:var(--text-faint)">(opcional)</span>', 'rodape', c.rodape, 'maxlength="160"')}
@@ -11462,7 +11510,8 @@ function telaEditor(){
 async function telaSalvar(modo){
   const e = STATE.telaEd; if(!e || e.salvando) return;
   const c = e.config;
-  e.nome = (c.perfil.nome || '').trim() || e.nome;
+  e.nome = (c.perfil.nome || '').trim() || (c.tipo === 'presell' ? (c.presell.botNome || '').trim() : '') || e.nome;
+  if(!c.perfil.nome && e.nome && c.tipo === 'presell') c.perfil.nome = e.nome;
   if(!e.nome){ toast('Dê um nome ao perfil', 'warn'); telaAba('perfil'); return; }
   if(!e.bot_id){ toast('Escolha um bot', 'warn'); return; }
   e.slug = slugify(e.slug);
@@ -11483,8 +11532,18 @@ async function telaSalvar(modo){
   }
   c.links = c.links.filter(l => (l.titulo || '').trim() || (l.url || '').trim());
   if(publicar && c.tipo === 'presell'){
-    if(!(c.presell.titulo || '').trim()){ toast('Escreva a chamada do presell', 'warn'); telaAba('presell'); return; }
-    if(c.presell.tema === 'previa' && !https_ok(c.presell.imagem)){ toast('O tema Prévia precisa de uma imagem', 'warn'); telaAba('presell'); return; }
+    const pr = c.presell;
+    if(pr.tema === 'telegram'){
+      if(!(pr.botNome || '').trim()){ toast('Informe o nome do bot', 'warn'); telaAba('presell'); return; }
+      const ms = (pr.mensagens || []).filter(m => (m.texto || '').trim());
+      if(!ms.length){ toast('Escreva ao menos uma mensagem', 'warn'); telaAba('presell'); return; }
+      const bt = ms.flatMap(m => m.botoes || []).find(b => !(b.texto || '').trim() || (b.destino === 'link' && !https_ok(b.url)));
+      if(bt){ toast('Cada botão precisa de texto e, se for link externo, de um endereço https://', 'warn'); telaAba('presell'); return; }
+    } else {
+      if(!(pr.titulo || '').trim()){ toast('Escreva a chamada do presell', 'warn'); telaAba('presell'); return; }
+      if(pr.tema === 'previa' && !https_ok(pr.imagem)){ toast('O tema Prévia precisa de uma imagem de fundo', 'warn'); telaAba('presell'); return; }
+      if(pr.destino === 'link' && !https_ok(pr.url)){ toast('Informe o link de destino começando com https://', 'warn'); telaAba('presell'); return; }
+    }
   }
   if(publicar && c.tipo === 'bio' && !c.links.length && !c.bioCta && !Object.values(c.redes).some(v => (v || '').trim())){ toast('Adicione ao menos um link', 'warn'); telaAba('links'); return; }
   if(publicar){
