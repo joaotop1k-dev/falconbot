@@ -3376,7 +3376,8 @@ const NAV = [
   { grupo:'Ferramentas', id:'presell',     label:'Presell',      icon:'file-text' },
   { grupo:'Ferramentas', id:'linkbio',     label:'Link Bio',     icon:'link-2' },
 
-  { grupo:'Análise',   id:'financeiro',    label:'Financeiro',   icon:'wallet' },
+  { grupo:'Análise',   id:'metas',         label:'Metas',        icon:'target' },
+  { grupo:'Análise',   id:'financeiro',   label:'Financeiro',   icon:'wallet' },
   { grupo:'Análise',   id:'analytics',     label:'Analytics',    icon:'bar-chart-3' },
   { grupo:'Análise',   id:'logs',          label:'Logs',         icon:'scroll-text', raro:true },
 
@@ -3511,6 +3512,7 @@ function go(id){
   if(id==='vipgroups'){ STATE.gpostForm = false; loadGrupoPosts().then(render); }
   if(id==='estoque'){ STATE.estoqueForm = false; STATE.estoqueAberto = null; loadEstoques().then(render); }
   if(id==='plans') loadEstoques().then(render);
+  if(id==='metas'){ STATE.metaForm = false; Promise.all([loadMetas(), loadVendasLog()]).then(render); metasIniciar(); }
   if(id==='financeiro'){ STATE.fin = undefined; loadFinanceiro().then(render); }
   if(id==='clientes'){ STATE.clientes = undefined; STATE.clientesBusca = ''; loadClientes().then(render); }
   if(id==='equipes'){ STATE.equipeLink = null; loadEquipe().then(render); }
@@ -11886,6 +11888,95 @@ function pagePendencias(){
     ${medias.length ? `<div class="space-y-3"><p class="text-[12px] font-medium" style="color:var(--warn)">Para ajustar (${medias.length})</p>${medias.map(card).join('')}</div>` : ''}</div>`;
 }
 
+/* ---- Metas e prêmios + vendas ao vivo: meta de faturamento por semana/mês/total; o prêmio é um texto seu (o que você se dá ao bater) ---- */
+STATE.metas = undefined; STATE.vendasLog = undefined; STATE.metaForm = false;
+const META_PERIODOS = { semanal:'Esta semana', mensal:'Este mês', total:'Desde a criação' };
+async function loadMetas(){
+  const { data, error } = await sb.rpc('metas_progresso');
+  if(error){ console.error('[metas]', error.message); STATE.metas = STATE.metas || []; return; }
+  STATE.metas = (data || []).map(m => ({ ...m, valor_alvo:Number(m.valor_alvo), atual:Number(m.atual) }));
+}
+async function loadVendasLog(){
+  const { data, error } = await sb.rpc('vendas_recentes', { p_limite: 30 });
+  if(error){ console.error('[vendas_recentes]', error.message); STATE.vendasLog = STATE.vendasLog || []; return; }
+  STATE.vendasLog = data || [];
+}
+let _metasTimer = null;
+function metasIniciar(){
+  clearInterval(_metasTimer);
+  _metasTimer = setInterval(() => {
+    if(current !== 'metas'){ clearInterval(_metasTimer); return; }
+    Promise.all([loadVendasLog(), loadMetas()]).then(() => { if(current === 'metas' && !STATE.metaForm) render(); });
+  }, 15000);
+}
+async function metaSalvar(){
+  const nome = (document.getElementById('meta-nome')?.value || '').trim();
+  const valor = parseFloat(String(document.getElementById('meta-valor')?.value || '').replace(',', '.'));
+  const periodo = document.getElementById('meta-periodo')?.value || 'mensal';
+  const premio = (document.getElementById('meta-premio')?.value || '').trim();
+  if(nome.length < 2){ toast('Dê um nome à meta', 'warn'); return; }
+  if(!(valor > 0)){ toast('Informe o valor da meta', 'warn'); return; }
+  const { error } = await sb.from('metas').insert({ nome, valor_alvo: valor, periodo, premio: premio || null });
+  if(error){ console.error(error); toast('Não consegui salvar a meta', 'danger'); return; }
+  toast('Meta criada'); STATE.metaForm = false;
+  await loadMetas(); render();
+}
+async function metaAlternar(id, ativo){
+  await sb.from('metas').update({ ativo }).eq('id', id);
+  await loadMetas(); render();
+}
+async function metaExcluir(id){
+  if(!confirm('Excluir esta meta?')) return;
+  const { error } = await sb.from('metas').delete().eq('id', id);
+  if(error){ toast('Não consegui excluir', 'danger'); return; }
+  await loadMetas(); render();
+}
+function tempoAtras(d){
+  const s = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 1000));
+  if(s < 60) return 'agora';
+  if(s < 3600) return `há ${Math.floor(s / 60)} min`;
+  if(s < 86400) return `há ${Math.floor(s / 3600)} h`;
+  return new Date(d).toLocaleDateString('pt-BR');
+}
+function pageMetas(){
+  const cab = pageHeader('target', 'Metas e prêmios', 'Defina quanto quer faturar e o prêmio que você se dá ao bater. As vendas aparecem ao vivo.',
+    `<button class="btn btn-primary" onclick="STATE.metaForm = !STATE.metaForm; render()"><i data-lucide="plus" style="width:14px;height:14px"></i> Nova meta</button>`);
+  const form = STATE.metaForm ? `<div id="meta-form" class="surface rounded-xl p-5 space-y-3">
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="meta-nome" class="w-full" maxlength="80" placeholder="Ex.: Placa de 10 mil" /></div>
+      <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Valor (R$)</label><input id="meta-valor" class="w-full" inputmode="decimal" placeholder="10000" /></div>
+      <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Período</label>
+        <select id="meta-periodo" class="w-full">${Object.entries(META_PERIODOS).map(([k, v]) => `<option value="${k}" ${k === 'mensal' ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Prêmio (opcional)</label><input id="meta-premio" class="w-full" maxlength="120" placeholder="Ex.: jantar, viagem, placa" /></div></div>
+    <div class="flex gap-2"><button class="btn btn-primary" onclick="metaSalvar()">Criar meta</button><button class="btn btn-ghost" onclick="STATE.metaForm=false; render()">Cancelar</button></div></div>` : '';
+  const M = STATE.metas;
+  const card = (m) => {
+    const pct = Math.min(100, m.valor_alvo ? m.atual / m.valor_alvo * 100 : 0);
+    const bateu = m.atual >= m.valor_alvo;
+    const falta = Math.max(0, m.valor_alvo - m.atual);
+    return `<div class="surface rounded-xl p-5 space-y-3" style="${m.ativo ? '' : 'opacity:.55'}">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0"><p class="font-display text-[15px] font-semibold">${bateu ? '🏆 ' : ''}${esc(m.nome)}</p>
+          <p class="text-[12px]" style="color:var(--text-faint)">${META_PERIODOS[m.periodo] || ''}${m.premio ? ' · Prêmio: ' + esc(m.premio) : ''}</p></div>
+        <div class="flex gap-1.5"><button class="btn btn-ghost" onclick="metaAlternar('${m.id}', ${!m.ativo})">${m.ativo ? 'Pausar' : 'Reativar'}</button>
+          <button class="btn btn-ghost" title="Excluir" onclick="metaExcluir('${m.id}')"><i data-lucide="trash-2" style="width:13px;height:13px"></i></button></div></div>
+      <div style="height:10px;border-radius:99px;background:var(--surface-3);overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:${bateu ? 'var(--pulse)' : 'var(--signal, #f97316)'};border-radius:99px"></div></div>
+      <div class="flex flex-wrap justify-between gap-2 text-[12.5px]"><span><b>${moeda(m.atual)}</b> de ${moeda(m.valor_alvo)} (${Math.floor(pct)}%)</span>
+        <span style="color:${bateu ? 'var(--pulse)' : 'var(--text-dim)'}">${bateu ? 'Meta batida!' + (m.premio ? ' Hora do prêmio: ' + esc(m.premio) : '') : 'Faltam ' + moeda(falta)}</span></div></div>`;
+  };
+  const metas = M === undefined ? '<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p>'
+    : !M.length ? `<div class="surface rounded-xl p-8 text-center"><p class="font-display text-[15px] font-semibold">Nenhuma meta ainda</p><p class="text-[12.5px] mt-1" style="color:var(--text-dim)">Crie uma meta e acompanhe o progresso aqui.</p></div>`
+    : `<div class="space-y-3">${M.map(card).join('')}</div>`;
+  const V = STATE.vendasLog;
+  const log = `<div class="surface rounded-xl p-5"><div class="flex items-center justify-between mb-3"><p class="font-display text-[14px] font-semibold flex items-center gap-2"><span style="width:8px;height:8px;border-radius:99px;background:var(--pulse);display:inline-block"></span> Vendas ao vivo</p><span class="text-[11.5px]" style="color:var(--text-faint)">atualiza sozinho</span></div>
+    ${V === undefined ? '<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p>'
+      : !V.length ? '<p class="text-[12.5px]" style="color:var(--text-faint)">Nenhuma venda paga ainda.</p>'
+      : V.map(v => `<div class="flex items-center justify-between gap-3 py-2" style="border-top:1px solid rgba(128,128,128,.15)">
+        <div class="min-w-0"><p class="text-[13px] truncate"><b>${esc(v.cliente)}</b> comprou ${esc(v.plano)}</p><p class="text-[11.5px]" style="color:var(--text-faint)">${esc(v.bot)} · ${tempoAtras(v.quando)}</p></div>
+        <span class="text-[13px] font-medium whitespace-nowrap" style="color:var(--pulse)">+ ${moeda(v.valor)}</span></div>`).join('')}</div>`;
+  return `<div class="space-y-6 fade-in">${cab}${form}${metas}${log}</div>`;
+}
+
 /* ---- Financeiro: receita por dia, plano, gateway e origem, e quanto dos PIX gerados virou venda ---- */
 STATE.fin = undefined; STATE.finDias = 30; STATE.finBot = '';
 async function loadFinanceiro(){
@@ -14700,7 +14791,7 @@ const PAGES = {
   conversations: pageConversations, campaigns: pageCampaigns,
   plans: pagePlans, orders: pageOrders, subscriptions: pageSubscriptions,
   rastreio: pageRastreio,
-  vipgroups: pageVipGroups, estoque: pageEstoque, clientes: pageClientes, financeiro: pageFinanceiro, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
+  vipgroups: pageVipGroups, estoque: pageEstoque, clientes: pageClientes, financeiro: pageFinanceiro, metas: pageMetas, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,
