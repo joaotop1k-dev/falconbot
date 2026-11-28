@@ -3366,10 +3366,13 @@ const NAV = [
   { grupo:'Vendas',    id:'plans',         label:'Planos',       icon:'package' },
   { grupo:'Vendas',    id:'subscriptions', label:'Assinaturas',  icon:'shield-check' },
   { grupo:'Vendas',    id:'vipgroups',     label:'Grupos VIP',   icon:'crown' },
-  { grupo:'Vendas',    id:'telas',         label:'Telas',        icon:'globe' },
   { grupo:'Vendas',    id:'cupons',        label:'Cupons',       icon:'ticket' },
 
-  { grupo:'Análise',   id:'rastreio',      label:'Rastreio',     icon:'link' },
+  { grupo:'Ferramentas', id:'rastreio',    label:'Rastreio',     icon:'link' },
+  { grupo:'Ferramentas', id:'telas',       label:'Telas',        icon:'globe' },
+  { grupo:'Ferramentas', id:'presell',     label:'Presell',      icon:'file-text' },
+  { grupo:'Ferramentas', id:'linkbio',     label:'Link Bio',     icon:'link-2' },
+
   { grupo:'Análise',   id:'analytics',     label:'Analytics',    icon:'bar-chart-3' },
   { grupo:'Análise',   id:'logs',          label:'Logs',         icon:'scroll-text', raro:true },
 
@@ -3498,7 +3501,7 @@ function go(id){
   if(id==='perfil') loadAvisos().then(render);
   if(id==='analytics') loadFunilDesistencia().then(render);
   if(id==='dashboard') loadGeo().then(render);
-  if(id==='telas'){ STATE.telaEd = null; loadTelas().then(render); }
+  if(id==='telas' || id==='linkbio' || id==='presell'){ STATE.telaEd = null; loadTelas().then(render); }
   if(id==='cupons'){ STATE.cupomForm = false; loadCupons().then(render); }
   if(id==='vipgroups'){ STATE.gpostForm = false; loadGrupoPosts().then(render); }
   if(id==='equipes'){ STATE.equipeLink = null; loadEquipe().then(render); }
@@ -10903,24 +10906,33 @@ async function loadTelas(){
   const res = Object.fromEntries((r.data || []).map(x => [x.tela_id, x]));
   STATE.telas = (t.data || []).map(x => ({ ...x, visitas:Number(x.visitas||0), cliques:Number(res[x.id]?.cliques||0), starts:Number(res[x.id]?.starts||0), vendas:Number(res[x.id]?.vendas||0), receita:Number(res[x.id]?.receita||0) }));
 }
-function pageTelas(){
+function pageLinkBio(){ return pageTelas('bio'); }
+function pagePresell(){ return pageTelas('presell'); }
+function pageTelas(modo){
   if(STATE.telaEd) return telaEditor();
+  const bio = modo === 'bio', pre = modo === 'presell';
   const bots = STATE.bots || [];
-  const botao = `<button class="btn btn-primary" onclick="novaTela()" ${bots.length ? '' : 'disabled'}><i data-lucide="plus" style="width:15px;height:15px"></i> Criar tela</button>`;
-  const cab = pageHeader('globe', 'Telas', 'Páginas de venda públicas: perfil, planos, links e pixel em um endereço só seu', botao);
+  const tipoArg = bio ? "'bio'" : pre ? "'presell'" : '';
+  const nomeBt = bio ? 'Criar Link Bio' : pre ? 'Criar presell' : 'Criar tela';
+  const botao = `<button class="btn btn-primary" onclick="novaTela(${tipoArg})" ${bots.length ? '' : 'disabled'}><i data-lucide="plus" style="width:15px;height:15px"></i> ${nomeBt}</button>`;
+  const cab = bio ? pageHeader('link', 'Link Bio', 'Seu perfil com uma lista de links, num endereço só seu', botao)
+    : pre ? pageHeader('file-text', 'Presell', 'Página curta que aquece o lead antes da venda', botao)
+    : pageHeader('globe', 'Telas', 'Páginas de venda públicas: perfil, planos, links e pixel em um endereço só seu', botao);
   if(STATE.telas === undefined) return `<div class="space-y-6 fade-in">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
-  if(!STATE.telas.length){
+  const tipoDe = (t) => t.config?.tipo || 'venda';
+  const lista = STATE.telas.filter(t => tipoDe(t) === (bio ? 'bio' : pre ? 'presell' : 'venda'));
+  if(!lista.length){
     return `<div class="space-y-6 fade-in">${cab}
       <div class="surface rounded-xl p-10 text-center">
-        <i data-lucide="globe" style="width:34px;height:34px;color:var(--violet);margin:0 auto 14px"></i>
-        <p class="font-display text-[17px] font-semibold">Você ainda não criou uma tela</p>
-        <p class="text-[13px] mt-1.5 mb-5" style="color:var(--text-dim)">${bots.length ? 'Personalize o perfil, os planos e a página que o lead vê antes de entrar no bot.' : 'Conecte um bot primeiro para poder criar uma tela.'}</p>
-        <button class="btn btn-primary" onclick="novaTela()" ${bots.length ? '' : 'disabled'}><i data-lucide="plus" style="width:15px;height:15px"></i> Criar tela</button>
+        <i data-lucide="${bio ? 'link' : pre ? 'file-text' : 'globe'}" style="width:34px;height:34px;color:var(--violet);margin:0 auto 14px"></i>
+        <p class="font-display text-[17px] font-semibold">${bio ? 'Você ainda não criou um Link Bio' : pre ? 'Você ainda não criou um presell' : 'Você ainda não criou uma tela'}</p>
+        <p class="text-[13px] mt-1.5 mb-5" style="color:var(--text-dim)">${bots.length ? (bio ? 'Reúna seus links, redes e o botão do bot em uma página só para colocar na bio.' : pre ? 'Uma página com promessa clara, benefícios e um botão, para o lead chegar mais decidido.' : 'Personalize o perfil, os planos e a página que o lead vê antes de entrar no bot.') : 'Conecte um bot primeiro.'}</p>
+        <button class="btn btn-primary" onclick="novaTela(${tipoArg})" ${bots.length ? '' : 'disabled'}><i data-lucide="plus" style="width:15px;height:15px"></i> ${nomeBt}</button>
       </div></div>`;
   }
   return `<div class="space-y-6 fade-in">${cab}
     <div class="grid gap-4 md:grid-cols-2">
-      ${STATE.telas.map(t => {
+      ${lista.map(t => {
         const pub = t.status === 'published';
         const ps = (t.config?.planos || []).map(x => (STATE.plans || []).find(p => p.id === x.plan_id)).filter(Boolean);
         const tp = t.config?.tipo || 'venda';
@@ -11004,9 +11016,10 @@ function telaCopiar(slug){
   const u = telaUrl(slug);
   (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => toast('Link copiado'), () => toast(u, 'warn'));
 }
-function novaTela(){
+function novaTela(tipo){
   if(!(STATE.bots||[]).length){ toast('Conecte um bot primeiro', 'warn'); return; }
   STATE.telaEd = telaPadrao();
+  if(tipo === 'bio' || tipo === 'presell') STATE.telaEd.config.tipo = tipo;
   render();
 }
 function editarTela(id){
@@ -11119,8 +11132,8 @@ function telaForm(e){
           ${url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaSet('perfil.${campo}',''); render()">Remover</button>` : ''}</div></div>
         <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">${dica}</p></div>`;
     };
-    const tipos = `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Tipo de página</label>
-      <div class="grid gap-2 sm:grid-cols-3">${Object.entries(TELA_TIPOS).map(([k, [rot, dica]]) => `
+    const tipos = true ? '' : `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Tipo de página</label>
+      <div class="grid gap-2 sm:grid-cols-2">${Object.entries(TELA_TIPOS).filter(([k]) => k !== 'bio').map(([k, [rot, dica]]) => `
         <button type="button" class="tela-plano ${c.tipo === k ? 'on' : ''}" style="text-align:left;cursor:pointer" onclick="telaTipo('${k}')"><span><b>${rot}</b><small>${dica}</small></span></button>`).join('')}</div></div>`;
     return `<h2 class="tela-h">Perfil</h2><div class="space-y-4">
       ${tipos}
@@ -11285,7 +11298,7 @@ function telaEditor(){
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <button class="btn btn-sm btn-ghost" onclick="telaSair()" aria-label="Voltar"><i data-lucide="arrow-left" style="width:14px;height:14px"></i></button>
-        <div class="min-w-0"><p class="text-[11px]" style="color:var(--violet)">Telas</p>
+        <div class="min-w-0"><p class="text-[11px]" style="color:var(--violet)">${e.config.tipo === 'bio' ? 'Link Bio' : e.config.tipo === 'presell' ? 'Presell' : 'Telas'}</p>
           <p class="tela-titulo">${esc(e.config.perfil.nome || e.nome || 'Nova tela')} <span class="tela-pill ${pub ? 'ok' : ''}">${pub ? 'Publicada' : 'Rascunho'}</span>${e.sujo ? '<span class="tela-sujo">· alterações não salvas</span>' : ''}</p></div>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -14017,7 +14030,7 @@ const PAGES = {
   conversations: pageConversations, campaigns: pageCampaigns,
   plans: pagePlans, orders: pageOrders, subscriptions: pageSubscriptions,
   rastreio: pageRastreio,
-  vipgroups: pageVipGroups, telas: pageTelas, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
+  vipgroups: pageVipGroups, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,
