@@ -42,7 +42,9 @@ export function renderTela(d, op = {}) {
       </a>`).join('');
   const semPlanos = !planos ? `<a class="plano dest" data-cta href="${esc(href)}"><span class="pl-nome">${esc(c.botao || 'Quero entrar')}</span><b>→</b></a>` : '';
 
-  const links = (Array.isArray(c.links) ? c.links : []).slice(0, 8).map((l) => {
+  const NOMES_REDE = { instagram: 'Instagram', tiktok: 'TikTok', x: 'X', facebook: 'Facebook' };
+  const redes = Object.keys(NOMES_REDE).map((k) => ({ titulo: NOMES_REDE[k], url: c.redes?.[k] }));
+  const links = [...redes, ...(Array.isArray(c.links) ? c.links : [])].slice(0, 12).map((l) => {
     const u = https(l?.url);
     const t = String(l?.titulo || '').trim().slice(0, 60);
     return u && t ? `<a class="link" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span>${esc(t)}</span><i>↗</i></a>` : '';
