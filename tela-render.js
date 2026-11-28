@@ -287,9 +287,125 @@ ${corpo}
 ${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}<p class="by">Feito com FalconBot</p></div>${modalCk}${scripts}</body></html>`;
 }
 
+/* Link Bio: foto no topo que some no fundo, título, redes e botões em lista. */
+const ICONES_BIO = {
+  telegram: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  whatsapp: '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5.2A8.5 8.5 0 1 1 21 11.5z"/>',
+  play: '<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/>',
+  star: '<path d="m12 2 3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/>',
+};
+function renderBio(d, op) {
+  const c = d.config || {}, p = c.perfil || {}, est = c.estilo || {};
+  const claro = est.tema === 'claro';
+  const acento = corHex(est.cor, '#f68b3c');
+  const preview = !!op.preview;
+  const href = preview ? '#' : (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '');
+  const nome = String(p.nome || d.nome || 'Seu título').slice(0, 80);
+  const usuario = String(p.usuario || '').replace(/^@+/, '').slice(0, 40);
+  const foto = https(p.foto);
+  const botoes = Array.isArray(c.bioBotoes) ? c.bioBotoes
+    : [...(c.bioCta ? [{ texto: c.botao || 'Entrar no Telegram', destino: 'bot', estilo: 'discreto', icone: 'telegram' }] : []),
+       ...(Array.isArray(c.links) ? c.links : []).map((l) => ({ texto: l.titulo, destino: 'link', url: l.url, estilo: 'discreto', icone: 'link' }))];
+  const btnHtml = botoes.slice(0, 12).map((b) => {
+    const t = String(b?.texto || '').trim().slice(0, 60);
+    if (!t) return '';
+    const bot = b.destino !== 'link';
+    const u = bot ? href : https(b.url);
+    if (!u) return '';
+    const ic = ICONES_BIO[b.icone] || ICONES_BIO[bot ? 'telegram' : 'link'];
+    return `<a class="bt ${b.estilo === 'grande' ? 'gr' : ''}" ${bot ? 'data-cta' : 'target="_blank" rel="noopener noreferrer"'} href="${esc(u)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span>${esc(t)}</span></a>`;
+  }).join('');
+  const redesHtml = Object.keys(REDES).map((k) => {
+    const u = urlRede(k, c.redes?.[k]);
+    return u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${REDES[k].nome}">${REDES[k].svg}</a>` : '';
+  }).join('');
+  const metaId = /^\d{8,20}$/.test(String(c.pixel?.meta || '').trim()) ? String(c.pixel.meta).trim() : '';
+  const ttId = /^[A-Za-z0-9]{8,30}$/.test(String(c.pixel?.tiktok || '').trim()) ? String(c.pixel.tiktok).trim() : '';
+  const scripts = preview ? '' : `<script>${metaId ? SCRIPT_META(metaId) : ''}${ttId ? SCRIPT_TIKTOK(ttId) : ''}${SCRIPT_CLIQUE}</script>${metaId ? `<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${metaId}&ev=PageView&noscript=1"/></noscript>` : ''}`;
+  const bg = claro ? '#f6f2ec' : '#000', tx = claro ? '#1a2233' : '#fff', mu = claro ? '#6b7385' : '#a8a39a', bd = claro ? 'rgba(26,34,51,.14)' : 'rgba(255,255,255,.14)', cd = claro ? '#fff' : '#0d0d0d';
+  const css = `*{box-sizing:border-box}html,body{margin:0}
+body{--ac:${acento};background:${bg};color:${tx};font-family:'DM Sans',Poppins,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+.pag{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.hero{position:relative;height:330px;background:${foto ? `linear-gradient(to bottom,rgba(0,0,0,0) 35%,${bg} 100%),url("${esc(foto)}") center/cover` : `linear-gradient(to bottom,${claro ? '#e8e1d6' : '#1c1c1c'},${bg})`}}
+.cab{position:relative;margin-top:-86px;text-align:center;padding:0 22px}
+h1{margin:0;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.8px;display:inline-flex;align-items:center;gap:8px}
+.ver{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#3b82f6;color:#fff}
+.usr{margin:6px 0 0;color:${mu};font-size:14px}
+.txt{margin:12px auto 0;max-width:360px;color:${claro ? '#3b4256' : '#d6d1c8'};font-size:14.5px;line-height:1.55;white-space:pre-line}
+.redes{display:flex;gap:12px;margin:18px 0 0;justify-content:center;flex-wrap:wrap}.redes a{width:42px;height:42px;border-radius:50%;border:1px solid ${bd};display:grid;place-items:center;color:${tx};text-decoration:none;transition:transform .15s}.redes a:hover{transform:translateY(-1px)}
+.lista{padding:22px 22px 0;display:grid;gap:12px}
+.bt{display:flex;align-items:center;gap:14px;padding:15px 18px;border:1px solid ${bd};background:${cd};border-radius:14px;color:${tx};text-decoration:none;font-size:16px;font-weight:600;transition:transform .15s,border-color .15s}.bt:hover{transform:translateY(-1px);border-color:var(--ac)}
+.bt span{flex:1;text-align:center;margin-right:34px}.bt svg{flex:0 0 auto}
+.bt.gr{padding:26px 18px;background:var(--ac);border-color:var(--ac);color:#1b1209;font-size:17px}
+.by{margin:auto 0 0;padding:34px 0 22px;text-align:center;color:${mu};opacity:.7;font-size:11.5px}`;
+  const tit = esc(nome);
+  const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${tit}</title><meta property="og:title" content="${tit}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${bg}"><style>${css}</style></head>
+<body><div class="pag"><div class="hero"></div><div class="cab"><h1>${tit}${c.bioVerificado ? '<span class="ver" title="Verificado"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${p.bio ? `<p class="txt">${esc(p.bio)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}</div>
+<div class="lista">${btnHtml}</div><p class="by">Feito com FalconBot</p></div>${scripts}</body></html>`;
+}
+
+/* Presell: página de curiosidade antes do destino. Três temas (presente, prévia, telegram); o botão leva ao bot pelo link rastreado da tela. */
+function renderPresell(d, op) {
+  const c = d.config || {}, p = c.perfil || {}, pr = c.presell || {}, est = c.estilo || {};
+  const tema = ['presente', 'previa', 'telegram'].includes(pr.tema) ? pr.tema : 'presente';
+  const claro = est.tema !== 'escuro';
+  const ac = corHex(est.cor, '#f68b3c');
+  const preview = !!op.preview;
+  const href = preview ? '#' : (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '');
+  const nome = String(p.nome || d.nome || 'Seu nome').slice(0, 80);
+  const foto = https(p.foto), imagem = https(pr.imagem);
+  const titulo = String(pr.titulo || (tema === 'previa' ? 'Sua prévia está pronta' : tema === 'telegram' ? 'Oi! Posso te mostrar uma coisa?' : 'Tem algo te esperando aqui...')).slice(0, 120);
+  const cta = String(pr.cta || (tema === 'previa' ? 'Desbloquear prévia' : tema === 'telegram' ? 'Entrar no Telegram' : 'Abrir presente')).slice(0, 40);
+  const desc = String(pr.descricao || '').slice(0, 400);
+  const rod = String(c.rodape || '').slice(0, 160);
+  const bg = claro ? '#fdf1ec' : '#0d0b09', tx = claro ? '#1d1a17' : '#f5f1ea', mu = claro ? '#7a6f66' : '#a8a39a';
+  const avatar = `<span class="chip">${foto ? `<img src="${esc(foto)}" alt="">` : `<i>${esc((nome.trim()[0] || 'N').toUpperCase())}</i>`}${esc(nome)}</span>`;
+  const presente = `<svg class="gift" viewBox="0 0 200 190" aria-hidden="true"><ellipse cx="100" cy="176" rx="64" ry="9" fill="rgba(0,0,0,.12)"/><rect x="32" y="84" width="136" height="86" rx="10" fill="${ac}"/><rect x="24" y="58" width="152" height="34" rx="9" fill="${ac}" style="filter:brightness(1.12)"/><rect x="90" y="58" width="20" height="112" fill="#fff6e8" opacity=".92"/><path d="M100 58c-8-26-38-30-38-12 0 14 24 14 38 12zm0 0c8-26 38-30 38-12 0 14-24 14-38 12z" fill="#fff6e8"/></svg>`;
+  let corpo;
+  if (tema === 'previa') {
+    corpo = `<div class="full"><div class="vel"></div><div class="cen">${avatar}<h1>${esc(titulo)}</h1>${desc ? `<p class="d">${esc(desc)}</p>` : ''}<a class="btn" data-cta href="${esc(href)}">${esc(cta)}</a></div></div>`;
+  } else if (tema === 'telegram') {
+    corpo = `<div class="chat"><div class="cabc">${avatar}</div><div class="msgs"><div class="bal">${esc(titulo)}</div>${desc ? `<div class="bal">${esc(desc)}</div>` : ''}<a class="btn blue" data-cta href="${esc(href)}">${esc(cta)}</a></div></div>`;
+  } else {
+    corpo = `<div class="cen">${avatar}<h1>${esc(titulo)}</h1>${presente}${desc ? `<p class="d">${esc(desc)}</p>` : ''}<a class="btn" data-cta href="${esc(href)}">${esc(cta)}</a></div>`;
+  }
+  const metaId = /^\d{8,20}$/.test(String(c.pixel?.meta || '').trim()) ? String(c.pixel.meta).trim() : '';
+  const ttId = /^[A-Za-z0-9]{8,30}$/.test(String(c.pixel?.tiktok || '').trim()) ? String(c.pixel.tiktok).trim() : '';
+  const scripts = preview ? '' : `<script>${metaId ? SCRIPT_META(metaId) : ''}${ttId ? SCRIPT_TIKTOK(ttId) : ''}${SCRIPT_CLIQUE}</script>${metaId ? `<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${metaId}&ev=PageView&noscript=1"/></noscript>` : ''}`;
+  const css = `*{box-sizing:border-box}html,body{margin:0}
+body{background:${tema === 'previa' ? '#000' : bg};color:${tema === 'previa' ? '#fff' : tx};font-family:'DM Sans',Poppins,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+.pag{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.cen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 26px;gap:18px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;background:${claro ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.1)'};font-size:14px;font-weight:600}
+.chip img,.chip i{width:26px;height:26px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:${ac};color:#1b1209;font-style:normal;font-size:13px}
+h1{margin:0;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-1px}
+.d{margin:0;max-width:340px;font-size:15px;line-height:1.55;opacity:.8;white-space:pre-line}
+.gift{width:190px;height:auto;margin:6px 0;animation:bal 3s ease-in-out infinite}@keyframes bal{50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.gift{animation:none}}
+.btn{display:inline-block;padding:15px 34px;border-radius:99px;background:${tema === 'previa' ? '#fff' : ac};color:${tema === 'previa' ? '#111' : '#1b1209'};text-decoration:none;font-weight:700;font-size:16px;transition:transform .15s}.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.98)}
+.btn.blue{background:#2aabee;color:#fff;align-self:stretch;text-align:center;margin-top:10px}
+.full{position:relative;flex:1;display:flex;background:${imagem ? `url("${esc(imagem)}") center/cover` : 'linear-gradient(160deg,#6d3a52,#2a1420)'}}
+.vel{position:absolute;inset:0;background:rgba(0,0,0,.38);backdrop-filter:blur(${imagem ? 6 : 0}px)}.full .cen{position:relative}
+.chat{flex:1;display:flex;flex-direction:column;background:${claro ? '#e7ecf0' : '#0e1621'}}
+.cabc{padding:12px 16px;background:${claro ? '#fff' : '#17212b'};border-bottom:1px solid rgba(128,128,128,.2)}
+.msgs{flex:1;padding:20px 16px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+.bal{align-self:flex-start;max-width:82%;padding:10px 14px;border-radius:14px 14px 14px 4px;background:${claro ? '#fff' : '#182533'};font-size:15px;line-height:1.4;white-space:pre-line}
+.rod{padding:14px 22px 22px;text-align:center;color:${mu};font-size:12px;${tema === 'previa' ? 'color:rgba(255,255,255,.7)' : ''}}`;
+  const tit = esc(titulo);
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${tit}</title><meta property="og:title" content="${tit}"><meta property="og:description" content="${esc(desc.slice(0, 140))}">${imagem ? `<meta property="og:image" content="${esc(imagem)}">` : ''}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><meta name="robots" content="noindex"><meta name="theme-color" content="${bg}"><style>${css}</style></head>
+<body><div class="pag">${corpo}${rod ? `<p class="rod">${esc(rod)}</p>` : ''}</div>${scripts}</body></html>`;
+}
+
 export function renderTela(d, op = {}) {
   const c = d.config || {};
-  if (c.tipo === 'bio' || c.tipo === 'presell') return renderOutro(d, op);
+  if (c.tipo === 'bio') return renderBio(d, op);
+  if (c.tipo === 'presell') return renderPresell(d, op);
   const p = c.perfil || {};
   const est = c.estilo || {};
   const cont = c.contadores || {};

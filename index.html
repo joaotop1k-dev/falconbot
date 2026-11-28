@@ -10891,7 +10891,7 @@ function slugify(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,''
 function telaPadrao(){
   const bot = (STATE.bots||[])[0];
   return { id:null, bot_id: bot?.id || '', slug:'', nome:'', status:'draft', slugManual:false, aba:'perfil', sujo:false, salvando:false, verPrevia:false, slugAntigo:null,
-    config:{ tipo:'venda', bioCta:false, presell:{ titulo:'', subtitulo:'', imagem:'', cta:'Quero entrar', destino:'telegram' },
+    config:{ tipo:'venda', bioCta:false, bioVerificado:false, bioBotoes:[{ texto:'Entrar no Telegram', destino:'bot', url:'', estilo:'discreto', icone:'telegram' }], presell:{ tema:'presente', titulo:'Tem algo te esperando aqui...', descricao:'', imagem:'', cta:'Abrir presente' },
       perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'', marca:'', logo:'' },
       contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
       ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, entregavel:{ ativo:false, mensagem:'', link:'' } },
@@ -11020,6 +11020,8 @@ function novaTela(tipo){
   if(!(STATE.bots||[]).length){ toast('Conecte um bot primeiro', 'warn'); return; }
   STATE.telaEd = telaPadrao();
   if(tipo === 'bio' || tipo === 'presell') STATE.telaEd.config.tipo = tipo;
+  if(tipo === 'bio'){ STATE.telaEd.config.estilo.tema = 'escuro'; STATE.telaEd.bioAba = 'perfil'; }
+  if(tipo === 'presell'){ STATE.telaEd.config.estilo.tema = 'claro'; STATE.telaEd.bioAba = 'tema'; }
   render();
 }
 function editarTela(id){
@@ -11030,7 +11032,13 @@ function editarTela(id){
     pixel:{ ...base.pixel, ...(c.pixel||{}) }, estilo:{ ...base.estilo, ...(c.estilo||{}) }, textos:{ ...base.textos, ...(c.textos||{}) },
     planos:Array.isArray(c.planos) ? c.planos : [], links:Array.isArray(c.links) ? c.links : [], redes:{ ...base.redes, ...(c.redes||{}) },
     ofertas:{ bump:{ ...base.ofertas.bump, ...(c.ofertas?.bump||{}) }, upsell:{ ...base.ofertas.upsell, ...(c.ofertas?.upsell||{}) }, downsell:{ ...base.ofertas.downsell, ...(c.ofertas?.downsell||{}) }, entregavel:{ ...base.ofertas.entregavel, ...(c.ofertas?.entregavel||{}) } } };
-  STATE.telaEd = { ...telaPadrao(), id:t.id, bot_id:t.bot_id, slug:t.slug, nome:t.nome, status:t.status, slugManual:true, slugAntigo:t.slug, config };
+  if(config.tipo === 'bio'){
+    config.bioBotoes = Array.isArray(c.bioBotoes) ? c.bioBotoes
+      : [...(c.bioCta ? [{ texto:c.botao || 'Entrar no Telegram', destino:'bot', url:'', estilo:'discreto', icone:'telegram' }] : []),
+         ...(c.links || []).map(l => ({ texto:l.titulo || '', destino:'link', url:l.url || '', estilo:'discreto', icone:'link' }))];
+    config.links = []; config.bioCta = false;
+  }
+  STATE.telaEd = { ...telaPadrao(), bioAba: config.tipo === 'presell' ? 'tema' : 'perfil', id:t.id, bot_id:t.bot_id, slug:t.slug, nome:t.nome, status:t.status, slugManual:true, slugAntigo:t.slug, config };
   render();
 }
 function telaSair(){
@@ -11046,7 +11054,7 @@ async function telaExcluir(id){
   STATE.links = null;
   toast('Tela excluída'); await loadTelas(); render();
 }
-function telaAba(a){ if(STATE.telaEd){ STATE.telaEd.aba = a; render(); } }
+function telaAba(a){ if(STATE.telaEd){ STATE.telaEd.aba = a; if(STATE.telaEd.config.tipo === 'bio') STATE.telaEd.bioAba = a === 'links' ? 'redes' : a === 'pixel' ? 'pixel' : a === 'botoes' ? 'botoes' : 'perfil'; if(STATE.telaEd.config.tipo === 'presell') STATE.telaEd.bioAba = a === 'pixel' ? 'pixel' : 'aparencia'; render(); } }
 function telaSet(caminho, valor){
   const e = STATE.telaEd; if(!e) return;
   const ps = caminho.split('.'); let o = e.config;
@@ -11290,8 +11298,137 @@ function telaForm(e){
     <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Texto no rodapé</label>
       <textarea class="w-full" rows="2" maxlength="160" oninput="telaSet('rodape', this.value)" placeholder="Pagamento seguro via PIX · acesso liberado na hora">${esc(c.rodape)}</textarea></div></div>`;
 }
+/* ---- Editor do Link Bio: prévia do celular + painel com abas Perfil / Botões / Redes sociais / Pixel ---- */
+const BIO_ABAS = [['perfil','Perfil'],['botoes','Botões'],['redes','Redes sociais'],['pixel','Pixel']];
+const BIO_ICONES = [['telegram','Telegram'],['link','Link'],['whatsapp','WhatsApp'],['play','Vídeo'],['star','Estrela']];
+(function(){ if(document.getElementById('bio-css')) return; const s = document.createElement('style'); s.id = 'bio-css';
+  s.textContent = `.bio-ed{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start;max-width:960px;margin:0 auto}
+  .bio-prev{display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:12px}
+  .bio-fone{width:300px;height:620px;border-radius:42px;border:8px solid #1b1a18;background:#000;overflow:hidden;position:relative}
+  .bio-fone iframe{width:100%;height:100%;border:0;background:#000}
+  .bio-bt{border:1px solid var(--border-hi,rgba(255,236,212,.13));border-radius:12px;padding:14px;display:grid;gap:12px}
+  @media(max-width:900px){.bio-ed{grid-template-columns:1fr}.bio-prev{position:static}.bio-fone{width:260px;height:520px}}`;
+  document.head.appendChild(s); })();
+const https_ok = (u) => /^https:\/\//i.test(String(u || '').trim());
+function bioAbaSet(a){ STATE.telaEd.bioAba = a; render(); }
+function bioBotaoAdd(){ const l = STATE.telaEd.config.bioBotoes; if(l.length >= 12){ toast('Máximo de 12 botões', 'warn'); return; } l.push({ texto:'', destino:'link', url:'', estilo:'discreto', icone:'link' }); STATE.telaEd.sujo = true; render(); }
+function bioBotaoDel(i){ STATE.telaEd.config.bioBotoes.splice(i, 1); STATE.telaEd.sujo = true; render(); }
+function bioBotaoMover(i, d){ const l = STATE.telaEd.config.bioBotoes, j = i + d; if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; STATE.telaEd.sujo = true; render(); }
+function bioBotaoSet(i, campo, v, redesenha){ STATE.telaEd.config.bioBotoes[i][campo] = v; STATE.telaEd.sujo = true; if(redesenha) render(); else telaPreviaDeb(); }
+function bioPainel(e){
+  const c = e.config, a = e.bioAba || 'perfil', bots = STATE.bots || [];
+  const rot = (t) => `<label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${t}</label>`;
+  if(a === 'perfil'){
+    const url = c.perfil.foto;
+    return `<div class="space-y-4">
+      ${bots.length > 1 ? `<div>${rot('Bot desta página')}<select class="w-full" onchange="telaBotSet(this.value)">${bots.map(b => `<option value="${b.id}" ${b.id === e.bot_id ? 'selected' : ''}>${esc(b.name || b.username)}</option>`).join('')}</select></div>` : ''}
+      <div>${rot('Foto')}<div class="tela-up"><div class="tela-up-prev foto" style="${url ? `background-image:url('${esc(url)}')` : ''}">${url ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div>
+        <div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaUpload('foto', this)" /> Enviar imagem</label>
+        ${url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaSet('perfil.foto',''); render()">Remover</button>` : ''}</div></div>
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Vertical funciona melhor. Até 5 MB.</p></div>
+      ${telaCampoTxt('Título', 'perfil.nome', c.perfil.nome, 'maxlength="80" placeholder="Seu nome ou marca"')}
+      <div>${rot('Descrição <span style="color:var(--text-faint)">(opcional)</span>')}<textarea class="w-full" rows="3" maxlength="400" oninput="telaSet('perfil.bio', this.value)">${esc(c.perfil.bio)}</textarea></div>
+      ${switchLinha('Selo de verificado', 'Mostra um selo azul ao lado do título', 'bio-ver', !!c.bioVerificado, "telaSet('bioVerificado', this.checked)")}
+      ${telaCampoTxt('Usuário', 'perfil.usuario', c.perfil.usuario, 'maxlength="40" placeholder="seuusuario"')}
+      <div>${rot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-link" /></div>
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p></div></div>`;
+  }
+  if(a === 'botoes'){
+    return `<div class="space-y-3">${c.bioBotoes.map((b, i) => `
+      <div class="bio-bt">
+        <div class="flex items-center justify-between gap-2"><b class="text-[13px] truncate">${esc(b.texto || 'Novo botão')}</b>
+          <span class="flex gap-1"><button type="button" class="btn btn-sm btn-ghost" onclick="bioBotaoMover(${i}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="bioBotaoMover(${i}, 1)" ${i === c.bioBotoes.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
+          <button type="button" class="btn btn-sm btn-danger-ghost" onclick="bioBotaoDel(${i})" aria-label="Excluir"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></span></div>
+        <div>${rot('Estilo')}<div class="seg">${[['discreto', 'Discreto'], ['grande', 'Grande']].map(([v, r]) => `<button type="button" class="${(b.estilo || 'discreto') === v ? 'on' : ''}" onclick="bioBotaoSet(${i}, 'estilo', '${v}', true)">${r}</button>`).join('')}</div></div>
+        <div>${rot('Texto do botão')}<input class="w-full" maxlength="60" value="${esc(b.texto)}" oninput="bioBotaoSet(${i}, 'texto', this.value)" /></div>
+        <div>${rot('Ícone')}<select class="w-full" onchange="bioBotaoSet(${i}, 'icone', this.value, true)">${BIO_ICONES.map(([v, r]) => `<option value="${v}" ${b.icone === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+        <div>${rot('Destino')}<select class="w-full" onchange="bioBotaoSet(${i}, 'destino', this.value, true)"><option value="bot" ${b.destino === 'bot' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${b.destino === 'link' ? 'selected' : ''}>Link externo</option></select>
+          ${b.destino === 'bot' ? '<p class="text-[10.5px] mt-1" style="color:var(--text-faint)">O clique entra na contagem da página e leva o lead para o seu bot.</p>' : ''}</div>
+        ${b.destino === 'link' ? `<div>${rot('Link')}<input class="w-full" inputmode="url" value="${esc(b.url)}" placeholder="https://..." oninput="bioBotaoSet(${i}, 'url', this.value)" /></div>` : ''}
+      </div>`).join('')}
+      <button type="button" class="btn btn-ghost w-full" onclick="bioBotaoAdd()"><i data-lucide="plus" style="width:13px;height:13px"></i> Adicionar botão</button></div>`;
+  }
+  if(a === 'redes'){
+    return `<div class="space-y-3"><p class="text-[12px]" style="color:var(--text-dim)">Digite só o usuário. Os ícones aparecem abaixo do título.</p>
+      ${[['instagram','Instagram','https://www.instagram.com/'],['tiktok','TikTok','https://www.tiktok.com/@'],['x','X','https://x.com/'],['facebook','Facebook','https://www.facebook.com/']].map(([k, r, pre]) => `
+        <div><label class="mb-1.5 flex items-center gap-2 text-[11px] font-medium" style="color:var(--text-dim)">${TELA_ICONES[k]}${r}</label>
+          <div class="tela-slug"><span>${esc(pre)}</span><input value="${esc(telaHandle(k, c.redes[k]))}" maxlength="120" placeholder="seu.usuario" oninput="telaRede('${k}', this.value)" onchange="render()" /></div></div>`).join('')}</div>`;
+  }
+  const okM = !c.pixel.meta || /^\d{8,20}$/.test(c.pixel.meta.trim()), okT = !c.pixel.tiktok || /^[A-Za-z0-9]{8,30}$/.test(c.pixel.tiktok.trim());
+  return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Cole o ID do pixel para medir os anúncios. A página registra a visita e o clique no botão do bot.</p>
+    <div>${telaCampoTxt('ID do pixel do Meta', 'pixel.meta', c.pixel.meta, 'inputmode="numeric" maxlength="20" placeholder="123456789012345"')}${okM ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do Meta tem só números (8 a 20).</p>'}</div>
+    <div>${telaCampoTxt('ID do pixel do TikTok', 'pixel.tiktok', c.pixel.tiktok, 'maxlength="30" placeholder="CABC123DEF456"')}${okT ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do TikTok tem só letras e números.</p>'}</div></div>`;
+}
+/* ---- Presell: temas (presente / prévia / telegram), aparência e pixel ---- */
+const PRE_ABAS = [['tema','Tema'],['aparencia','Aparência'],['pixel','Pixel']];
+const PRE_TEMAS = { presente:['Presente','Uma surpresa que se abre com um toque','Abrir presente'], previa:['Prévia','Sua imagem em tela cheia com botão de desbloquear','Desbloquear prévia'], telegram:['Telegram','Uma conversa que convida a entrar','Entrar no Telegram'] };
+function preTema(v){
+  const e = STATE.telaEd, pr = e.config.presell;
+  const padroes = Object.values(PRE_TEMAS).map(x => x[2]);
+  if(!pr.cta || padroes.includes(pr.cta)) pr.cta = PRE_TEMAS[v][2];
+  if(pr.tema === 'previa' && pr.titulo === 'Tem algo te esperando aqui...' ) pr.titulo = pr.titulo;
+  pr.tema = v; e.sujo = true; render();
+}
+function prePainel(e){
+  const c = e.config, pr = c.presell, a = e.bioAba || 'tema';
+  const rot = (t) => `<label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${t}</label>`;
+  if(a === 'tema'){
+    return `<div class="space-y-3"><p class="text-[12px]" style="color:var(--text-dim)">Escolha a apresentação. O botão da página leva o lead para o seu bot no Telegram.</p>
+      ${Object.entries(PRE_TEMAS).map(([k, [r, d]]) => `<button type="button" class="tela-plano ${pr.tema === k ? 'on' : ''}" style="text-align:left;cursor:pointer;width:100%" onclick="preTema('${k}')"><span><b>${r}</b><small style="display:block;margin-top:2px">${d}</small></span></button>`).join('')}</div>`;
+  }
+  if(a === 'aparencia'){
+    const foto = c.perfil.foto, img = pr.imagem;
+    const up = (campo, url, titulo, dica, path) => `<div>${rot(titulo)}<div class="tela-up"><div class="tela-up-prev ${campo}" style="${url ? `background-image:url('${esc(url)}')` : ''}">${url ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div>
+      <div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaUpload('${path}', this)" /> Enviar imagem</label>
+      ${url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="${path === 'presell.imagem' ? "telaSet('presell.imagem','')" : "telaSet('perfil.foto','')"}; render()">Remover</button>` : ''}</div></div><p class="text-[10.5px] mt-1" style="color:var(--text-faint)">${dica}</p></div>`;
+    return `<div class="space-y-4">
+      ${(STATE.bots || []).length > 1 ? `<div>${rot('Bot desta página')}<select class="w-full" onchange="telaBotSet(this.value)">${STATE.bots.map(b => `<option value="${b.id}" ${b.id === e.bot_id ? 'selected' : ''}>${esc(b.name || b.username)}</option>`).join('')}</select></div>` : ''}
+      ${telaCampoTxt('Nome do perfil <span style="color:var(--danger)">*</span>', 'perfil.nome', c.perfil.nome, 'maxlength="80" placeholder="Uma boa conversa começa aqui"')}
+      <div>${rot('Modo da página')}<div class="seg">${[['claro', 'Claro'], ['escuro', 'Escuro']].map(([v, r]) => `<button type="button" class="${(c.estilo.tema === v) ? 'on' : ''}" onclick="telaSet('estilo.tema','${v}'); render()">${r}</button>`).join('')}</div></div>
+      ${telaCampoTxt('Chamada', 'presell.titulo', pr.titulo, 'maxlength="120"')}
+      <div>${rot('Descrição <span style="color:var(--text-faint)">(opcional)</span>')}<textarea class="w-full" rows="3" maxlength="400" oninput="telaSet('presell.descricao', this.value)">${esc(pr.descricao)}</textarea></div>
+      ${telaCampoTxt('Texto do botão', 'presell.cta', pr.cta, 'maxlength="40"')}
+      ${up('foto', foto, 'Foto do perfil <span style="color:var(--text-faint)">(opcional)</span>', 'Aparece ao lado do nome. Até 5 MB.', 'foto')}
+      ${pr.tema === 'previa' ? up('banner', img, 'Imagem da prévia', 'Vertical funciona melhor. Até 5 MB.', 'presell.imagem') : ''}
+      ${telaCampoTxt('Texto do rodapé <span style="color:var(--text-faint)">(opcional)</span>', 'rodape', c.rodape, 'maxlength="160"')}
+      <div>${rot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-presell" /></div>
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p></div></div>`;
+  }
+  const okM = !c.pixel.meta || /^\d{8,20}$/.test(c.pixel.meta.trim()), okT = !c.pixel.tiktok || /^[A-Za-z0-9]{8,30}$/.test(c.pixel.tiktok.trim());
+  return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Cole o ID do pixel para medir os anúncios. A página registra a visita e o clique no botão.</p>
+    <div>${telaCampoTxt('ID do pixel do Meta', 'pixel.meta', c.pixel.meta, 'inputmode="numeric" maxlength="20" placeholder="123456789012345"')}${okM ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do Meta tem só números (8 a 20).</p>'}</div>
+    <div>${telaCampoTxt('ID do pixel do TikTok', 'pixel.tiktok', c.pixel.tiktok, 'maxlength="30" placeholder="CABC123DEF456"')}${okT ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do TikTok tem só letras e números.</p>'}</div></div>`;
+}
+function bioEditor(){
+  const e = STATE.telaEd;
+  setTimeout(telaAtualizarPrevia, 0);
+  const presell = e.config.tipo === 'presell', nomeTipo = presell ? 'Presell' : 'Link Bio';
+  const pub = e.status === 'published', a = e.bioAba || (presell ? 'tema' : 'perfil');
+  return `<div class="space-y-5 fade-in">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button class="btn btn-sm btn-ghost" onclick="telaSair()" aria-label="Voltar"><i data-lucide="arrow-left" style="width:14px;height:14px"></i></button>
+        <div class="min-w-0"><p class="tela-titulo">${nomeTipo} <span class="tela-pill ${pub ? 'ok' : ''}">${pub ? 'Publicado' : 'Rascunho'}</span>${e.sujo ? '<span class="tela-sujo">· alterações não salvas</span>' : ''}</p></div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        ${pub ? `<button class="btn btn-ghost" onclick="telaSalvar('despublicar')" ${e.salvando ? 'disabled' : ''}>Despublicar</button><button class="btn btn-primary" onclick="telaSalvar('salvar')" ${e.salvando ? 'disabled' : ''}><i data-lucide="save" style="width:14px;height:14px"></i> Salvar alterações</button>`
+              : `<button class="btn btn-ghost" onclick="telaSalvar('rascunho')" ${e.salvando ? 'disabled' : ''}>Salvar rascunho</button><button class="btn btn-primary" onclick="telaSalvar('publicar')" ${e.salvando ? 'disabled' : ''}><i data-lucide="check" style="width:14px;height:14px"></i> Publicar</button>`}
+      </div>
+    </div>
+    <div class="bio-ed">
+      <div class="bio-prev"><div class="bio-fone"><iframe id="tela-previa" title="Prévia da página" sandbox="allow-scripts"></iframe></div>
+        <p class="text-[11px] font-mono" style="color:var(--text-faint)">${esc(telaUrl(e.slug || 'seu-link').replace(/^https?:\/\//, ''))}</p>
+        ${pub ? `<a class="btn btn-sm btn-ghost" href="${esc(telaUrl(e.slug))}" target="_blank" rel="noopener"><i data-lucide="external-link" style="width:12px;height:12px"></i> Abrir página pública</a>` : ''}</div>
+      <div class="surface rounded-xl p-5 space-y-4">
+        <div class="seg">${(presell ? PRE_ABAS : BIO_ABAS).map(([id, r]) => `<button type="button" class="${a === id ? 'on' : ''}" onclick="bioAbaSet('${id}')">${r}</button>`).join('')}</div>
+        ${presell ? prePainel(e) : bioPainel(e)}
+      </div>
+    </div></div>`;
+}
 function telaEditor(){
   const e = STATE.telaEd;
+  if(e.config.tipo === 'bio' || e.config.tipo === 'presell') return bioEditor();
   setTimeout(telaAtualizarPrevia, 0);
   const pub = e.status === 'published';
   return `<div class="space-y-4 fade-in">
@@ -11337,10 +11474,17 @@ async function telaSalvar(modo){
     if(c.pixel.meta && !/^\d{8,20}$/.test(c.pixel.meta.trim())){ toast('O ID do pixel do Meta tem só números', 'warn'); telaAba('pixel'); return; }
     if(c.pixel.tiktok && !/^[A-Za-z0-9]{8,30}$/.test(c.pixel.tiktok.trim())){ toast('O ID do pixel do TikTok tem só letras e números', 'warn'); telaAba('pixel'); return; }
   }
+  if(c.tipo === 'bio'){
+    c.links = []; c.bioCta = false;
+    c.bioBotoes = (c.bioBotoes || []).filter(b => (b.texto || '').trim() || (b.url || '').trim());
+    if(publicar && !c.bioBotoes.length){ toast('Adicione ao menos um botão', 'warn'); telaAba('botoes'); return; }
+    const ruimB = c.bioBotoes.find(b => !(b.texto || '').trim() || (b.destino === 'link' && !/^https:\/\//i.test((b.url || '').trim())));
+    if(ruimB){ toast('Cada botão precisa de texto e, se for link externo, de um endereço https://', 'warn'); telaAba('botoes'); return; }
+  }
   c.links = c.links.filter(l => (l.titulo || '').trim() || (l.url || '').trim());
   if(publicar && c.tipo === 'presell'){
-    if(!(c.presell.titulo || '').trim()){ toast('Escreva o título do presell', 'warn'); telaAba('presell'); return; }
-    if(c.presell.destino === 'planos' && !c.planos.length){ toast('Escolha ao menos um plano ou mude o botão para o Telegram', 'warn'); telaAba('planos'); return; }
+    if(!(c.presell.titulo || '').trim()){ toast('Escreva a chamada do presell', 'warn'); telaAba('presell'); return; }
+    if(c.presell.tema === 'previa' && !https_ok(c.presell.imagem)){ toast('O tema Prévia precisa de uma imagem', 'warn'); telaAba('presell'); return; }
   }
   if(publicar && c.tipo === 'bio' && !c.links.length && !c.bioCta && !Object.values(c.redes).some(v => (v || '').trim())){ toast('Adicione ao menos um link', 'warn'); telaAba('links'); return; }
   if(publicar){
