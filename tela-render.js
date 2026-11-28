@@ -17,7 +17,153 @@ const NOMES_CONTADOR = { fotos: 'Fotos', videos: 'Vídeos', bloqueados: 'Bloquea
 
 const SCRIPT_META = (id) => `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src='https://connect.facebook.net/en_US/fbevents.js';s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script');fbq('init','${id}');fbq('track','PageView');`;
 const SCRIPT_TIKTOK = (id) => `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};ttq.load('${id}');ttq.page();}(window,document,'ttq');`;
-const SCRIPT_CLIQUE = `document.addEventListener('click',function(e){var a=e.target.closest('[data-cta]');if(!a)return;e.preventDefault();var u=a.href;try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton')}catch(x){}setTimeout(function(){location.href=u},220)});`;
+const SCRIPT_CLIQUE = `document.addEventListener('click',function(e){var a=e.target.closest('[data-cta]');if(!a||a.hasAttribute('data-plano'))return;e.preventDefault();var u=a.href;try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton')}catch(x){}setTimeout(function(){location.href=u},220)});`;
+
+const SCRIPT_CK = String.raw`(function(){
+var D=window.__T;if(!D||!D.planos||!D.planos.length)return;
+var ov=document.getElementById('ck'),bd=document.getElementById('ck-body');
+var st={plano:null,bump:false,pix:null,timer:null,busy:false};
+function brl(n){return 'R$ '+Number(n).toFixed(2).replace('.',',');}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function pixel(){try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton');}catch(x){}}
+function total(){var t=Number(st.plano.price);if(st.bump&&D.bump)t+=Number(D.bump.preco);return Math.round(t*100)/100;}
+function limpa(){if(st.timer){clearInterval(st.timer);st.timer=null;}}
+function fecha(){limpa();ov.classList.remove('on');document.body.style.overflow='';}
+function abre(id){
+  var p=null;for(var i=0;i<D.planos.length;i++){if(D.planos[i].id===id)p=D.planos[i];}
+  if(!p)return;st.plano=p;st.bump=false;st.pix=null;limpa();form();
+  ov.classList.add('on');document.body.style.overflow='hidden';ov.scrollTop=0;
+}
+function topo(){
+  var w=el('div','ck-topo');
+  var b=el('div','ck-ban');if(D.banner){b.style.backgroundImage='url("'+D.banner+'")';}
+  var x=el('button','ck-x','×');x.type='button';x.setAttribute('aria-label','Fechar');x.onclick=fecha;b.appendChild(x);
+  var l=el('div','ck-id');var av=el('div','ck-av');
+  if(D.foto){var im=el('img');im.src=D.foto;im.alt='';av.appendChild(im);}else{av.textContent=D.inicial;}
+  var tx=el('div','ck-nm');tx.appendChild(el('b',null,D.nome));if(D.usuario)tx.appendChild(el('span',null,'@'+D.usuario));
+  l.appendChild(av);l.appendChild(tx);w.appendChild(b);w.appendChild(l);return w;
+}
+function form(){
+  bd.innerHTML='';bd.appendChild(topo());
+  var c=el('div','ck-c');
+  c.appendChild(el('h3','ck-h','Benefícios exclusivos'));
+  var ul=el('ul','ck-ben');for(var i=0;i<D.beneficios.length;i++){ul.appendChild(el('li',null,D.beneficios[i]));}c.appendChild(ul);
+  var nomeP=el('p','ck-plano',st.plano.rotulo||st.plano.name);c.appendChild(nomeP);
+  var preco=el('p','ck-preco',brl(total()));preco.id='ck-preco';c.appendChild(preco);
+  if(D.bump){
+    var lb=el('label','ck-bump');var cb=el('input');cb.type='checkbox';cb.onchange=function(){st.bump=cb.checked;preco.textContent=brl(total());};
+    var tb=el('span');tb.appendChild(el('b',null,'Adicionar '+D.bump.nome+' por '+brl(D.bump.preco)));
+    if(D.bump.texto)tb.appendChild(el('small',null,D.bump.texto));
+    lb.appendChild(cb);lb.appendChild(tb);c.appendChild(lb);
+  }
+  c.appendChild(el('h3','ck-h','Formas de pagamento'));
+  c.appendChild(el('h2','ck-pix','Pagamento com Pix'));
+  var f=el('form','ck-f');f.noValidate=true;
+  function campo(rot,nome,tipo,ph,ac){var g=el('div','ck-g');var lab=el('label',null,rot+' ');var s=el('span',null,'*');lab.appendChild(s);var inp=el('input');inp.type=tipo;inp.name=nome;inp.placeholder=ph;inp.autocomplete=ac;inp.maxLength=nome==='email'?120:80;g.appendChild(lab);g.appendChild(inp);f.appendChild(g);return inp;}
+  var n=campo('Nome completo','nome','text','Seu nome completo','name');
+  var m=campo('E-mail','email','email','voce@email.com','email');
+  var er=el('p','ck-erro');er.id='ck-erro';f.appendChild(er);
+  var bt=el('button','ck-bt','Gerar PIX');bt.type='submit';f.appendChild(bt);
+  f.appendChild(el('p','ck-seg','Pagamento seguro. O acesso é liberado pelo Telegram logo após a confirmação.'));
+  f.onsubmit=function(ev){ev.preventDefault();envia(n.value,m.value,er,bt);};
+  c.appendChild(f);bd.appendChild(c);
+}
+function envia(nome,email,er,bt){
+  if(st.busy)return;er.textContent='';
+  nome=String(nome).trim().replace(/\s+/g,' ');email=String(email).trim();
+  if(nome.length<3){er.textContent='Informe seu nome completo.';return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){er.textContent='Informe um e-mail válido.';return;}
+  if(D.preview){er.textContent='Prévia: o PIX só é gerado na página publicada.';return;}
+  st.busy=true;bt.disabled=true;bt.textContent='Gerando PIX...';
+  fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:nome,email:email,bump:!!st.bump})})
+  .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+  .then(function(x){st.busy=false;if(!x.ok||!x.j.ok){bt.disabled=false;bt.textContent='Gerar PIX';er.textContent=(x.j&&x.j.error)||'Não consegui gerar o PIX. Tente de novo.';return;}st.pix=x.j;pix();})
+  .catch(function(){st.busy=false;bt.disabled=false;bt.textContent='Gerar PIX';er.textContent='Sem conexão. Tente de novo.';});
+}
+function qr(box,x){
+  var b64=x.qr;
+  if(b64){var im=el('img','ck-qr');im.alt='QR Code do PIX';im.src=/^data:image\//.test(b64)?b64:'data:image/png;base64,'+b64;box.appendChild(im);return;}
+  var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  s.onload=function(){try{var q=qrcode(0,'M');q.addData(x.copia);q.make();var im=el('img','ck-qr');im.alt='QR Code do PIX';im.src=q.createDataURL(5);box.appendChild(im);}catch(e){}};
+  document.head.appendChild(s);
+}
+function pix(){
+  var x=st.pix;bd.innerHTML='';bd.appendChild(topo());
+  var c=el('div','ck-c');
+  c.appendChild(el('h2','ck-pix','Pague com PIX'));
+  c.appendChild(el('p','ck-preco',brl(x.amount)));
+  var box=el('div','ck-qrbox');c.appendChild(box);qr(box,x);
+  c.appendChild(el('p','ck-ajuda','Abra o app do seu banco, escolha Pix e escaneie o QR Code, ou copie o código abaixo.'));
+  var cp=el('input','ck-cod');cp.readOnly=true;cp.value=x.copia;c.appendChild(cp);
+  var bt=el('button','ck-bt','Copiar código');bt.type='button';
+  bt.onclick=function(){function ok(){bt.textContent='Código copiado!';setTimeout(function(){bt.textContent='Copiar código';},2000);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(x.copia).then(ok,function(){cp.select();document.execCommand('copy');ok();});}else{cp.select();document.execCommand('copy');ok();}};
+  c.appendChild(bt);
+  var s=el('p','ck-esp','Aguardando o pagamento...');s.id='ck-esp';c.appendChild(s);
+  bd.appendChild(c);
+  limpa();var tent=0;
+  st.timer=setInterval(function(){
+    tent++;if(tent>540){limpa();s.textContent='Tempo esgotado. Gere um novo PIX.';return;}
+    fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(x.checkout_id)).then(function(r){return r.json();}).then(function(j){
+      if(j&&j.pago){limpa();ok(j);}else if(j&&j.expirado){limpa();s.textContent='Este PIX expirou. Gere um novo.';}
+    }).catch(function(){});
+  },3000);
+}
+function ok(j){
+  bd.innerHTML='';bd.appendChild(topo());
+  var c=el('div','ck-c ck-ok');
+  c.appendChild(el('div','ck-check','✓'));
+  c.appendChild(el('h2','ck-pix','Pagamento confirmado!'));
+  c.appendChild(el('p','ck-ajuda','Toque no botão abaixo para abrir o Telegram. O seu acesso chega por lá, na hora.'));
+  if(j.telegram&&/^https:\/\/t\.me\//.test(j.telegram)){var a=el('a','ck-bt','Acessar no Telegram');a.href=j.telegram;a.target='_blank';a.rel='noopener';c.appendChild(a);}
+  bd.appendChild(c);
+}
+ov.addEventListener('click',function(e){if(e.target===ov)fecha();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')fecha();});
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('[data-plano]');if(!a)return;
+  e.preventDefault();if(!D.preview)pixel();abre(a.getAttribute('data-plano'));
+});
+})();
+`;
+const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;overflow:auto;-webkit-overflow-scrolling:touch}
+.ck.on{display:flex}
+.ck-sheet{background:var(--card);color:var(--txt);width:100%;max-width:520px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;position:relative;animation:ckup .22s ease}
+@media(min-width:560px){.ck{align-items:center}.ck-sheet{border-radius:24px;max-height:92vh}}
+@keyframes ckup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.ck-ban{height:74px;background:var(--soft) center/cover no-repeat;position:relative}
+.ck-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:0;background:var(--card);color:var(--txt);font-size:26px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.ck-id{display:flex;align-items:center;gap:14px;padding:0 20px;margin-top:-32px}
+.ck-av{width:64px;height:64px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:26px;overflow:hidden;flex:0 0 auto;border:3px solid var(--card)}
+.ck-av img{width:100%;height:100%;object-fit:cover}
+.ck-nm{display:flex;flex-direction:column;line-height:1.25;padding-top:34px;min-width:0}
+.ck-nm b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ck-nm span{font-size:14px;color:var(--mut)}
+.ck-c{padding:14px 20px 26px}
+.ck-h{margin:16px 0 8px;font-size:17px;font-weight:600}
+.ck-ben{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ck-ben li{position:relative;padding-left:26px;font-size:15px;color:var(--mut)}
+.ck-ben li:before{content:"\2713";position:absolute;left:2px;color:var(--ac);font-weight:700}
+.ck-plano{margin:16px 0 0;font-size:14px;color:var(--mut)}
+.ck-preco{margin:2px 0 0;font-size:30px;font-weight:600}
+.ck-pix{margin:22px 0 10px;font-size:23px;font-weight:600}
+.ck-bump{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px;border:1.5px dashed var(--ac);border-radius:14px;background:color-mix(in srgb,var(--ac) 8%,transparent);cursor:pointer}
+.ck-bump input{margin-top:3px;width:18px;height:18px;accent-color:var(--ac);flex:0 0 auto}
+.ck-bump span{display:flex;flex-direction:column;gap:3px;font-size:14px}.ck-bump small{color:var(--mut);font-size:12.5px}
+.ck-g{margin-bottom:14px}.ck-g label{display:block;margin-bottom:6px;font-size:14px;font-weight:500}.ck-g label span{color:#b3261e}
+.ck-g input{width:100%;padding:14px;border:1px solid var(--bor);border-radius:10px;font:inherit;font-size:16px;color:var(--txt);background:var(--card)}
+.ck-g input:focus{outline:2px solid var(--ac);border-color:transparent}
+.ck-bt{display:block;width:100%;text-align:center;padding:15px;border:0;border-radius:999px;background:var(--ac);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
+.ck-bt:disabled{opacity:.6;cursor:wait}
+.ck-erro{min-height:20px;margin:0 0 10px;color:#b3261e;font-size:13.5px}
+.ck-seg{margin:12px 0 0;text-align:center;color:var(--mut);font-size:12.5px;line-height:1.5}
+.ck-qrbox{display:grid;place-items:center;margin:12px 0}.ck-qr{width:220px;height:220px;border:1px solid var(--bor);border-radius:12px;padding:8px;background:#fff}
+.ck-ajuda{margin:10px 0 14px;color:var(--mut);font-size:14px;line-height:1.5;text-align:center}
+.ck-cod{width:100%;margin-bottom:12px;padding:12px;border:1px solid var(--bor);border-radius:10px;font:12px monospace;color:var(--txt);background:var(--soft)}
+.ck-esp{margin:16px 0 0;text-align:center;color:var(--mut);font-size:14px}
+.ck-ok{text-align:center}.ck-check{width:64px;height:64px;margin:18px auto 0;border-radius:50%;background:#1f9d55;color:#fff;font-size:34px;display:grid;place-items:center}
+`;
+const BENEFICIOS_PADRAO = ['Acesso imediato ao conteúdo', 'Pagamento único via PIX', 'Entrega automática pelo Telegram'];
+const API_CHECKOUT = 'https://rfecpzzumlwaydbhopgu.supabase.co/functions/v1/flow-engine';
 
 export function renderTela(d, op = {}) {
   const c = d.config || {};
@@ -28,6 +174,7 @@ export function renderTela(d, op = {}) {
   const acento = corHex(est.cor, '#8b5cf6');
   const foto = https(p.foto);
   const banner = https(p.banner);
+  const logo = https(p.logo);
   const preview = !!op.preview;
   const href = preview ? '#' : (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '');
   const nome = String(p.nome || d.nome || 'Seu nome').slice(0, 80);
@@ -35,7 +182,7 @@ export function renderTela(d, op = {}) {
   const inicial = esc((nome.trim()[0] || 'N').toUpperCase());
 
   const planos = (d.planos || []).map((pl, i) => `
-      <a class="plano${pl.destaque ? ' dest' : ''}" data-cta href="${esc(href)}">
+      <a class="plano${pl.destaque ? ' dest' : ''}" data-cta data-plano="${esc(pl.id)}" href="${esc(href)}">
         ${pl.destaque ? '<span class="sel">Mais escolhido</span>' : ''}
         <span class="pl-nome">${esc(pl.rotulo || pl.name)}</span>
         <b>${esc(brl(pl.price))}</b>
@@ -67,6 +214,7 @@ export function renderTela(d, op = {}) {
 *{box-sizing:border-box}html,body{margin:0}
 body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:Poppins,Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .pag{max-width:480px;margin:0 auto;padding:0 0 40px}
+.logo{max-height:34px;max-width:70%;object-fit:contain;display:block}
 .barra{height:56px;display:grid;place-items:center;font-weight:600;font-size:19px;letter-spacing:-.3px;border-bottom:1px solid var(--bor);background:var(--card);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartao{position:relative;margin:14px 14px 0;background:var(--card);border:1px solid var(--bor);border-radius:24px;overflow:hidden;padding-bottom:18px}
 .ban{height:76px;background:${banner ? `url("${esc(banner)}") center/cover` : 'var(--soft)'}}
@@ -103,12 +251,21 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
 .trava .ct{font-size:12px}
 .trava-ct{display:flex;gap:10px}
 .by{margin:18px 0 0;text-align:center;color:var(--mut);opacity:.6;font-size:11px}`;
+  const beneficios = (Array.isArray(c.beneficios) && c.beneficios.length ? c.beneficios : BENEFICIOS_PADRAO).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 6);
+  const dadosCk = {
+    slug: d.slug, api: API_CHECKOUT, preview, nome, usuario, inicial: (nome.trim()[0] || 'N').toUpperCase(), foto, banner, beneficios,
+    planos: (d.planos || []).map((pl) => ({ id: pl.id, name: pl.name, rotulo: pl.rotulo || '', price: Number(pl.price) })),
+    bump: d.bump ? { plan_id: d.bump.plan_id, nome: String(d.bump.nome || ''), preco: Number(d.bump.preco), texto: String(d.bump.texto || '') } : null,
+  };
+  const modalCk = dadosCk.planos.length
+    ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>`
+    : '';
   const titulo = esc(nome);
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${titulo}</title><meta property="og:title" content="${titulo}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}</style></head>
-<body><div class="pag"><div class="barra">${titulo}</div>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_CK}</style></head>
+<body><div class="pag"><div class="barra">${logo ? `<img class="logo" src="${esc(logo)}" alt="${titulo}">` : esc(String(p.marca || '').trim().slice(0, 40) || nome)}</div>
 <div class="cartao"><div class="ban"></div><div class="corpo"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
 <h1>${titulo}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
 <h2>${esc(c.textos?.planos || 'Assinaturas')}</h2>${planos}${semPlanos}
@@ -117,5 +274,5 @@ ${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}</div></div>
 ${cont.mostrar ? `<div class="abas"><div class="aba on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 19h4"/></svg>${inteiro(cont.fotos)} Postagens</div><div class="aba"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="m3 9 18-3M7.5 4.8 9 8M13 3.8 14.5 7"/><path d="m10.5 13 4.5 2.5-4.5 2.5z"/></svg>${inteiro(cont.videos)} Mídias</div></div>
 <div class="post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
 <a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a></div>` : ''}
-<p class="by">Feito com FalconBot</p></div>${scripts}</body></html>`;
+<p class="by">Feito com FalconBot</p></div>${modalCk}${scripts}</body></html>`;
 }
