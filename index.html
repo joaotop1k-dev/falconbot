@@ -7613,6 +7613,17 @@ function secBots(e){
 }
 
 /* ------------------------------------------------------- BOAS-VINDAS */
+/* "Apagar depois de um tempo": o Telegram só deixa apagar até 48 h depois de enviar. O servidor confere a fila a cada minuto. */
+const APAGAR_OPCOES = [[0,'Nunca apagar'],[1,'1 minuto'],[5,'5 minutos'],[15,'15 minutos'],[30,'30 minutos'],[60,'1 hora'],[180,'3 horas'],[360,'6 horas'],[720,'12 horas'],[1440,'24 horas'],[2880,'48 horas (máximo)']];
+function campoApagar(id, atual){
+  return `<div>
+    <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Apagar depois de um tempo</label>
+    <select id="${id}" class="w-full" onchange="marcarSujo()">
+      ${APAGAR_OPCOES.map(([v, r]) => `<option value="${v}" ${Number(atual || 0) === v ? 'selected' : ''}>${r}</option>`).join('')}
+    </select>
+    <p class="text-[11px] mt-1" style="color:var(--text-faint)">A mensagem (mídias, texto e botões) some do chat do lead depois desse prazo, contado do envio. Máximo de 48 horas, limite do Telegram. Vale para as mensagens novas, não para as já enviadas.</p>
+  </div>`;
+}
 function secBoasVindas(e){
   const no = noPorChave('boas_vindas');
   const c = no?.config || {};
@@ -7634,6 +7645,7 @@ function secBoasVindas(e){
         <span id="bv-cnt">${txt.length}</span>/4000 caracteres
       </p>
       ${chipsVariaveis('bv-text')}
+      <div class="mt-4">${campoApagar('bv-apagar', c.apagar_min)}</div>
       <div class="mt-4">
         <button class="btn btn-primary" onclick="salvarBoasVindas()">
           <i data-lucide="save" style="width:13px;height:13px"></i> Salvar boas-vindas
@@ -7653,6 +7665,7 @@ async function salvarBoasVindas(){
     text: texto,
     midias: lerMidias('bv-midia'),
     buttons: cfgAtual.buttons || [],
+    apagar_min: Math.min(2880, parseInt(document.getElementById('bv-apagar')?.value, 10) || 0) || null,
   };
   await gravarNo('boas_vindas', 'message', config, 2);
   toast('Boas-vindas salva');
@@ -7923,6 +7936,8 @@ function formSeq(n, tipo){
           </span>
           <input type="checkbox" id="sq-hide" ${c.esconder_recusar?'checked':''} onchange="marcarSujo()" />
         </label>`}
+
+      ${campoApagar('sq-apagar', c.apagar_min)}
 
       <div class="flex gap-2 pt-1">
         <button class="btn btn-primary" onclick="salvarSeq('${n.id}','${tipo}')">
@@ -8827,6 +8842,7 @@ async function salvarSeq(id, tipo){
   const c = { ...(n.config || {}) };
   c.text = document.getElementById('sq-text').value;
   c.midias = lerMidias('sq-midia');
+  c.apagar_min = Math.min(2880, parseInt(document.getElementById('sq-apagar')?.value, 10) || 0) || null;
 
   if(tipo === 'previa'){
     c.vip_group_id = document.getElementById('sq-grupo').value || null;
