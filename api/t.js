@@ -13,7 +13,9 @@ export default async function handler(req) {
     const dados = await r.json();
     const pais = (req.headers.get('x-vercel-ip-country') || '').toUpperCase().slice(0, 2);
     const lang = ((req.headers.get('accept-language') || '').split(',')[0] || '').slice(0, 2).toLowerCase();
-    const html = renderTela(dados, { base: u.origin, pais, lang });
+    const params = {};
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'codigo']) { const v = u.searchParams.get(k); if (v) params[k] = v.slice(0, 80); }
+    const html = renderTela(dados, { base: u.origin, pais, lang, params });
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   } catch (e) {
     return new Response('Erro temporario, tente de novo', { status: 502 });

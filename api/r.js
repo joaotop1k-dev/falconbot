@@ -14,6 +14,7 @@ export default async function handler(req) {
     pais: h.get('x-vercel-ip-country') || '',
     uf: h.get('x-vercel-ip-country-region') || '',
   });
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'codigo']) { const v = u.searchParams.get(k); if (v) q.set(k, v.slice(0, 80)); }
   try {
     const r = await fetch(SUPABASE + '/functions/v1/r?' + q.toString(), { headers: { 'x-geo-key': process.env.GEO_KEY || '' } });
     if (!r.ok) return new Response('Link nao encontrado', { status: 404 });
