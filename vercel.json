@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/checkout/:slug", "destination": "/api/t?s=:slug" },
     { "source": "/t/:slug", "destination": "/api/t?s=:slug" }
   ]
 }

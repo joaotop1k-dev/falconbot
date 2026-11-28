@@ -10146,7 +10146,7 @@ const PRAZOS_OFERTA = [[0,'Sem prazo'],[10,'10 minutos'],[15,'15 minutos'],[30,'
 const TELA_CORES = ['#f68b3c','#8b5cf6','#3b82f6','#10b981','#f59e0b','#ec4899','#ef4444','#06b6d4','#f97316'];
 const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['links','Links'],['pixel','Pixel'],['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável'],['aparencia','Aparência'],['publicar','Publicar']];
 function telaBase(){ return (/\.vercel\.app$|^localhost$/.test(location.hostname)) ? 'https://escalahot.com.br' : location.origin; }
-const telaUrl = (slug) => telaBase() + '/t/' + slug;
+const telaUrl = (slug) => telaBase() + '/checkout/' + slug;
 function slugify(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32); }
 function telaPadrao(){
   const bot = (STATE.bots||[])[0];
@@ -10390,7 +10390,7 @@ function telaForm(e){
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Bio</label>
         <textarea class="w-full" rows="4" maxlength="400" oninput="telaSet('perfil.bio', this.value)" placeholder="Fale em poucas linhas o que a pessoa vai encontrar.">${esc(c.perfil.bio)}</textarea></div>
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Endereço da página</label>
-        <div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/t/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-perfil" /></div>
+        <div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-perfil" /></div>
         <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p></div>
     </div>`;
   }
