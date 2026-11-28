@@ -10142,7 +10142,7 @@ const PRAZOS_OFERTA = [[0,'Sem prazo'],[10,'10 minutos'],[15,'15 minutos'],[30,'
    Cada tela vira uma página em /t/<slug> (função /api/t na Vercel). O botão da página passa pelo link de
    rastreio "tela-<slug>", então cliques, localização e leads já aparecem em Rastreio e no mapa. */
 const TELA_CORES = ['#f68b3c','#8b5cf6','#3b82f6','#10b981','#f59e0b','#ec4899','#ef4444','#06b6d4','#f97316'];
-const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['links','Links'],['pixel','Pixel'],['aparencia','Aparência'],['publicar','Publicar']];
+const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['links','Links'],['pixel','Pixel'],['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável'],['aparencia','Aparência'],['publicar','Publicar']];
 function telaBase(){ return (/\.vercel\.app$|^localhost$/.test(location.hostname)) ? 'https://escalahot.com.br' : location.origin; }
 const telaUrl = (slug) => telaBase() + '/t/' + slug;
 function slugify(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32); }
@@ -10151,6 +10151,7 @@ function telaPadrao(){
   return { id:null, bot_id: bot?.id || '', slug:'', nome:'', status:'draft', slugManual:false, aba:'perfil', sujo:false, salvando:false, verPrevia:false, slugAntigo:null,
     config:{ perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'' },
       contadores:{ mostrar:false, fotos:'', videos:'', bloqueados:'', curtidas:'' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
+      ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, entregavel:{ ativo:false, mensagem:'', link:'' } },
       pixel:{ meta:'', tiktok:'' }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
 }
 async function loadTelas(){
@@ -10227,6 +10228,11 @@ async function telaAlternar(id){
   await sb.from('redirect_links').upsert({ bot_id:x.bot_id, slug:'tela-' + x.slug, nome:'Tela: ' + x.nome, ativo:novo === 'published' }, { onConflict:'slug' });
   STATE.links = null; toast(novo === 'published' ? 'Tela publicada' : 'Tela pausada'); await loadTelas(); render();
 }
+function telaOf(k, campo, v){
+  const e = STATE.telaEd; if(!e) return;
+  if(campo === 'desconto') v = Math.min(90, Math.max(0, parseInt(v, 10) || 0));
+  e.config.ofertas[k][campo] = v; e.sujo = true;
+}
 function telaCopiar(slug){
   const u = telaUrl(slug);
   (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => toast('Link copiado'), () => toast(u, 'warn'));
@@ -10242,7 +10248,8 @@ function editarTela(id){
   const c = JSON.parse(JSON.stringify(t.config || {}));
   const config = { ...base, ...c, perfil:{ ...base.perfil, ...(c.perfil||{}) }, contadores:{ ...base.contadores, ...(c.contadores||{}) },
     pixel:{ ...base.pixel, ...(c.pixel||{}) }, estilo:{ ...base.estilo, ...(c.estilo||{}) }, textos:{ ...base.textos, ...(c.textos||{}) },
-    planos:Array.isArray(c.planos) ? c.planos : [], links:Array.isArray(c.links) ? c.links : [], redes:{ ...base.redes, ...(c.redes||{}) } };
+    planos:Array.isArray(c.planos) ? c.planos : [], links:Array.isArray(c.links) ? c.links : [], redes:{ ...base.redes, ...(c.redes||{}) },
+    ofertas:{ bump:{ ...base.ofertas.bump, ...(c.ofertas?.bump||{}) }, upsell:{ ...base.ofertas.upsell, ...(c.ofertas?.upsell||{}) }, downsell:{ ...base.ofertas.downsell, ...(c.ofertas?.downsell||{}) }, entregavel:{ ...base.ofertas.entregavel, ...(c.ofertas?.entregavel||{}) } } };
   STATE.telaEd = { ...telaPadrao(), id:t.id, bot_id:t.bot_id, slug:t.slug, nome:t.nome, status:t.status, slugManual:true, slugAntigo:t.slug, config };
   render();
 }
@@ -10405,6 +10412,46 @@ function telaForm(e){
       <div>${telaCampoTxt('ID do pixel do TikTok', 'pixel.tiktok', c.pixel.tiktok, 'maxlength="30" placeholder="Ex.: CABC123DEF456"')}${okT ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do TikTok tem só letras e números.</p>'}</div>
       <p class="text-[11px]" style="color:var(--text-faint)">Eventos enviados: <b>PageView</b> ao abrir e <b>InitiateCheckout</b> (Meta) / <b>ClickButton</b> (TikTok) ao tocar no botão. A compra em si acontece no Telegram.</p></div>`;
   }
+  if(['bump','upsell','downsell'].includes(e.aba)){
+    const k = e.aba, o = c.ofertas[k];
+    const info = {
+      bump:     ['Order bump', 'Quando o lead escolhe um plano, o bot oferece um extra por um preço especial antes de gerar o PIX. Se ele aceitar, paga um PIX só com os dois e recebe os dois acessos.', 'Aproveite: adicione {plano} por apenas {valor}.'],
+      upsell:   ['Upsell', 'Logo depois que o pagamento é confirmado, o bot oferece outro plano por um preço especial.', 'Oferta especial só para você: {plano} por apenas {valor}.'],
+      downsell: ['Downsell', 'Só aparece se o lead recusar o upsell: uma segunda chance, normalmente mais barata. Precisa do upsell ativo.', 'Última chance: {plano} por apenas {valor}.'],
+    }[k];
+    const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
+    const sel = lista.find(p => p.id === o.plan_id);
+    const final = sel ? Math.max(0.01, Math.round(Number(sel.price) * (1 - (Number(o.desconto) || 0) / 100) * 100) / 100) : null;
+    return `<h2 class="tela-h">${info[0]}</h2><div class="space-y-4">
+      <p class="text-[12px]" style="color:var(--text-dim)">${info[1]}</p>
+      ${switchLinha('Ativar ' + info[0], 'Vale só para quem chegou por esta tela', 'tela-of-' + k, !!o.ativo, `telaOf('${k}','ativo',this.checked); render()`)}
+      ${o.ativo ? `
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Plano oferecido</label>
+        <select class="w-full" onchange="telaOf('${k}','plan_id',this.value); render()">
+          <option value="">Escolha um plano</option>
+          ${lista.map(p => `<option value="${p.id}" ${p.id === o.plan_id ? 'selected' : ''}>${esc(p.name)} · ${esc(moeda(p.price))}</option>`).join('')}
+        </select>
+        ${lista.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Este bot não tem plano ativo. Crie um em Planos.</p>'}</div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Desconto (%)</label>
+        <input class="w-full" inputmode="numeric" value="${esc(o.desconto)}" oninput="telaOf('${k}','desconto',this.value)" onchange="render()" placeholder="0" />
+        ${final !== null ? `<p class="text-[11px] mt-1" style="color:var(--text-faint)">O lead paga ${esc(moeda(final))}${Number(o.desconto) > 0 ? ` (de ${esc(moeda(sel.price))})` : ''}. Gateways têm valor mínimo por PIX.</p>` : ''}</div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Mensagem</label>
+        <textarea class="w-full" rows="4" maxlength="600" oninput="telaOf('${k}','texto',this.value)" placeholder="${esc(info[2])}">${esc(o.texto)}</textarea>
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Use {plano} e {valor}. Em branco, vale o texto padrão acima.</p></div>` : ''}
+    </div>`;
+  }
+  if(e.aba === 'entregavel'){
+    const o = c.ofertas.entregavel;
+    return `<h2 class="tela-h">Entregável</h2><div class="space-y-4">
+      <p class="text-[12px]" style="color:var(--text-dim)">Mensagem extra enviada logo depois que o pagamento é confirmado, além do acesso ao grupo do plano. Serve para entregar um link, um material ou boas-vindas.</p>
+      ${switchLinha('Ativar entregável', 'Vale só para quem comprou por esta tela', 'tela-of-ent', !!o.ativo, "telaOf('entregavel','ativo',this.checked); render()")}
+      ${o.ativo ? `
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Mensagem</label>
+        <textarea class="w-full" rows="5" maxlength="1500" oninput="telaOf('entregavel','mensagem',this.value)" placeholder="Obrigado pela compra! Aqui está o seu material:">${esc(o.mensagem)}</textarea></div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Link (opcional)</label>
+        <input class="w-full" inputmode="url" value="${esc(o.link)}" oninput="telaOf('entregavel','link',this.value)" placeholder="https://..." /></div>` : ''}
+    </div>`;
+  }
   if(e.aba === 'publicar'){
     const ps = c.planos.map(x => (STATE.plans || []).find(p => p.id === x.plan_id)).filter(Boolean);
     const okSlug = /^[a-z0-9-]{3,40}$/.test(e.slug);
@@ -10416,6 +10463,7 @@ function telaForm(e){
         ${item(!!(c.perfil.nome || '').trim(), 'Nome do perfil', 'perfil')}
         ${item(okSlug, 'Endereço da página', 'perfil')}
         ${item(ps.length > 0, ps.length ? `${ps.length} ${ps.length === 1 ? 'plano' : 'planos'} na página` : 'Nenhum plano escolhido (a página mostrará um único botão)', 'planos')}
+        ${item(true, [['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável']].filter(([k]) => c.ofertas[k].ativo).map(x => x[1]).join(', ') || 'Sem ofertas extras (opcional)', 'bump')}
         ${item(!!(c.pixel.meta || c.pixel.tiktok), (c.pixel.meta || c.pixel.tiktok) ? 'Pixel configurado' : 'Sem pixel (opcional)', 'pixel')}
       </div>
       <button class="btn btn-primary" onclick="telaSalvar('${e.status === 'published' ? 'salvar' : 'publicar'}')" ${e.salvando ? 'disabled' : ''}><i data-lucide="send" style="width:14px;height:14px"></i> ${e.status === 'published' ? 'Salvar alterações' : 'Publicar tela'}</button></div>`;
@@ -10476,6 +10524,20 @@ async function telaSalvar(modo){
     if(c.pixel.tiktok && !/^[A-Za-z0-9]{8,30}$/.test(c.pixel.tiktok.trim())){ toast('O ID do pixel do TikTok tem só letras e números', 'warn'); telaAba('pixel'); return; }
   }
   c.links = c.links.filter(l => (l.titulo || '').trim() || (l.url || '').trim());
+  if(publicar){
+    const planosBot = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
+    for(const [k, rot] of [['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell']]){
+      const o = c.ofertas[k];
+      if(o.ativo && !planosBot.some(p => p.id === o.plan_id)){ toast(rot + ': escolha o plano oferecido', 'warn'); telaAba(k); return; }
+    }
+    if(c.ofertas.downsell.ativo && !c.ofertas.upsell.ativo){ toast('O downsell só aparece depois do upsell: ative o upsell', 'warn'); telaAba('upsell'); return; }
+    const ent = c.ofertas.entregavel;
+    if(ent.ativo){
+      ent.link = (ent.link || '').trim();
+      if(!(ent.mensagem || '').trim() && !ent.link){ toast('Entregável: escreva a mensagem ou informe um link', 'warn'); telaAba('entregavel'); return; }
+      if(ent.link && !/^https:\/\//i.test(ent.link)){ toast('O link do entregável precisa começar com https://', 'warn'); telaAba('entregavel'); return; }
+    }
+  }
   for(const k of Object.keys(c.redes)){ c.redes[k] = (c.redes[k] || '').trim(); }
   const redeRuim = Object.entries(c.redes).find(([, v]) => v && !/^https:\/\//i.test(v));
   if(redeRuim){ toast('O link do ' + redeRuim[0] + ' precisa começar com https://', 'warn'); telaAba('links'); return; }
