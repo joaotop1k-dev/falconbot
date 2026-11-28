@@ -2672,7 +2672,16 @@ html #app-root input, html #app-root select, html #app-root textarea{border-radi
 <script>
 /* página de entrada: aparece para quem não está logado; "Entrar" e "Criar conta" abrem o cartão de login */
 function lIr(id){ const el = document.getElementById(id); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
-function entradaDireta(){ return /access_token|refresh_token|type=recovery|error_description|[?&#]code=|[?&#]entrar/i.test(location.hash + location.search); }
+function entradaDireta(){
+  try{ if(localStorage.getItem('falcon_convite')) return true; }catch(e){}
+  return /access_token|refresh_token|type=recovery|error_description|[?&#]code=|[?&#]entrar|[?&]convite=/i.test(location.hash + location.search);
+}
+/* Convite de equipe: o link traz ?convite=TOKEN. Guardamos o token (o login com Google recarrega a página)
+   e tiramos da barra de endereço; depois do login, aceitarConvitePendente() usa. */
+(function(){ try{
+  const q = new URLSearchParams(location.search).get('convite');
+  if(q && /^[a-f0-9]{64}$/.test(q)){ localStorage.setItem('falcon_convite', q); }
+}catch(e){} })();
 function mostrarEntrada(forcar){
   const lp = document.getElementById('landing'), lg = document.getElementById('login-screen');
   if(!lp || (!forcar && (entradaDireta() || window._pulouLanding))){ lg.style.display = 'grid'; return; }
@@ -3222,6 +3231,7 @@ const STATE = {
   currentUser: null,
   dashPeriodo: 'hoje',
   dashBot: '',   // '' = todos os bots
+  equipe: undefined, equipeLink: null,
   cupons: undefined, cupomForm: false,   // Cupons de desconto
   telas: undefined, telaEd: null,   // Telas: lista e editor
   geo: undefined,   // starts e vendas por localização (Dashboard)
@@ -3365,6 +3375,7 @@ const NAV = [
 
   { grupo:'Sistema',   id:'integracoes',   label:'Integrações',  icon:'plug' },
   { grupo:'Sistema',   id:'indicacoes',    label:'Indicações',   icon:'gift', raro:true },
+  { grupo:'Sistema',   id:'equipes',       label:'Equipes',      icon:'user-plus' },
   { grupo:'Sistema',   id:'perfil',        label:'Configurações', icon:'settings' },
 ];
 
@@ -3489,6 +3500,7 @@ function go(id){
   if(id==='dashboard') loadGeo().then(render);
   if(id==='telas'){ STATE.telaEd = null; loadTelas().then(render); }
   if(id==='cupons'){ STATE.cupomForm = false; loadCupons().then(render); }
+  if(id==='equipes'){ STATE.equipeLink = null; loadEquipe().then(render); }
   if(id==='perfil' && STATE.botsArquivados===null){
     loadBotsArquivados().then(render);
   }
@@ -10649,6 +10661,113 @@ async function cupomExcluir(id){
   if(error){ console.error(error); toast('Erro ao excluir', 'danger'); return; }
   toast('Cupom excluído'); await loadCupons(); render();
 }
+/* ================= EQUIPES =================
+   O dono convida por e-mail: o convite é um link de uso único que vale 72 horas e só funciona para o e-mail
+   convidado. Papéis: Gestor (opera tudo: bots, automações, telas, cupons, integrações) e Leitura (só vê).
+   Quem é convidado continua com a própria conta, senha e segurança; nada disso é compartilhado. */
+const EQUIPE_PAPEL = { gestor:'Gestor', leitura:'Leitura' };
+async function loadEquipe(){
+  const [l, m, a] = await Promise.all([sb.rpc('equipe_listar'), sb.rpc('equipe_minhas'), sb.rpc('equipe_atividade_listar', { p_limite:40 })]);
+  STATE.equipe = { membros: l.data || [], minhas: m.data || [], atividade: a.data || [] };
+}
+async function aceitarConvitePendente(){
+  let t = null;
+  try{ t = localStorage.getItem('falcon_convite'); }catch(e){}
+  if(!t) return;
+  try{ localStorage.removeItem('falcon_convite'); }catch(e){}
+  const { data, error } = await sb.rpc('equipe_aceitar', { p_token:t });
+  if(error){ toast(error.message || 'Não consegui aceitar o convite', 'danger'); return; }
+  toast('Você entrou na equipe como ' + (EQUIPE_PAPEL[data?.papel] || 'membro'));
+}
+function pageEquipes(){
+  const cab = pageHeader('user-plus', 'Equipes', 'Convide pessoas para operar o painel sem compartilhar sua senha');
+  const E = STATE.equipe;
+  if(E === undefined) return `<div class="space-y-6 fade-in">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  const quando = (d) => d ? new Date(d).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+  const souMembro = E.minhas.length > 0;
+  const minhas = !souMembro ? '' : `
+    <div class="surface rounded-xl p-5 space-y-3">
+      <p class="font-display text-[15px] font-semibold">Você participa de</p>
+      ${E.minhas.map(x => `<div class="flex items-center justify-between gap-3 flex-wrap">
+        <span class="text-[13px]">${esc(x.owner_email || 'outra conta')} <span class="tela-pill ok">${EQUIPE_PAPEL[x.papel] || x.papel}</span></span>
+        <button class="btn btn-sm btn-ghost" onclick="equipeSair('${x.owner_id}')">Sair da equipe</button></div>`).join('')}
+      <p class="text-[12px]" style="color:var(--text-faint)">Os bots dessa conta aparecem na sua lista. ${E.minhas.some(x => x.papel === 'leitura') ? 'Com o papel Leitura você só visualiza.' : ''}</p>
+    </div>`;
+  const convidar = souMembro ? '' : `
+    <form class="surface rounded-xl p-5 space-y-4" onsubmit="event.preventDefault(); equipeConvidar(this)">
+      <p class="font-display text-[15px] font-semibold">Convidar alguém</p>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="sm:col-span-2"><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">E-mail da pessoa</label>
+          <input name="email" type="email" class="w-full" placeholder="pessoa@email.com" required /></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Papel</label>
+          <select name="papel" class="w-full"><option value="gestor">Gestor — opera tudo</option><option value="leitura">Leitura — só vê</option></select></div>
+      </div>
+      <p class="text-[11.5px]" style="color:var(--text-faint)">Você recebe um link de uso único, válido por 72 horas, que só funciona para este e-mail. Envie por WhatsApp ou e-mail. A pessoa entra com a própria conta (ou cria uma).</p>
+      <button class="btn btn-primary" type="submit">Gerar convite</button>
+    </form>
+    ${STATE.equipeLink ? `<div class="surface rounded-xl p-5 space-y-3" style="border-color:var(--signal)">
+      <p class="text-[13px] font-medium">Convite pronto — copie e envie. Ele não aparece de novo.</p>
+      <div class="flex gap-2"><input id="equipe-link" class="w-full font-mono text-[12px]" readonly value="${esc(STATE.equipeLink)}" onfocus="this.select()" />
+      <button class="btn btn-primary" type="button" onclick="equipeCopiar()">Copiar</button></div></div>` : ''}`;
+  const lista = souMembro ? '' : (!E.membros.length ? `
+    <div class="surface rounded-xl p-10 text-center">
+      <p class="font-display text-[17px] font-semibold">Ninguém na equipe ainda</p>
+      <p class="text-[13px] mt-1.5" style="color:var(--text-dim)">Convide um sócio, editor ou atendente para ajudar, com o acesso que você escolher.</p>
+    </div>` : `
+    <div class="surface rounded-xl overflow-hidden tabela-rola">
+      <table class="w-full text-[13px]">
+        <thead><tr><th>Pessoa</th><th>Papel</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${E.membros.map(m => {
+          const st = m.status === 'ativo' ? ['Ativo desde ' + quando(m.aceito_em), 'ok'] : m.status === 'expirado' ? ['Convite expirado', ''] : ['Convite pendente até ' + quando(m.expira_em), ''];
+          return `<tr>
+            <td>${esc(m.email)}</td>
+            <td><select class="text-[12px]" onchange="equipePapel('${m.id}', this.value)">${Object.entries(EQUIPE_PAPEL).map(([k, v]) => `<option value="${k}" ${m.papel === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+            <td><span class="tela-pill ${st[1]}">${st[0]}</span></td>
+            <td><div class="flex gap-2 justify-end">${m.status !== 'ativo' ? `<button class="btn btn-sm btn-ghost" onclick="equipeReconvidar('${esc(m.email)}','${m.papel}')">Novo link</button>` : ''}
+              <button class="btn btn-sm btn-danger-ghost" onclick="equipeRevogar('${m.id}', '${esc(m.email)}')" title="Remover acesso"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div></td>
+          </tr>`; }).join('')}</tbody>
+      </table>
+    </div>`);
+  const atividade = souMembro || !E.atividade.length ? '' : `
+    <div class="space-y-2"><p class="font-display text-[15px] font-semibold">Atividade da equipe</p>
+    <div class="surface rounded-xl overflow-hidden tabela-rola"><table class="w-full text-[13px]">
+      <thead><tr><th>Quando</th><th>Quem</th><th>O que fez</th></tr></thead>
+      <tbody>${E.atividade.map(a => `<tr><td style="color:var(--text-dim)">${quando(a.criado_em)}</td><td>${esc(a.email || '')}</td><td>${esc(a.acao)}${a.detalhe ? ` <span style="color:var(--text-faint)">· ${esc(a.detalhe)}</span>` : ''}</td></tr>`).join('')}</tbody>
+    </table></div></div>`;
+  const nota = souMembro ? '' : `<p class="text-[12px]" style="color:var(--text-faint)">Gestores editam bots, automações, telas, cupons, webhooks e pixels da sua conta. Só você mexe no gateway de pagamento (para onde vai o dinheiro), cria ou exclui bots e convida pessoas. Cada pessoa mantém a própria senha e segurança.</p>`;
+  return `<div class="space-y-6 fade-in">${cab}${minhas}${convidar}${lista}${nota}${atividade}</div>`;
+}
+async function equipeConvidar(form, emailPapel){
+  const email = emailPapel ? emailPapel[0] : String(new FormData(form).get('email') || '').trim();
+  const papel = emailPapel ? emailPapel[1] : new FormData(form).get('papel');
+  const { data, error } = await sb.rpc('equipe_convidar', { p_email:email, p_papel:papel });
+  if(error){ toast(error.message || 'Não consegui criar o convite', 'danger'); return; }
+  STATE.equipeLink = telaBase() + '/?convite=' + data;
+  await loadEquipe(); render();
+}
+function equipeReconvidar(email, papel){ equipeConvidar(null, [email, papel]); }
+function equipeCopiar(){
+  const el = document.getElementById('equipe-link'); if(!el) return;
+  el.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).then(() => toast('Link copiado'), () => { document.execCommand('copy'); toast('Link copiado'); });
+}
+async function equipePapel(id, papel){
+  const { error } = await sb.rpc('equipe_papel', { p_id:id, p_papel:papel });
+  if(error){ toast(error.message || 'Erro ao mudar o papel', 'danger'); } else toast('Papel atualizado');
+  await loadEquipe(); render();
+}
+async function equipeRevogar(id, email){
+  if(!confirm(`Remover o acesso de ${email}? Se a pessoa estiver logada, perde o acesso na hora.`)) return;
+  const { error } = await sb.rpc('equipe_revogar', { p_id:id });
+  if(error){ toast(error.message || 'Erro ao remover', 'danger'); return; }
+  toast('Acesso removido'); await loadEquipe(); render();
+}
+async function equipeSair(owner){
+  if(!confirm('Sair desta equipe? Você perde o acesso aos bots dessa conta.')) return;
+  const { error } = await sb.rpc('equipe_sair', { p_owner:owner });
+  if(error){ toast(error.message || 'Erro ao sair', 'danger'); return; }
+  toast('Você saiu da equipe'); location.reload();
+}
 /* ================= TELAS: páginas de venda públicas =================
    Cada tela vira uma página em /t/<slug> (função /api/t na Vercel). O botão da página passa pelo link de
    rastreio "tela-<slug>", então cliques, localização e leads já aparecem em Rastreio e no mapa. */
@@ -13755,7 +13874,7 @@ const PAGES = {
   conversations: pageConversations, campaigns: pageCampaigns,
   plans: pagePlans, orders: pageOrders, subscriptions: pageSubscriptions,
   rastreio: pageRastreio,
-  vipgroups: pageVipGroups, telas: pageTelas, cupons: pageCupons, analytics: pageAnalytics, logs: pageLogs,
+  vipgroups: pageVipGroups, telas: pageTelas, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,
@@ -14081,7 +14200,7 @@ function mostrarApp(user){
   STATE.currentUser = user;
   document.getElementById('user-email').textContent = user.user_metadata?.name || user.email;
   vincularIndicacaoPendente();
-  init();
+  aceitarConvitePendente().then(() => init());
 }
 
 async function checarSessao(){
