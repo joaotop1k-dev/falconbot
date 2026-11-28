@@ -8454,15 +8454,26 @@ function secAssinatura(e){
         A verificação roda a cada 5 minutos. Quem vence é removido do grupo automaticamente,
         e volta a entrar sozinho se renovar — a remoção não é banimento.
       </div>
-      <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Avisar quantas horas antes de vencer</label>
-      <select id="as-horas" class="w-full mb-3" onchange="marcarSujo()">
-        ${[[0,'Não avisar'],[6,'6 horas antes'],[12,'12 horas antes'],[24,'24 horas antes'],[48,'48 horas antes']]
-          .map(([v,r])=>`<option value="${v}" ${Number(a.avisar_horas ?? 24)===v?'selected':''}>${r}</option>`).join('')}
-      </select>
-      <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Texto do aviso de vencimento</label>
+      <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Quando avisar</label>
+      <div class="flex flex-wrap gap-2 mb-1">
+        ${(() => {
+          // sem lista salva vale o modo antigo (horas antes); mostramos o equivalente
+          const sel = Array.isArray(a.avisos_dias) ? a.avisos_dias.map(Number)
+            : (a.avisar_horas === undefined || a.avisar_horas === null ? [1] : (Number(a.avisar_horas) > 0 ? [Number(a.avisar_horas) / 24] : []));
+          return [[14,'14 dias'],[7,'7 dias'],[5,'5 dias'],[3,'3 dias'],[2,'2 dias'],[1,'1 dia'],[0,'No dia']].map(([d, r]) => `
+            <label class="flex items-center gap-1.5 text-[12.5px] px-2.5 py-1.5 rounded-lg cursor-pointer" style="border:1px solid var(--border-hi, rgba(255,236,212,.13))">
+              <input type="checkbox" class="as-dia" value="${d}" ${sel.includes(d) ? 'checked' : ''} onchange="marcarSujo()" /> ${r} antes</label>`).join('');
+        })()}
+      </div>
+      <p class="text-[11px] mb-3" style="color:var(--text-faint)">Cada aviso sai uma vez por assinatura. "No dia" sai a partir das 8h (horário de Brasília) do dia do vencimento. Se o plano for mais curto que o aviso (plano de 3 dias e aviso de 7), esse aviso é pulado. Quem renova começa a contagem de novo.</p>
+      <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Texto do aviso</label>
       <textarea id="as-texto" class="w-full" rows="3" oninput="marcarSujo()"
                 placeholder="Deixe vazio para usar o texto padrão">${esc(a.texto || '')}</textarea>
       ${chipsVariaveis('as-texto')}
+      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Também vale {dias} (dias que faltam), {data_expiracao} e {vence_em}.</p>
+      <label class="mb-1.5 mt-3 block text-[11px] font-medium" style="color:var(--text-dim)">Texto do aviso no dia do vencimento <span style="color:var(--text-faint)">(opcional)</span></label>
+      <textarea id="as-texto-dia" class="w-full" rows="2" oninput="marcarSujo()" placeholder="Em branco, usa o mesmo texto acima ou o padrão">${esc(a.texto_dia || '')}</textarea>
+      <label class="flex items-center gap-2 text-[13px] mt-3"><input type="checkbox" id="as-botao" ${a.botao_renovar === false ? '' : 'checked'} onchange="marcarSujo()" /> Botão "Renovar agora" no aviso (gera o PIX da renovação na hora)</label>
       <div class="mt-4">
         <button class="btn btn-primary" onclick="salvarConfigSecao('assinatura')">
           <i data-lucide="save" style="width:13px;height:13px"></i> Salvar
@@ -8893,8 +8904,10 @@ async function salvarConfigSecao(qual){
   const cfg = { ...e.config };
   if(qual === 'assinatura'){
     cfg.assinatura = {
-      avisar_horas: parseInt(document.getElementById('as-horas').value,10) || 0,
+      avisos_dias: [...document.querySelectorAll('.as-dia:checked')].map(i => Number(i.value)).sort((x, y) => y - x),
       texto: document.getElementById('as-texto').value.trim() || null,
+      texto_dia: document.getElementById('as-texto-dia').value.trim() || null,
+      botao_renovar: document.getElementById('as-botao').checked,
     };
   } else if(qual === 'botoes'){
     cfg.botoes = {
