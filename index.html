@@ -2350,6 +2350,12 @@ html #app-root .tela-abas button.on span{color:#1b1209 !important}
 html #app-root .tela-abas button.on{background:#17171a !important;border-color:#2a2a2f !important}
 html #app-root .nav-item.active{color:#fff !important}
 html #app-root .nav-item.active svg{color:#f68b3c !important}
+html #app-root .dash-resumo{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #1e1e22;border-bottom:1px solid #1e1e22}
+html #app-root .dash-resumo div{display:flex;flex-direction:column;gap:2px;padding:14px 18px;border-right:1px solid #1e1e22}
+html #app-root .dash-resumo div:last-child{border-right:0}
+html #app-root .dash-resumo b{font-size:22px;font-weight:600;line-height:1.1}
+html #app-root .dash-resumo span{font-size:12px;color:var(--text-faint)}
+@media (max-width:767px){html #app-root .dash-resumo{grid-template-columns:repeat(2,1fr)}html #app-root .dash-resumo div:nth-child(2n){border-right:0}html #app-root .dash-resumo div{border-bottom:1px solid #1e1e22}}
 html #app-root .btn-primary{background-image:none !important;box-shadow:none !important;border-radius:7px !important}
 html #app-root .btn{border-radius:7px !important}
 html #app-root .seg, html #app-root .seg button{border-radius:7px !important}
@@ -3530,7 +3536,10 @@ function pageDashboard(){
           </div>
           <p class="font-display" style="font-size:24px;font-weight:600;line-height:1.15">${mon(moeda(confirmadaMain))}</p>
           <p class="text-[11px] mb-3" style="color:var(--text-faint)">${vendas} ${vendas === 1 ? 'venda aprovada' : 'vendas aprovadas'} · ${{hoje:'hoje',  '7d':'últimos 7 dias', '30d':'últimos 30 dias'}[per]}</p>
-          ${graficoReceita(serieAtual)}
+          ${vendas ? graficoReceita(serieAtual) : `<div class="flex flex-col items-center justify-center text-center gap-3" style="min-height:190px">
+            <p class="text-[13px]" style="color:var(--text-dim);max-width:340px">Nenhuma venda neste período. A receita aparece aqui assim que o primeiro PIX for pago.</p>
+            <div class="flex gap-2"><button class="btn btn-sm btn-ghost" onclick="go('telas')">Telas</button><button class="btn btn-sm btn-ghost" onclick="go('plans')">Planos</button></div>
+          </div>`}
         </div>
       </div>
 
@@ -3540,27 +3549,15 @@ function pageDashboard(){
           <button class="btn btn-sm btn-ghost shrink-0" onclick="go('orders')">Ver pedidos</button>
         </div>` : ''}
 
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
-        ${statCard('Bots conectados', STATE.bots.length, 'bot', 'var(--signal)')}
-        ${statCard('Assinantes VIP', STATE.metrics.vipAtivos, 'shield-check', 'var(--signal)')}
-        ${statCard('Pedidos aguardando', STATE.metrics.pedidosPendentes, 'clock', 'var(--warn)')}
-        ${statCard('Leads', STATE.leads.length, 'users', 'var(--violet)')}
-        ${statCard('Campanhas ativas', STATE.campaigns.filter(c=>c.status==='RUNNING').length, 'megaphone', 'var(--warn)')}
+      <div class="dash-resumo">
+        ${[['Bots conectados', STATE.bots.length], ['Assinantes VIP', STATE.metrics.vipAtivos], ['Pedidos aguardando', STATE.metrics.pedidosPendentes], ['Leads', STATE.leads.length], ['Campanhas ativas', STATE.campaigns.filter(c=>c.status==='RUNNING').length]].map(([r, v]) => `<div><b>${v}</b><span>${r}</span></div>`).join('')}
       </div>
 
       <div class="grid gap-4 lg:grid-cols-3">
         <div class="lg:col-span-2 surface rounded-xl p-5">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="flex h-7 w-7 items-center justify-center" style="background:color-mix(in srgb, var(--signal) 13%, transparent)">
-              <i data-lucide="activity" style="width:14px;height:14px;color:var(--signal)"></i>
-            </span>
-            <div>
-              <h2 class="font-display text-[13px] font-semibold" style="text-transform:uppercase;letter-spacing:.04em">Mensagens</h2>
-              <p class="text-[10px]" style="color:var(--text-faint);text-transform:uppercase;letter-spacing:.04em">Últimos 7 dias</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 text-[11px] mb-3" style="color:var(--text-dim)">
-            <span style="width:6px;height:6px;background:var(--signal);display:inline-block"></span> Mensagens
+          <div class="mb-3">
+            <h2 class="font-display text-[15px] font-semibold">Mensagens</h2>
+            <p class="text-[12px]" style="color:var(--text-faint)">Últimos 7 dias</p>
           </div>
           ${temMensagens ? `
           <svg viewBox="0 0 560 180" class="w-full h-44">
@@ -3573,7 +3570,7 @@ function pageDashboard(){
                 fill="${d.count>0?'var(--signal)':'var(--border-soft)'}" style="animation:barRise .4s ease backwards; animation-delay:${(i*0.04).toFixed(2)}s; transform-origin:bottom" />`;
             }).join('')}
           </svg>` : `
-          <div class="h-44 flex items-center justify-center text-[13px]" style="color:var(--text-faint)">Ainda sem mensagens registradas nos últimos 7 dias</div>
+          <div class="h-44 flex items-center justify-center text-[13px] text-center px-6" style="color:var(--text-faint)">Ainda não houve conversa nos últimos 7 dias. Quando um lead falar com o bot, as barras aparecem aqui.</div>
           `}
           <div class="flex justify-between text-[11px] px-1 font-mono" style="color:var(--text-faint)">
             ${dias.map(d=>`<span>${d.label}</span>`).join('')}
@@ -3585,7 +3582,10 @@ function pageDashboard(){
           <ul class="space-y-3 text-[13px]">
             ${STATE.recentActivity.map(a=>`<li class="flex gap-2.5"><i data-lucide="${a.icon}" style="width:14px;height:14px;color:${a.color}" class="mt-0.5"></i> ${a.text}</li>`).join('')}
           </ul>` : `
-          <p class="text-[13px]" style="color:var(--text-faint)">Nenhuma atividade ainda — assim que chegar um lead ou mensagem, aparece aqui.</p>
+          <p class="text-[13px]" style="color:var(--text-dim)">${STATE.bots.length ? 'Nada por aqui ainda. Divulgue o link de uma tela ou de rastreio para os primeiros leads chegarem.' : 'Conecte seu primeiro bot para começar a receber leads.'}</p>
+          <div class="flex flex-wrap gap-2 mt-3">
+            ${STATE.bots.length ? `<button class="btn btn-sm btn-primary" onclick="go('telas')">Criar uma tela</button><button class="btn btn-sm btn-ghost" onclick="go('rastreio')">Link de rastreio</button>` : `<button class="btn btn-sm btn-primary" onclick="openModal('addBot')">Adicionar bot</button>`}
+          </div>
           `}
         </div>
       </div>
