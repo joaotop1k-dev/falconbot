@@ -3376,6 +3376,7 @@ const NAV = [
   { grupo:'Ferramentas', id:'presell',     label:'Presell',      icon:'file-text' },
   { grupo:'Ferramentas', id:'linkbio',     label:'Link Bio',     icon:'link-2' },
 
+  { grupo:'Análise',   id:'financeiro',    label:'Financeiro',   icon:'wallet' },
   { grupo:'Análise',   id:'analytics',     label:'Analytics',    icon:'bar-chart-3' },
   { grupo:'Análise',   id:'logs',          label:'Logs',         icon:'scroll-text', raro:true },
 
@@ -3510,6 +3511,7 @@ function go(id){
   if(id==='vipgroups'){ STATE.gpostForm = false; loadGrupoPosts().then(render); }
   if(id==='estoque'){ STATE.estoqueForm = false; STATE.estoqueAberto = null; loadEstoques().then(render); }
   if(id==='plans') loadEstoques().then(render);
+  if(id==='financeiro'){ STATE.fin = undefined; loadFinanceiro().then(render); }
   if(id==='clientes'){ STATE.clientes = undefined; STATE.clientesBusca = ''; loadClientes().then(render); }
   if(id==='equipes'){ STATE.equipeLink = null; loadEquipe().then(render); }
   if(id==='perfil' && STATE.botsArquivados===null){
@@ -11884,6 +11886,47 @@ function pagePendencias(){
     ${medias.length ? `<div class="space-y-3"><p class="text-[12px] font-medium" style="color:var(--warn)">Para ajustar (${medias.length})</p>${medias.map(card).join('')}</div>` : ''}</div>`;
 }
 
+/* ---- Financeiro: receita por dia, plano, gateway e origem, e quanto dos PIX gerados virou venda ---- */
+STATE.fin = undefined; STATE.finDias = 30; STATE.finBot = '';
+async function loadFinanceiro(){
+  const { data, error } = await sb.rpc('financeiro', { p_dias: STATE.finDias, p_bot: STATE.finBot || null });
+  if(error){ console.error('[financeiro]', error.message); STATE.fin = null; return; }
+  STATE.fin = data;
+}
+function setFin(campo, v){ STATE[campo] = v; STATE.fin = undefined; render(); loadFinanceiro().then(render); }
+function pageFinanceiro(){
+  const periodos = [[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[null,'Tudo']];
+  const cab = pageHeader('wallet', 'Financeiro', 'Quanto entrou, de onde veio e quanto dos PIX virou venda.');
+  const filtros = `<div class="flex flex-wrap items-center gap-3">
+    <div class="seg" role="group" aria-label="Período">${periodos.map(([d, l]) => `<button type="button" class="${STATE.finDias === d ? 'on' : ''}" onclick="setFin('finDias', ${d})">${l}</button>`).join('')}</div>
+    ${STATE.bots.length > 1 ? `<select class="w-auto" onchange="setFin('finBot', this.value)"><option value="">Todos os bots</option>${STATE.bots.map(b => `<option value="${b.id}" ${STATE.finBot === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}</div>`;
+  const F = STATE.fin;
+  if(F === undefined) return `<div class="space-y-6 fade-in">${cab}${filtros}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  if(F === null) return `<div class="space-y-6 fade-in">${cab}${filtros}<p class="text-[13px]" style="color:var(--danger)">Não consegui carregar. Tente de novo.</p></div>`;
+  const kpi = (r, v, s) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p>${s ? `<p class="text-[11.5px] mt-0.5" style="color:var(--text-faint)">${s}</p>` : ''}</div>`;
+  const conv = F.gerados ? Math.round(F.pagos / F.gerados * 100) : 0;
+  const kpis = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    ${kpi('Receita', moeda(F.receita), `${F.pagos} venda${F.pagos === 1 ? '' : 's'} paga${F.pagos === 1 ? '' : 's'}`)}
+    ${kpi('Ticket médio', moeda(F.ticket))}
+    ${kpi('Clientes', F.clientes)}
+    ${kpi('PIX gerados', F.gerados, `${conv}% pagos · ${F.pendentes} aguardando · ${F.expirados} sem pagar`)}</div>`;
+  const dias = F.dias || [];
+  const max = Math.max(1, ...dias.map(d => Number(d.receita)));
+  const grafico = dias.length ? `<div class="surface rounded-xl p-5"><p class="font-display text-[14px] font-semibold mb-4">Receita por dia</p>
+    <div style="display:flex;align-items:flex-end;gap:3px;height:140px;overflow-x:auto">${dias.map(d => {
+      const h = Math.max(3, Math.round(Number(d.receita) / max * 130));
+      const dt = new Date(d.dia + 'T12:00:00').toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
+      return `<div title="${dt}: ${moeda(d.receita)} (${d.pedidos} venda${d.pedidos === 1 ? '' : 's'})" style="flex:1 0 8px;max-width:40px;height:${h}px;background:var(--signal, #f97316);border-radius:2px 2px 0 0"></div>`; }).join('')}</div>
+    <div class="flex justify-between text-[11px] mt-2" style="color:var(--text-faint)"><span>${new Date(dias[0].dia + 'T12:00:00').toLocaleDateString('pt-BR')}</span><span>${new Date(dias[dias.length - 1].dia + 'T12:00:00').toLocaleDateString('pt-BR')}</span></div></div>`
+    : `<div class="surface rounded-xl p-8 text-center"><p class="text-[13px]" style="color:var(--text-faint)">Nenhuma venda paga nesse período.</p></div>`;
+  const tabela = (titulo, L) => `<div class="surface rounded-xl p-5"><p class="font-display text-[14px] font-semibold mb-3">${titulo}</p>
+    ${(L || []).length ? (L).map(x => `<div class="flex items-center justify-between gap-3 py-2" style="border-top:1px solid rgba(128,128,128,.15)">
+      <span class="text-[13px] truncate">${esc(x.nome)}</span>
+      <span class="text-[13px] whitespace-nowrap"><b>${moeda(x.receita)}</b> <span style="color:var(--text-faint)">· ${x.pedidos}</span></span></div>`).join('') : `<p class="text-[12.5px]" style="color:var(--text-faint)">Sem dados.</p>`}</div>`;
+  return `<div class="space-y-6 fade-in">${cab}${filtros}${kpis}${grafico}
+    <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${tabela('Por plano', F.planos)}${tabela('Por gateway', F.gateways)}${tabela('Por origem do cliente', F.origens)}</div></div>`;
+}
+
 /* ---- Clientes: ranking de quem mais comprou (pedidos aprovados), com filtro de período e busca ---- */
 STATE.clientes = undefined; STATE.clientesDias = null; STATE.clientesBusca = '';
 async function loadClientes(){
@@ -14657,7 +14700,7 @@ const PAGES = {
   conversations: pageConversations, campaigns: pageCampaigns,
   plans: pagePlans, orders: pageOrders, subscriptions: pageSubscriptions,
   rastreio: pageRastreio,
-  vipgroups: pageVipGroups, estoque: pageEstoque, clientes: pageClientes, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
+  vipgroups: pageVipGroups, estoque: pageEstoque, clientes: pageClientes, financeiro: pageFinanceiro, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,
