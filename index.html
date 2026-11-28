@@ -3367,6 +3367,7 @@ const NAV = [
   { grupo:'Vendas',    id:'plans',         label:'Planos',       icon:'package' },
   { grupo:'Vendas',    id:'subscriptions', label:'Assinaturas',  icon:'shield-check' },
   { grupo:'Vendas',    id:'vipgroups',     label:'Grupos VIP',   icon:'crown' },
+  { grupo:'Vendas',    id:'estoque',       label:'Estoque',      icon:'package' },
   { grupo:'Vendas',    id:'cupons',        label:'Cupons',       icon:'ticket' },
 
   { grupo:'Ferramentas', id:'rastreio',    label:'Rastreio',     icon:'link' },
@@ -3506,6 +3507,8 @@ function go(id){
   if(id==='telas' || id==='linkbio' || id==='presell'){ STATE.telaEd = null; loadTelas().then(render); }
   if(id==='cupons'){ STATE.cupomForm = false; loadCupons().then(render); }
   if(id==='vipgroups'){ STATE.gpostForm = false; loadGrupoPosts().then(render); }
+  if(id==='estoque'){ STATE.estoqueForm = false; STATE.estoqueAberto = null; loadEstoques().then(render); }
+  if(id==='plans') loadEstoques().then(render);
   if(id==='equipes'){ STATE.equipeLink = null; loadEquipe().then(render); }
   if(id==='perfil' && STATE.botsArquivados===null){
     loadBotsArquivados().then(render);
@@ -4346,6 +4349,7 @@ const ENTREGAS = [
   ['apenas_mensagem',  'Apenas mensagem',    'Só confirma por texto, sem liberar acesso a nada.'],
   ['chamada_video',    'Chamada de vídeo',   'Manda instruções para combinar a chamada.'],
   ['apenas_upsell',    'Apenas upsell',      'Não entrega nada aqui: empurra direto pra oferta seguinte.'],
+  ['estoque',          'Estoque',            'Entrega um item diferente por venda (conta, código, chave), tirado da sua lista.'],
 ];
 
 /* ---------------------------------------------------------------- abrir */
@@ -11865,7 +11869,7 @@ function pagePendencias(){
       <i data-lucide="check-circle-2" style="width:34px;height:34px;color:var(--pulse);margin:0 auto 14px"></i>
       <p class="font-display text-[17px] font-semibold">Nada travando suas vendas</p>
       <p class="text-[13px] mt-1.5" style="color:var(--text-dim)">Conferi bots, funis, planos, gateways, grupos VIP e integrações.</p></div></div>`;
-  const NOMES = { bots:'Bots', flows:'Automações', plans:'Planos', integracoes:'Integrações', vipgroups:'Grupos VIP' };
+  const NOMES = { bots:'Bots', flows:'Automações', plans:'Planos', integracoes:'Integrações', vipgroups:'Grupos VIP', estoque:'Estoque' };
   const card = (p) => `<div class="surface rounded-xl p-5 flex flex-wrap items-start justify-between gap-4" style="border-left:3px solid ${p.gravidade === 'alta' ? 'var(--danger)' : 'var(--warn)'}">
     <div class="min-w-0" style="flex:1 1 320px">
       <p class="font-display text-[14.5px] font-semibold">${esc(p.titulo)}</p>
@@ -11876,6 +11880,112 @@ function pagePendencias(){
   return `<div class="space-y-6 fade-in">${cab}
     ${altas.length ? `<div class="space-y-3"><p class="text-[12px] font-medium" style="color:var(--danger)">Perdendo vendas agora (${altas.length})</p>${altas.map(card).join('')}</div>` : ''}
     ${medias.length ? `<div class="space-y-3"><p class="text-[12px] font-medium" style="color:var(--warn)">Para ajustar (${medias.length})</p>${medias.map(card).join('')}</div>` : ''}</div>`;
+}
+
+/* ---- Estoque: lista de itens (contas, códigos, chaves). Cada venda paga entrega um item diferente, sem repetir. ---- */
+STATE.estoques = undefined; STATE.estoqueForm = false; STATE.estoqueAberto = null; STATE.estoqueItens = [];
+async function loadEstoques(){
+  const { data, error } = await sb.rpc('estoques_resumo');
+  if(error){ console.error('[estoques]', error.message); STATE.estoques = STATE.estoques || []; return; }
+  STATE.estoques = (data || []).map(e => ({ ...e, livres:Number(e.livres), entregues:Number(e.entregues), pendentes:Number(e.pendentes) }));
+}
+async function estoqueCriar(){
+  const nome = (document.getElementById('est-nome')?.value || '').trim();
+  const bot_id = document.getElementById('est-bot')?.value;
+  if(nome.length < 2){ toast('Dê um nome ao estoque', 'warn'); return; }
+  if(!bot_id){ toast('Escolha o bot', 'warn'); return; }
+  const { error } = await sb.from('estoques').insert({ bot_id, nome });
+  if(error){ console.error(error); toast('Não consegui criar o estoque', 'danger'); return; }
+  toast('Estoque criado');
+  STATE.estoqueForm = false;
+  await loadEstoques(); render();
+}
+async function estoqueExcluir(id){
+  const e = (STATE.estoques || []).find(x => x.id === id); if(!e) return;
+  if(!confirm(`Excluir o estoque "${e.nome}" com todos os itens?\nPlanos ligados a ele ficam sem entrega.`)) return;
+  const { error } = await sb.from('estoques').delete().eq('id', id);
+  if(error){ console.error(error); toast('Não consegui excluir (há planos usando este estoque?)', 'danger'); return; }
+  toast('Estoque excluído', 'danger');
+  STATE.estoqueAberto = null;
+  await loadEstoques(); render();
+}
+async function estoqueAbrir(id){
+  STATE.estoqueAberto = STATE.estoqueAberto === id ? null : id;
+  STATE.estoqueItens = [];
+  render();
+  if(!STATE.estoqueAberto) return;
+  const { data } = await sb.from('estoque_itens').select('id,conteudo,status,entregue_em').eq('estoque_id', id).eq('status', 'livre').order('created_at').limit(200);
+  STATE.estoqueItens = data || [];
+  render();
+}
+async function estoqueAdicionar(id){
+  const campo = document.getElementById('est-itens');
+  const linhas = [...new Set((campo?.value || '').split('\n').map(s => s.trim()).filter(Boolean))].map(s => s.slice(0, 2000));
+  if(!linhas.length){ toast('Cole os itens, um por linha', 'warn'); return; }
+  if(linhas.length > 1000){ toast('No máximo 1000 itens por vez', 'warn'); return; }
+  const e = (STATE.estoques || []).find(x => x.id === id);
+  const { error } = await sb.from('estoque_itens').insert(linhas.map(conteudo => ({ estoque_id: id, bot_id: e.bot_id, conteudo })));
+  if(error){ console.error(error); toast('Não consegui adicionar os itens', 'danger'); return; }
+  toast(`${linhas.length} item${linhas.length === 1 ? '' : 's'} adicionado${linhas.length === 1 ? '' : 's'}`);
+  await loadEstoques();
+  STATE.estoqueAberto = null; await estoqueAbrir(id);
+}
+async function estoqueRemoverItem(id, itemId){
+  const { error } = await sb.from('estoque_itens').delete().eq('id', itemId).eq('status', 'livre');
+  if(error){ toast('Não consegui remover', 'danger'); return; }
+  STATE.estoqueItens = STATE.estoqueItens.filter(x => x.id !== itemId);
+  await loadEstoques(); render();
+}
+async function estoqueEntregarPendentes(id){
+  const { data, error } = await sb.functions.invoke('vip-access?action=estoque-entregar-pendentes', { body: { estoque_id: id } });
+  if(error || data?.error){ console.error(error || data); toast(data?.error || 'Não consegui entregar', 'danger'); return; }
+  toast(`${data?.entregues ?? 0} entrega${(data?.entregues ?? 0) === 1 ? '' : 's'} feita${(data?.entregues ?? 0) === 1 ? '' : 's'}`);
+  await loadEstoques();
+  STATE.estoqueAberto = null; await estoqueAbrir(id);
+}
+function pageEstoque(){
+  const cab = pageHeader('package', 'Estoque', 'Contas, códigos ou chaves: cada venda paga entrega um item diferente, sem repetir.',
+    `<button class="btn btn-primary" onclick="STATE.estoqueForm = !STATE.estoqueForm; render()"><i data-lucide="plus" style="width:14px;height:14px"></i> Novo estoque</button>`);
+  const L = STATE.estoques;
+  if(L === undefined) return `<div class="space-y-6 fade-in">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  const form = STATE.estoqueForm ? `<div class="surface rounded-xl p-5 space-y-3">
+      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="est-nome" class="w-full" maxlength="60" placeholder="Ex.: Contas Netflix" /></div>
+        <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
+          <select id="est-bot" class="w-full">${STATE.bots.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></div></div>
+      <div class="flex gap-2"><button class="btn btn-primary" onclick="estoqueCriar()">Criar</button><button class="btn btn-ghost" onclick="STATE.estoqueForm=false; render()">Cancelar</button></div></div>` : '';
+  if(!L.length && !STATE.estoqueForm) return `<div class="space-y-6 fade-in">${cab}<div class="surface rounded-xl p-10 text-center">
+      <i data-lucide="package" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i>
+      <p class="font-display text-[16px] font-semibold">Nenhum estoque ainda</p>
+      <p class="text-[13px] mt-1.5" style="color:var(--text-dim)">Crie um estoque, cole os itens e escolha "Estoque" como destino da entrega ao criar um plano.</p></div></div>`;
+  const card = (e) => {
+    const aberto = STATE.estoqueAberto === e.id;
+    const botNome = (STATE.bots.find(b => b.id === e.bot_id) || {}).name || '';
+    const corLivre = e.livres === 0 ? 'var(--danger)' : e.livres <= 5 ? 'var(--warn)' : 'var(--pulse)';
+    return `<div class="surface rounded-xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0"><p class="font-display text-[15px] font-semibold">${esc(e.nome)}</p><p class="text-[12px]" style="color:var(--text-faint)">${esc(botNome)}</p></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="tela-pill" style="color:${corLivre}">${e.livres} livre${e.livres === 1 ? '' : 's'}</span>
+          <span class="tela-pill">${e.entregues} entregue${e.entregues === 1 ? '' : 's'}</span>
+          ${e.pendentes ? `<span class="tela-pill" style="color:var(--danger)">${e.pendentes} esperando</span>` : ''}
+          <button class="btn btn-ghost" onclick="estoqueAbrir('${e.id}')">${aberto ? 'Fechar' : 'Gerenciar'}</button></div></div>
+      ${e.pendentes ? `<div class="rounded-lg p-3 flex flex-wrap items-center justify-between gap-3" style="background:var(--surface-3)">
+        <p class="text-[12.5px]" style="color:var(--text-dim)">${e.pendentes} cliente${e.pendentes === 1 ? '' : 's'} pagou e está esperando item. ${e.livres ? 'Já há estoque: entregue agora.' : 'Adicione itens primeiro.'}</p>
+        <button class="btn btn-primary" ${e.livres ? '' : 'disabled'} onclick="estoqueEntregarPendentes('${e.id}')">Entregar pendentes</button></div>` : ''}
+      ${aberto ? `<div class="space-y-4">
+        <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Adicionar itens (um por linha)</label>
+          <textarea id="est-itens" rows="5" class="w-full font-mono text-[12px]" placeholder="login1:senha1&#10;login2:senha2"></textarea>
+          <div class="mt-2"><button class="btn btn-primary" onclick="estoqueAdicionar('${e.id}')">Adicionar</button></div></div>
+        <div><p class="text-[12px] font-medium mb-2" style="color:var(--text-dim)">Próximos a sair${STATE.estoqueItens.length >= 200 ? ' (primeiros 200)' : ''}</p>
+          ${STATE.estoqueItens.length ? `<div class="space-y-1.5" style="max-height:260px;overflow:auto">${STATE.estoqueItens.map(i => `<div class="flex items-center justify-between gap-3 rounded-lg px-3 py-2" style="background:var(--surface-3)">
+            <span class="font-mono text-[12px] truncate">${esc(i.conteudo)}</span>
+            <button class="btn btn-ghost" title="Remover" onclick="estoqueRemoverItem('${e.id}','${i.id}')"><i data-lucide="trash-2" style="width:13px;height:13px"></i></button></div>`).join('')}</div>`
+            : `<p class="text-[12.5px]" style="color:var(--text-faint)">Nenhum item livre.</p>`}</div>
+        <div class="flex justify-end"><button class="btn btn-ghost" style="color:var(--danger)" onclick="estoqueExcluir('${e.id}')">Excluir estoque</button></div></div>` : ''}
+    </div>`;
+  };
+  return `<div class="space-y-6 fade-in">${cab}${form}<div class="space-y-4">${L.map(card).join('')}</div></div>`;
 }
 
 /* ---- Conversões por etapa: PIX gerados, pagos, receita e conversão de cada tipo de venda ---- */
@@ -14056,6 +14166,23 @@ function camposEntrega(tipo){
       <input name="entrega_url" class="w-full font-mono text-[12px]" placeholder="https://..." />
     </div>`;
 
+  if(tipo === 'estoque'){
+    const L = STATE.estoques || [];
+    return `
+    <div>
+      <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Estoque</label>
+      <select name="estoque_id" class="w-full">
+        <option value="">— escolha —</option>
+        ${L.map(e=>`<option value="${e.id}">${esc(e.nome)} · ${e.livres} livre${e.livres===1?'':'s'}</option>`).join('')}
+      </select>
+      ${L.length === 0 ? `<p class="text-[11px] mt-1" style="color:var(--warn)">Nenhum estoque criado. Crie um em Vendas › Estoque e volte aqui.</p>` : ''}
+    </div>
+    <div>
+      <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Texto antes do item (opcional)</label>
+      <textarea name="entrega_msg" rows="2" class="w-full" placeholder="✅ Pagamento confirmado! Seu item:"></textarea>
+    </div>`;
+  }
+
   if(tipo === 'apenas_mensagem') return `
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Mensagem de confirmação</label>
@@ -14082,6 +14209,10 @@ async function submitAddPlan(form){
   if(form.entrega_horas?.value) delivery_config.horas = Math.min(24, Math.max(1, parseInt(form.entrega_horas.value,10) || 24));
   if(form.entrega_url?.value)   delivery_config.url = form.entrega_url.value.trim();
   if(form.entrega_msg?.value)   delivery_config.mensagem = form.entrega_msg.value.trim();
+  if(delivery_type === 'estoque'){
+    if(!form.estoque_id?.value){ toast('Escolha o estoque deste plano', 'warn'); return; }
+    delivery_config.estoque_id = form.estoque_id.value;
+  }
 
   if((delivery_type === 'grupo_vip' || delivery_type === 'grupo_temporario') && !vip_group_id){
     toast('Esse destino precisa de um grupo escolhido', 'warn');
@@ -14472,7 +14603,7 @@ const PAGES = {
   conversations: pageConversations, campaigns: pageCampaigns,
   plans: pagePlans, orders: pageOrders, subscriptions: pageSubscriptions,
   rastreio: pageRastreio,
-  vipgroups: pageVipGroups, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
+  vipgroups: pageVipGroups, estoque: pageEstoque, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,
