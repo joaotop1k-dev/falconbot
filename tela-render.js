@@ -133,10 +133,10 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 @keyframes ckup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 .ck-ban{height:74px;background:var(--soft) center/cover no-repeat;position:relative}
 .ck-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:0;background:var(--card);color:var(--txt);font-size:26px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15)}
-.ck-id{display:flex;align-items:center;gap:14px;padding:0 20px;margin-top:-32px}
-.ck-av{width:64px;height:64px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:26px;overflow:hidden;flex:0 0 auto;border:3px solid var(--card)}
+.ck-id{display:flex;align-items:center;gap:14px;padding:0 20px;margin-top:-34px;position:relative;z-index:1}
+.ck-av{width:68px;height:68px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:26px;overflow:hidden;flex:0 0 auto;border:3px solid var(--card)}
 .ck-av img{width:100%;height:100%;object-fit:cover}
-.ck-nm{display:flex;flex-direction:column;line-height:1.25;padding-top:34px;min-width:0}
+.ck-nm{display:flex;flex-direction:column;line-height:1.25;padding-top:36px;min-width:0}
 .ck-nm b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ck-nm span{font-size:14px;color:var(--mut)}
 .ck-c{padding:14px 20px 26px}
 .ck-h{margin:16px 0 8px;font-size:17px;font-weight:600}
