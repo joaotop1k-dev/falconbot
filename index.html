@@ -11310,7 +11310,7 @@ const BIO_ICONES = [['telegram','Telegram'],['link','Link'],['whatsapp','WhatsAp
   @media(max-width:900px){.bio-ed{grid-template-columns:1fr}.bio-prev{position:static}.bio-fone{width:260px;height:520px}}`;
   document.head.appendChild(s); })();
 const https_ok = (u) => /^https:\/\//i.test(String(u || '').trim());
-function bioAbaSet(a){ STATE.telaEd.bioAba = a; render(); }
+function bioAbaSet(a){ STATE.telaEd.bioAba = a; render(); if(a === 'campanha') carregarCampRes(); }
 function bioBotaoAdd(){ const l = STATE.telaEd.config.bioBotoes; if(l.length >= 12){ toast('Máximo de 12 botões', 'warn'); return; } l.push({ texto:'', destino:'link', url:'', estilo:'discreto', icone:'link' }); STATE.telaEd.sujo = true; render(); }
 function bioBotaoDel(i){ STATE.telaEd.config.bioBotoes.splice(i, 1); STATE.telaEd.sujo = true; render(); }
 function bioBotaoMover(i, d){ const l = STATE.telaEd.config.bioBotoes, j = i + d; if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; STATE.telaEd.sujo = true; render(); }
@@ -11361,7 +11361,53 @@ function bioPainel(e){
     <div>${telaCampoTxt('ID do pixel do TikTok', 'pixel.tiktok', c.pixel.tiktok, 'maxlength="30" placeholder="CABC123DEF456"')}${okT ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do TikTok tem só letras e números.</p>'}</div></div>`;
 }
 /* ---- Presell: temas (presente / prévia / telegram), aparência e pixel ---- */
-const PRE_ABAS = [['tema','Tema'],['aparencia','Aparência'],['localizacao','Localização'],['pixel','Pixel']];
+const PRE_ABAS = [['tema','Tema'],['aparencia','Aparência'],['localizacao','Localização'],['campanha','Campanha'],['pixel','Pixel']];
+/* ---- Campanha: gera os links com a origem do tráfego (utm_*) e códigos de venda; a página repassa tudo ao link rastreado
+   e o painel mostra os cliques por origem, campanha e código ---- */
+const PRE_ORIGENS = [['instagram','Instagram'],['tiktok','TikTok'],['youtube','YouTube'],['x','X (Twitter)'],['kwai','Kwai'],['facebook','Facebook'],['whatsapp','WhatsApp'],['telegram','Telegram'],['outro','Outro']];
+const PRE_PLATAFORMAS = { meta:['Meta Ads','utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{adset.name}}'], tiktok:['TikTok Ads','utm_campaign=__CAMPAIGN_NAME__&utm_content=__CID_NAME__&utm_term=__AID_NAME__'], google:['Google Ads','utm_campaign={campaignid}&utm_content={creative}&utm_term={adgroupid}'], kwai:['Kwai Ads',''], x:['X Ads',''], outra:['Outra plataforma',''] };
+function preCamp(){ const pr = STATE.telaEd.config.presell; if(!pr.camp) pr.camp = { modo:'organico', origem:'instagram', plataforma:'meta', params:null, codigos:'' }; return pr.camp; }
+function preCampSet(k, v, redesenha){ const c = preCamp(); c[k] = v; if(k === 'plataforma') c.params = null; STATE.telaEd.sujo = true; if(redesenha) render(); }
+async function carregarCampRes(){
+  const e = STATE.telaEd; STATE.campRes = undefined;
+  if(!e || e.status !== 'published' || !e.slug){ STATE.campRes = []; render(); return; }
+  const { data, error } = await sb.rpc('tela_campanhas', { p_slug:e.slug });
+  STATE.campRes = error ? [] : (data || []); render();
+}
+function preCopiar(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Link copiado'), () => toast('Não consegui copiar; selecione e copie à mão', 'warn')); }
+function preCampanha(e){
+  const c = preCamp(), base = telaUrl(e.slug || 'seu-endereco');
+  const modos = [['organico', 'Tráfego orgânico', 'Perfis, posts e comunidades'], ['pago', 'Tráfego pago', 'Campanhas e anúncios'], ['codigos', 'Códigos de venda', 'Um link por parceiro ou divulgação']];
+  const padrao = (PRE_PLATAFORMAS[c.plataforma] || ['', ''])[1];
+  const params = c.params === null || c.params === undefined ? padrao : c.params;
+  let links = [], extra = '';
+  if(c.modo === 'organico'){
+    links = [['Link para compartilhar', `${base}?utm_source=${c.origem}&utm_medium=organico`]];
+    extra = `<div>${preRot('Onde você vai divulgar?')}<select class="w-full" onchange="preCampSet('origem', this.value, true)">${PRE_ORIGENS.map(([k, r]) => `<option value="${k}" ${c.origem === k ? 'selected' : ''}>${r}</option>`).join('')}</select></div>`;
+  } else if(c.modo === 'pago'){
+    links = [['Link do anúncio', `${base}?utm_source=${c.plataforma}&utm_medium=pago${params ? '&' + params : ''}`]];
+    extra = `<div>${preRot('Plataforma de anúncios')}<select class="w-full" onchange="preCampSet('plataforma', this.value, true)">${Object.entries(PRE_PLATAFORMAS).map(([k, [r]]) => `<option value="${k}" ${c.plataforma === k ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+      <div>${preRot('Parâmetros da campanha')}<input class="w-full font-mono text-[12px]" value="${esc(params)}" oninput="preCampSet('params', this.value)" onchange="render()" placeholder="utm_campaign=...&utm_content=..." />
+      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Use este link como destino do anúncio. A plataforma troca os trechos entre chaves pelos dados reais da campanha. Em outras plataformas, escreva os parâmetros à mão.</p></div>`;
+  } else {
+    const cods = String(c.codigos || '').split(/\s+/).map(x => x.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40)).filter(Boolean).slice(0, 30);
+    links = cods.map(k => [k, `${base}?utm_medium=parceiro&codigo=${k}`]);
+    extra = `<div>${preRot('Um código por linha')}<textarea class="w-full" rows="4" placeholder="parceiro-ana&#10;parceiro-bruno" oninput="preCampSet('codigos', this.value)" onchange="render()">${esc(c.codigos || '')}</textarea>
+      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Letras, números, hífen e sublinhado. Cada código vira um link; os cliques aparecem separados abaixo.</p></div>`;
+  }
+  const res = STATE.campRes;
+  const tabela = e.status !== 'published' ? '<p class="text-[11.5px]" style="color:var(--text-faint)">Publique a página para ver aqui os cliques por origem, campanha e código.</p>'
+    : res === undefined ? '<p class="text-[12px]" style="color:var(--text-faint)">Carregando…</p>'
+    : !res.length ? '<p class="text-[12px]" style="color:var(--text-faint)">Nenhum clique no botão do bot ainda.</p>'
+    : `<div class="surface rounded-xl overflow-hidden tabela-rola"><table class="w-full text-[12.5px]"><thead><tr><th>Origem</th><th>Campanha</th><th>Código</th><th>Cliques</th></tr></thead><tbody>${res.map(r => `<tr><td>${esc(r.origem)}</td><td>${esc(r.campanha)}</td><td>${esc(r.codigo)}</td><td>${r.cliques}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Escolha onde vai divulgar. O link já leva a origem do tráfego e o painel conta os cliques por origem.</p>
+    <div class="space-y-2">${modos.map(([k, r, d]) => `<button type="button" class="tela-plano ${c.modo === k ? 'on' : ''}" style="text-align:left;cursor:pointer;width:100%" onclick="preCampSet('modo','${k}', true)"><span><b>${r}</b><small style="display:block;margin-top:2px">${d}</small></span></button>`).join('')}</div>
+    ${extra}
+    ${e.slug ? '' : '<p class="text-[11px]" style="color:var(--warn)">Defina o endereço da página na aba Aparência para o link ficar completo.</p>'}
+    ${links.map(([r, l]) => `<div>${preRot(esc(r))}<div class="flex gap-2"><input class="w-full font-mono text-[11.5px]" readonly value="${esc(l)}" onfocus="this.select()" /><button type="button" class="btn btn-sm btn-ghost" onclick="preCopiar(this.previousElementSibling.value)">Copiar</button></div></div>`).join('')}
+    <div class="pt-2"><p class="text-[13px] font-medium mb-2">Cliques no botão do bot, por origem</p>${tabela}
+      <p class="text-[10.5px] mt-2" style="color:var(--text-faint)">Conta o clique no botão que leva ao seu bot. Starts e vendas continuam em Rastreio; a origem por campanha ainda não é ligada à venda.</p></div></div>`;
+}
 const PRE_PAISES = [['US','Estados Unidos'],['PT','Portugal'],['ES','Espanha'],['AR','Argentina'],['MX','México'],['CO','Colômbia'],['CL','Chile'],['PE','Peru'],['UY','Uruguai'],['PY','Paraguai'],['BO','Bolívia'],['EC','Equador'],['VE','Venezuela'],['FR','França'],['DE','Alemanha'],['IT','Itália'],['GB','Reino Unido'],['CA','Canadá'],['IE','Irlanda'],['NL','Países Baixos'],['CH','Suíça'],['JP','Japão'],['AO','Angola'],['MZ','Moçambique'],['AU','Austrália']];
 function preLoc(){ const pr = STATE.telaEd.config.presell; if(!pr.loc) pr.loc = { paisAtivo:false, paises:[], idiomaAtivo:false, idiomaUrl:'' }; if(!Array.isArray(pr.loc.paises)) pr.loc.paises = []; return pr.loc; }
 function preLocSet(campo, v, redesenha){ preLoc()[campo] = v; STATE.telaEd.sujo = true; if(redesenha) render(); }
@@ -11445,6 +11491,7 @@ function prePainel(e){
       ${Object.entries(PRE_TEMAS).map(([k, [r, d]]) => `<button type="button" class="tela-plano ${pr.tema === k ? 'on' : ''}" style="text-align:left;cursor:pointer;width:100%" onclick="preTema('${k}')"><span><b>${r}</b><small style="display:block;margin-top:2px">${d}</small></span></button>`).join('')}</div>`;
   }
   if(a === 'localizacao') return preLocalizacao();
+  if(a === 'campanha') return preCampanha(e);
   if(a === 'aparencia' && pr.tema === 'telegram') return preTelegram(e);
   if(a === 'aparencia'){
     const foto = c.perfil.foto, img = pr.imagem;

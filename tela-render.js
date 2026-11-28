@@ -29,6 +29,13 @@ function urlRede(k, v) {
   const h = v.replace(/^@/, '');
   return /^[A-Za-z0-9._-]{1,60}$/.test(h) ? r.base + h : '';
 }
+const PARAMS_OK = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'codigo'];
+// link rastreado do botao; repassa a origem da campanha (utm_*, codigo de venda) que veio na URL da pagina
+function ctaUrl(d, op) {
+  const p = op.params || {}; let q = '';
+  for (const k of PARAMS_OK) { const v = String(p[k] || '').slice(0, 80); if (v) q += '&' + k + '=' + encodeURIComponent(v); }
+  return (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '') + q;
+}
 const NOMES_CONTADOR = { fotos: 'Fotos', videos: 'Vídeos', bloqueados: 'Bloqueados', curtidas: 'Curtidas' };
 
 const SCRIPT_META = (id) => `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src='https://connect.facebook.net/en_US/fbevents.js';s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script');fbq('init','${id}');fbq('track','PageView');`;
@@ -210,7 +217,7 @@ function renderOutro(d, op) {
   const claro = est.tema === 'claro';
   const acento = corHex(est.cor, '#8b5cf6');
   const preview = !!op.preview;
-  const href = preview ? '#' : (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '');
+  const href = preview ? '#' : ctaUrl(d, op);
   const nome = String(p.nome || d.nome || 'Seu nome').slice(0, 80);
   const usuario = String(p.usuario || '').replace(/^@+/, '').slice(0, 40);
   const foto = https(p.foto), logo = https(p.logo), imagem = https(pr.imagem);
@@ -300,7 +307,7 @@ function renderBio(d, op) {
   const claro = est.tema === 'claro';
   const acento = corHex(est.cor, '#f68b3c');
   const preview = !!op.preview;
-  const href = preview ? '#' : (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '');
+  const href = preview ? '#' : ctaUrl(d, op);
   const nome = String(p.nome || d.nome || 'Seu título').slice(0, 80);
   const usuario = String(p.usuario || '').replace(/^@+/, '').slice(0, 40);
   const foto = https(p.foto);
@@ -355,7 +362,7 @@ function renderPresell(d, op) {
   const claro = est.tema !== 'escuro';
   const ac = corHex(est.cor, '#f68b3c');
   const preview = !!op.preview;
-  const href = preview ? '#' : (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '');
+  const href = preview ? '#' : ctaUrl(d, op);
   const nome = String(p.nome || d.nome || 'Seu nome').slice(0, 80);
   const foto = https(p.foto), imagem = https(pr.imagem);
   const titulo = String(pr.titulo || (tema === 'previa' ? 'Sua prévia está pronta' : tema === 'telegram' ? 'Oi! Posso te mostrar uma coisa?' : 'Tem algo te esperando aqui...')).slice(0, 120);
@@ -469,7 +476,7 @@ export function renderTela(d, op = {}) {
   const banner = https(p.banner);
   const logo = https(p.logo);
   const preview = !!op.preview;
-  const href = preview ? '#' : (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '');
+  const href = preview ? '#' : ctaUrl(d, op);
   const nome = String(p.nome || d.nome || 'Seu nome').slice(0, 80);
   const usuario = String(p.usuario || '').replace(/^@+/, '').slice(0, 40);
   const inicial = esc((nome.trim()[0] || 'N').toUpperCase());
