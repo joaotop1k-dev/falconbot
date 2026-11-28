@@ -58,46 +58,62 @@ export function renderTela(d, op = {}) {
   const scripts = preview ? '' : `<script>${metaId ? SCRIPT_META(metaId) : ''}${ttId ? SCRIPT_TIKTOK(ttId) : ''}${SCRIPT_CLIQUE}</script>${metaId ? `<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${metaId}&ev=PageView&noscript=1"/></noscript>` : ''}`;
 
   const tema = claro
-    ? '--bg:#f4f2f8;--card:#ffffff;--txt:#17131f;--mut:#6a6478;--bor:rgba(23,19,31,.12);--soft:rgba(23,19,31,.05)'
-    : '--bg:#07050d;--card:#100c1a;--txt:#ffffff;--mut:#a79fb8;--bor:rgba(255,255,255,.12);--soft:rgba(255,255,255,.05)';
+    ? '--bg:#f8f5f0;--card:#ffffff;--txt:#1a2233;--mut:#6b7385;--bor:rgba(26,34,51,.10);--soft:#efe8dd;--tela:#f3ede3'
+    : '--bg:#07050d;--card:#100c1a;--txt:#ffffff;--mut:#a79fb8;--bor:rgba(255,255,255,.12);--soft:rgba(255,255,255,.06);--tela:#171126';
 
   const css = `
 *{box-sizing:border-box}html,body{margin:0}
 body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .pag{max-width:480px;margin:0 auto;padding:0 0 40px}
-.ban{height:150px;background:${banner ? `url("${esc(banner)}") center/cover` : `linear-gradient(135deg,color-mix(in srgb,var(--ac) 55%,#000),var(--ac))`};border-radius:0 0 22px 22px}
-.cartao{position:relative;margin:-48px 16px 0;padding:0 18px 20px;background:var(--card);border:1px solid var(--bor);border-radius:22px}
-.av{width:92px;height:92px;border-radius:50%;margin-top:-46px;border:4px solid var(--card);background:color-mix(in srgb,var(--ac) 30%,var(--card));display:grid;place-items:center;font-size:34px;font-weight:700;overflow:hidden}
+.barra{height:50px;display:grid;place-items:center;font-weight:700;font-size:17px;letter-spacing:-.3px;border-bottom:1px solid var(--bor);background:var(--card);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartao{position:relative;margin:14px 14px 0;background:var(--card);border:1px solid var(--bor);border-radius:20px;overflow:hidden;padding-bottom:18px}
+.ban{height:72px;background:${banner ? `url("${esc(banner)}") center/cover` : 'var(--soft)'}}
+.corpo{padding:0 16px}
+.av{width:68px;height:68px;border-radius:50%;margin-top:-34px;border:3px solid var(--card);background:var(--soft);display:grid;place-items:center;font-size:26px;font-weight:600;overflow:hidden;flex:0 0 auto}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 .topo{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.cts{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;color:var(--mut);font-size:13px;padding-bottom:6px}
+.cts{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;color:var(--mut);font-size:12.5px;padding:10px 0 0}
 .ct{display:inline-flex;align-items:center;gap:5px}
-h1{margin:12px 0 0;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.4px}
+h1{margin:10px 0 0;font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.4px}
 .usr{margin:2px 0 0;color:var(--mut);font-size:14px}
-.bio{margin:10px 0 0;color:var(--txt);opacity:.86;font-size:14px;line-height:1.55;white-space:pre-line}
-h2{margin:22px 0 10px;font-size:15px;font-weight:700}
-.plano{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;margin-bottom:10px;border-radius:999px;background:var(--ac);color:#fff;text-decoration:none;font-weight:600;font-size:15px;box-shadow:0 8px 24px color-mix(in srgb,var(--ac) 35%,transparent);transition:transform .15s,filter .15s}
-.plano:hover{transform:translateY(-1px);filter:brightness(1.07)}
-.plano.dest{outline:3px solid color-mix(in srgb,var(--ac) 35%,transparent);outline-offset:2px}
+.bio{margin:10px 0 0;opacity:.88;font-size:14px;line-height:1.55;white-space:pre-line}
+h2{margin:18px 0 8px;font-size:15px;font-weight:700}
+.plano{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px;margin-bottom:10px;border-radius:999px;background:var(--ac);color:#fff;text-decoration:none;font-weight:600;font-size:14.5px;transition:transform .15s,filter .15s}
+.plano:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.plano.dest{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}
 .pl-nome{display:flex;flex-direction:column;line-height:1.2}
-.pl-nome small{font-weight:500;font-size:11.5px;opacity:.85;margin-top:2px}
-.plano b{font-size:16px;white-space:nowrap}
-.sel{position:absolute;top:-9px;left:18px;background:#fff;color:#111;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 9px;border-radius:99px}
+.pl-nome small{font-weight:500;font-size:11px;opacity:.85;margin-top:2px}
+.plano b{font-size:15px;white-space:nowrap}
+.sel{position:absolute;top:-9px;left:18px;background:#fff;color:#111;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 9px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;margin-bottom:8px;border:1px solid var(--bor);background:var(--soft);border-radius:14px;color:var(--txt);text-decoration:none;font-size:14px;font-weight:500}
 .link i{font-style:normal;color:var(--mut)}
-.rod{margin:18px 0 0;text-align:center;color:var(--mut);font-size:12.5px;line-height:1.5}
-.by{margin:14px 0 0;text-align:center;color:var(--mut);opacity:.6;font-size:11px}`;
-
+.rod{margin:14px 0 0;text-align:center;color:var(--mut);font-size:12.5px;line-height:1.5}
+.abas{display:grid;grid-template-columns:1fr 1fr;margin:14px 14px 0;background:var(--card);border:1px solid var(--bor);border-radius:16px;overflow:hidden}
+.aba{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 8px;font-size:14px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent}
+.aba.on{color:var(--txt);border-bottom-color:var(--ac)}
+.post{margin:14px 14px 0;background:var(--card);border:1px solid var(--bor);border-radius:20px;overflow:hidden}
+.post-top{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.post-top .av{width:46px;height:46px;border:0;font-size:18px;margin:0}
+.post-top>div:not(.av){flex:1;min-width:0;line-height:1.25;font-size:14px;font-weight:600}
+.post-top small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.post-top i{font-style:normal;color:var(--mut);font-size:20px;letter-spacing:1px}
+.trava{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px;background:var(--tela);color:var(--mut);text-decoration:none}
+.trava .ct{font-size:12px}
+.trava-ct{display:flex;gap:10px}
+.by{margin:18px 0 0;text-align:center;color:var(--mut);opacity:.6;font-size:11px}`;
   const titulo = esc(nome);
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${titulo}</title><meta property="og:title" content="${titulo}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
 <meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}</style></head>
-<body><div class="pag"><div class="ban"></div>
-<div class="cartao"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
+<body><div class="pag"><div class="barra">${titulo}</div>
+<div class="cartao"><div class="ban"></div><div class="corpo"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
 <h1>${titulo}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
 <h2>${esc(c.textos?.planos || 'Assinaturas')}</h2>${planos}${semPlanos}
 ${links ? `<h2>${esc(c.textos?.links || 'Links')}</h2>${links}` : ''}
-<p class="rod">${esc(c.rodape || 'Pagamento seguro via PIX · acesso liberado na hora')}</p></div>
+<p class="rod">${esc(c.rodape || 'Pagamento seguro via PIX · acesso liberado na hora')}</p></div></div>
+${cont.mostrar ? `<div class="abas"><div class="aba on">${inteiro(cont.fotos)} Postagens</div><div class="aba">${inteiro(cont.videos)} Mídias</div></div>
+<div class="post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
+<a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a></div>` : ''}
 <p class="by">Feito com FalconBot</p></div>${scripts}</body></html>`;
 }

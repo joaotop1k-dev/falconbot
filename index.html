@@ -10128,7 +10128,7 @@ const PRAZOS_OFERTA = [[0,'Sem prazo'],[10,'10 minutos'],[15,'15 minutos'],[30,'
 /* ================= TELAS: páginas de venda públicas =================
    Cada tela vira uma página em /t/<slug> (função /api/t na Vercel). O botão da página passa pelo link de
    rastreio "tela-<slug>", então cliques, localização e leads já aparecem em Rastreio e no mapa. */
-const TELA_CORES = ['#8b5cf6','#3b82f6','#10b981','#f59e0b','#ec4899','#ef4444','#06b6d4','#f97316'];
+const TELA_CORES = ['#f68b3c','#8b5cf6','#3b82f6','#10b981','#f59e0b','#ec4899','#ef4444','#06b6d4','#f97316'];
 const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['links','Links'],['pixel','Pixel'],['aparencia','Aparência']];
 function telaBase(){ return (/\.vercel\.app$|^localhost$/.test(location.hostname)) ? 'https://escalahot.com.br' : location.origin; }
 const telaUrl = (slug) => telaBase() + '/t/' + slug;
@@ -10138,7 +10138,7 @@ function telaPadrao(){
   return { id:null, bot_id: bot?.id || '', slug:'', nome:'', status:'draft', slugManual:false, aba:'perfil', sujo:false, salvando:false, verPrevia:false, slugAntigo:null,
     config:{ perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'' },
       contadores:{ mostrar:false, fotos:'', videos:'', bloqueados:'', curtidas:'' }, planos:[], links:[],
-      pixel:{ meta:'', tiktok:'' }, estilo:{ cor:TELA_CORES[0], tema:'escuro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
+      pixel:{ meta:'', tiktok:'' }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
 }
 async function loadTelas(){
   const [t, r] = await Promise.all([
