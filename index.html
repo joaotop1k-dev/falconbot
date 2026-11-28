@@ -11415,6 +11415,7 @@ function prePaisAdd(){ const l = preLoc().paises; if(l.length >= 20){ toast('Má
 function prePaisDel(i){ preLoc().paises.splice(i, 1); STATE.telaEd.sujo = true; render(); }
 function prePaisSet(i, campo, v){ preLoc().paises[i][campo] = v; STATE.telaEd.sujo = true; }
 function preLocalizacao(){
+  if(STATE.telaEd.config.presell.tema === 'personalizado') return '<p class="text-[12.5px]" style="color:var(--text-dim)">No tema Personalizado o destino por país e por idioma é decidido na sua própria landing. Aqui o botão leva sempre ao seu bot.</p>';
   const loc = preLoc();
   return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Adapte o destino do botão conforme o visitante. Quem está no Brasil sempre segue o destino principal. Sem regra aplicável, o clique segue o destino principal.</p>
     ${switchLinha('Destino por país', 'Envia visitantes de países escolhidos para outro link ao tocar no botão', 'pre-loc-pais', !!loc.paisAtivo, "preLocSet('paisAtivo', this.checked, true)")}
@@ -11429,7 +11430,49 @@ function preLocalizacao(){
       <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Aplicado quando não há destino por país. Visitantes do Brasil continuam no destino principal.</p></div>` : ''}
     <p class="text-[10.5px]" style="color:var(--text-faint)">Quem é enviado para outro link não passa pelo seu bot, então esse clique não conta start nem venda. O país vem da localização aproximada do acesso.</p></div>`;
 }
-const PRE_TEMAS = { presente:['Presente','Uma surpresa que se abre com um toque','Abrir presente'], previa:['Prévia','Sua imagem em tela cheia com botão de desbloquear','Desbloquear prévia'], telegram:['Telegram','Uma conversa que convida a entrar','Entrar no Telegram'] };
+const PRE_TEMAS = { presente:['Presente','Uma surpresa que se abre com um toque','Abrir presente'], previa:['Prévia','Sua imagem em tela cheia com botão de desbloquear','Desbloquear prévia'], telegram:['Telegram','Uma conversa que convida a entrar','Entrar no Telegram'], personalizado:['Personalizado','Sua própria landing page, com o botão ligado ao seu bot',''] };
+/* ---- Tema Personalizado: landing do próprio dono. O script leva os parâmetros utm e o código da URL até o botão que aponta para o link rastreado. ---- */
+const preBotaoLink = (slug) => telaBase() + '/api/r?l=tela-' + (slug || 'seu-endereco');
+function preScript(slug){
+  const k = "['utm_source','utm_medium','utm_campaign','utm_content','utm_term','codigo']";
+  return `<script>\n(function(){var K=${k},S='falcon_params',p={};\ntry{p=JSON.parse(sessionStorage.getItem(S)||'{}')}catch(e){}\nvar q=new URLSearchParams(location.search);K.forEach(function(x){var v=q.get(x);if(v)p[x]=v.slice(0,80)});\ntry{sessionStorage.setItem(S,JSON.stringify(p))}catch(e){}\nfunction go(){document.querySelectorAll('a[href*="/api/r?l=tela-${slug || 'seu-endereco'}"]').forEach(function(a){try{var u=new URL(a.href);K.forEach(function(x){if(p[x]&&!u.searchParams.has(x))u.searchParams.set(x,p[x])});a.href=u.href}catch(e){}})}\ngo();new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true});})();\n<\/script>`;
+}
+let _preTesteT = null;
+function preTesteIniciar(){
+  const e = STATE.telaEd, pr = e.config.presell, land = (pr.urlLanding || '').trim();
+  if(!/^https:\/\//i.test(land)){ toast('Informe a URL da landing (https://)', 'warn'); return; }
+  if(e.status !== 'published'){ toast('Publique o presell antes de testar', 'warn'); return; }
+  const id = 'teste_' + Math.random().toString(36).slice(2, 7);
+  STATE.preTeste = { id, estado:'aguardando' };
+  let u; try{ u = new URL(land); }catch(err){ toast('URL da landing inválida', 'warn'); return; }
+  u.searchParams.set('utm_source', id); u.searchParams.set('codigo', 'teste');
+  window.open(u.href, '_blank', 'noopener');
+  render(); clearInterval(_preTesteT); let n = 0;
+  _preTesteT = setInterval(async () => {
+    n++; if(!STATE.telaEd || n > 40){ clearInterval(_preTesteT); if(STATE.preTeste?.estado === 'aguardando'){ STATE.preTeste.estado = 'tempo'; render(); } return; }
+    const { data } = await sb.rpc('tela_campanhas', { p_slug:e.slug });
+    if((data || []).some(r => r.origem === id)){ clearInterval(_preTesteT); STATE.preTeste.estado = 'ok'; render(); }
+  }, 3000);
+}
+function prePersonalizado(e){
+  const pr = e.config.presell, slug = e.slug, pub = e.status === 'published';
+  const link = preBotaoLink(slug), scr = preScript(slug), t = STATE.preTeste;
+  return `<div class="space-y-4">
+    <p class="text-[12px]" style="color:var(--text-dim)">Use sua própria landing page. O botão dela leva ao seu bot pelo link rastreado abaixo, e o script repassa a origem da campanha.</p>
+    ${telaCampoTxt('URL da sua landing <span style="color:var(--danger)">*</span>', 'presell.urlLanding', pr.urlLanding || '', 'inputmode="url" placeholder="https://meudominio.com/oferta"')}
+    <div>${preRot('Endereço do presell no painel')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" onchange="render()" placeholder="minha-landing" /></div>
+      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Esse endereço também funciona: leva a pessoa para a sua landing mantendo os parâmetros da campanha.</p></div>
+    <div>${preRot('Link para o botão da landing')}<div class="flex gap-2"><input class="w-full font-mono text-[11.5px]" readonly value="${esc(link)}" onfocus="this.select()" /><button type="button" class="btn btn-sm btn-ghost" onclick="preCopiar(this.previousElementSibling.value)">Copiar</button></div>
+      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">${pub ? 'Aponte o botão da landing para este link.' : 'Publique o presell para este link passar a funcionar.'}</p></div>
+    <div>${preRot('Script de instalação')}<textarea class="w-full font-mono text-[11px]" rows="7" readonly onfocus="this.select()">${esc(scr)}</textarea>
+      <div class="flex items-center justify-between mt-1"><p class="text-[10.5px]" style="color:var(--text-faint)">Cole antes de &lt;/body&gt; da sua página.</p><button type="button" class="btn btn-sm btn-ghost" onclick="preCopiar(this.closest('div.space-y-4').querySelector('textarea').value)">Copiar script</button></div></div>
+    <div class="surface rounded-xl p-4 space-y-2">
+      <p class="text-[13px] font-medium">Testar antes de anunciar</p>
+      <p class="text-[11.5px]" style="color:var(--text-dim)">Abrimos a sua landing com um identificador de teste. Toque no botão que leva ao bot e volte aqui: a confirmação aparece sozinha. Esse clique de teste fica na tabela da aba Campanha.</p>
+      <button type="button" class="btn btn-sm btn-primary" onclick="preTesteIniciar()">Abrir teste</button>
+      ${t?.estado === 'aguardando' ? '<p class="text-[12px]" style="color:var(--warn)">Aguardando o clique no botão da landing…</p>' : t?.estado === 'ok' ? '<p class="text-[12px]" style="color:var(--pulse)">✓ Confirmado: o clique chegou com os parâmetros da campanha.</p>' : t?.estado === 'tempo' ? '<p class="text-[12px]" style="color:var(--danger)">Não chegou nenhum clique em 2 minutos. Confira se o script está instalado e se o botão usa o link acima.</p>' : ''}
+    </div></div>`;
+}
 function preTema(v){
   const e = STATE.telaEd, pr = e.config.presell;
   const padroes = Object.values(PRE_TEMAS).map(x => x[2]);
@@ -11492,6 +11535,7 @@ function prePainel(e){
   }
   if(a === 'localizacao') return preLocalizacao();
   if(a === 'campanha') return preCampanha(e);
+  if(a === 'aparencia' && pr.tema === 'personalizado') return prePersonalizado(e);
   if(a === 'aparencia' && pr.tema === 'telegram') return preTelegram(e);
   if(a === 'aparencia'){
     const foto = c.perfil.foto, img = pr.imagem;
@@ -11579,7 +11623,7 @@ function telaEditor(){
 async function telaSalvar(modo){
   const e = STATE.telaEd; if(!e || e.salvando) return;
   const c = e.config;
-  e.nome = (c.perfil.nome || '').trim() || (c.tipo === 'presell' ? (c.presell.botNome || '').trim() : '') || e.nome;
+  e.nome = (c.perfil.nome || '').trim() || (c.tipo === 'presell' ? (c.presell.botNome || '').trim() : '') || (c.tipo === 'presell' && c.presell.tema === 'personalizado' ? 'Landing personalizada' : '') || e.nome;
   if(!c.perfil.nome && e.nome && c.tipo === 'presell') c.perfil.nome = e.nome;
   if(!e.nome){ toast('Dê um nome ao perfil', 'warn'); telaAba('perfil'); return; }
   if(!e.bot_id){ toast('Escolha um bot', 'warn'); return; }
@@ -11607,7 +11651,9 @@ async function telaSalvar(modo){
       if(pr.loc.paises.some(r => !https_ok(r.url)) ){ toast('Destino por país: o link precisa começar com https://', 'warn'); telaAba('localizacao'); return; }
     }
     if(pr.loc?.idiomaAtivo && !https_ok(pr.loc.idiomaUrl)){ toast('Informe o link para outros idiomas (https://)', 'warn'); telaAba('localizacao'); return; }
-    if(pr.tema === 'telegram'){
+    if(pr.tema === 'personalizado'){
+      if(!https_ok(pr.urlLanding)){ toast('Informe a URL da sua landing (https://)', 'warn'); telaAba('presell'); return; }
+    } else if(pr.tema === 'telegram'){
       if(!(pr.botNome || '').trim()){ toast('Informe o nome do bot', 'warn'); telaAba('presell'); return; }
       const ms = (pr.mensagens || []).filter(m => (m.texto || '').trim());
       if(!ms.length){ toast('Escreva ao menos uma mensagem', 'warn'); telaAba('presell'); return; }

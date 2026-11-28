@@ -358,6 +358,14 @@ h1{margin:0;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.8px;
 /* Presell: página de curiosidade antes do destino. Três temas (presente, prévia, telegram); o botão leva ao bot pelo link rastreado da tela. */
 function renderPresell(d, op) {
   const c = d.config || {}, p = c.perfil || {}, pr = c.presell || {}, est = c.estilo || {};
+  if (pr.tema === 'personalizado') {
+    // landing própria: esta página só leva a pessoa até lá, mantendo os parâmetros da campanha (utm_*, codigo)
+    const l = https(pr.urlLanding);
+    if (op.preview || !l) {
+      return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui,sans-serif;background:#0d0b09;color:#f5f1ea;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px"><div><p style="font-size:17px;font-weight:600;margin:0 0 8px">Landing própria</p><p style="margin:0;opacity:.7;font-size:14px;word-break:break-all">${l ? esc(l) : 'Informe o endereço da sua landing.'}</p></div></body>`;
+    }
+    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Redirecionando…</title><noscript><meta http-equiv="refresh" content="0;url=${esc(l)}"></noscript></head><body style="background:#000"><script>(function(){var u=new URL(${JSON.stringify(l).replace(/</g, '\\u003c')});new URLSearchParams(location.search).forEach(function(v,k){u.searchParams.set(k,v)});location.replace(u.href)})();</script></body></html>`;
+  }
   const tema = ['presente', 'previa', 'telegram'].includes(pr.tema) ? pr.tema : 'presente';
   const claro = est.tema !== 'escuro';
   const ac = corHex(est.cor, '#f68b3c');
