@@ -2937,6 +2937,7 @@ const STATE = {
   currentUser: null,
   dashPeriodo: 'hoje',
   dashBot: '',   // '' = todos os bots
+  cupons: undefined, cupomForm: false,   // Cupons de desconto
   telas: undefined, telaEd: null,   // Telas: lista e editor
   geo: undefined,   // starts e vendas por localização (Dashboard)
   funilDes: undefined,   // mapa de desistência do funil (aba Analytics)
@@ -3071,6 +3072,7 @@ const NAV = [
   { grupo:'Vendas',    id:'subscriptions', label:'Assinaturas',  icon:'shield-check' },
   { grupo:'Vendas',    id:'vipgroups',     label:'Grupos VIP',   icon:'crown' },
   { grupo:'Vendas',    id:'telas',         label:'Telas',        icon:'globe' },
+  { grupo:'Vendas',    id:'cupons',        label:'Cupons',       icon:'ticket' },
 
   { grupo:'Análise',   id:'rastreio',      label:'Rastreio',     icon:'link' },
   { grupo:'Análise',   id:'analytics',     label:'Analytics',    icon:'bar-chart-3' },
@@ -3201,6 +3203,7 @@ function go(id){
   if(id==='analytics') loadFunilDesistencia().then(render);
   if(id==='dashboard') loadGeo().then(render);
   if(id==='telas'){ STATE.telaEd = null; loadTelas().then(render); }
+  if(id==='cupons'){ STATE.cupomForm = false; loadCupons().then(render); }
   if(id==='perfil' && STATE.botsArquivados===null){
     loadBotsArquivados().then(render);
   }
@@ -10264,6 +10267,103 @@ async function removeTag(id){
 // prazos da contagem regressiva das ofertas (minutos)
 const PRAZOS_OFERTA = [[0,'Sem prazo'],[10,'10 minutos'],[15,'15 minutos'],[30,'30 minutos'],[60,'1 hora'],[180,'3 horas'],[720,'12 horas'],[1440,'24 horas']];
 
+/* ================= CUPONS DE DESCONTO =================
+   O cliente digita o código na janela de pagamento da página de venda. O servidor confere tudo (ativo, validade,
+   limite de usos, valor mínimo de R$ 1,00); aqui o dono só cria, liga/desliga e acompanha. */
+async function loadCupons(){
+  const [c, r] = await Promise.all([
+    sb.from('cupons').select('id,bot_id,codigo,tipo,valor,ativo,usos_max,expira_em,created_at').order('created_at', { ascending:false }),
+    sb.rpc('cupons_resumo'),
+  ]);
+  if(c.error){ console.error('[cupons]', c.error.message); STATE.cupons = []; return; }
+  const res = Object.fromEntries((r.data || []).map(x => [x.cupom_id, x]));
+  STATE.cupons = (c.data || []).map(x => ({ ...x, valor:Number(x.valor), usos:Number(res[x.id]?.usos || 0), aprovados:Number(res[x.id]?.aprovados || 0), descontado:Number(res[x.id]?.desconto_total || 0) }));
+}
+const cupomRotulo = (c) => c.tipo === 'percentual' ? `${c.valor}%` : moeda(c.valor);
+function cupomEstado(c){
+  if(!c.ativo) return ['Desligado', ''];
+  if(c.expira_em && new Date(c.expira_em).getTime() < Date.now()) return ['Expirado', ''];
+  if(c.usos_max && c.usos >= c.usos_max) return ['Esgotado', ''];
+  return ['Ativo', 'ok'];
+}
+function pageCupons(){
+  const bots = (STATE.bots || []).filter(b => !b.deleted_at);
+  const botao = `<button class="btn btn-primary" onclick="STATE.cupomForm = !STATE.cupomForm; render()" ${bots.length ? '' : 'disabled'}><i data-lucide="plus" style="width:15px;height:15px"></i> Novo cupom</button>`;
+  const cab = pageHeader('ticket', 'Cupons', 'Códigos de desconto para o cliente usar na página de pagamento', botao);
+  if(STATE.cupons === undefined) return `<div class="space-y-6 fade-in">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  const form = !STATE.cupomForm ? '' : `
+    <form class="surface rounded-xl p-5 space-y-4" onsubmit="event.preventDefault(); salvarCupom(this)">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        ${bots.length > 1 ? `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Bot</label>
+          <select name="bot" class="w-full">${bots.map(b => `<option value="${b.id}">${esc(b.name || b.username)}</option>`).join('')}</select></div>` : `<input type="hidden" name="bot" value="${bots[0]?.id || ''}" />`}
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Código</label>
+          <input name="codigo" class="w-full" maxlength="24" placeholder="PRIMEIRA10" style="text-transform:uppercase" required /></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Tipo de desconto</label>
+          <select name="tipo" class="w-full"><option value="percentual">Porcentagem (%)</option><option value="fixo">Valor fixo (R$)</option></select></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Valor</label>
+          <input name="valor" class="w-full" inputmode="decimal" placeholder="10" required /></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Limite de usos <span style="color:var(--text-faint)">(opcional)</span></label>
+          <input name="usos" class="w-full" inputmode="numeric" placeholder="Sem limite" /></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Vale até <span style="color:var(--text-faint)">(opcional)</span></label>
+          <input name="expira" type="date" class="w-full" /></div>
+      </div>
+      <p class="text-[11.5px]" style="color:var(--text-faint)">Porcentagem vai de 1 a 90. O valor final do pedido nunca pode ficar abaixo de R$ 1,00.</p>
+      <div class="flex gap-2"><button class="btn btn-primary" type="submit">Criar cupom</button><button class="btn btn-ghost" type="button" onclick="STATE.cupomForm = false; render()">Cancelar</button></div>
+    </form>`;
+  const lista = !STATE.cupons.length ? `
+    <div class="surface rounded-xl p-10 text-center">
+      <p class="font-display text-[17px] font-semibold">Nenhum cupom ainda</p>
+      <p class="text-[13px] mt-1.5" style="color:var(--text-dim)">${bots.length ? 'Crie um código como PRIMEIRA10 e divulgue para quem ainda está em dúvida.' : 'Conecte um bot primeiro.'}</p>
+    </div>` : `
+    <div class="surface rounded-xl overflow-hidden tabela-rola">
+      <table class="w-full text-[13px]">
+        <thead><tr><th>Código</th><th>Desconto</th><th>Usos</th><th>Vale até</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${STATE.cupons.map(c => { const [rot, cls] = cupomEstado(c); return `
+          <tr>
+            <td><span class="font-mono">${esc(c.codigo)}</span></td>
+            <td>${esc(cupomRotulo(c))}</td>
+            <td style="color:var(--text-dim)">${c.usos}${c.usos_max ? ' / ' + c.usos_max : ''}${c.aprovados ? ` <span style="color:var(--text-faint)">· ${c.aprovados} pago${c.aprovados === 1 ? '' : 's'}</span>` : ''}</td>
+            <td style="color:var(--text-dim)">${c.expira_em ? new Date(c.expira_em).toLocaleDateString('pt-BR') : 'sem prazo'}</td>
+            <td><span class="tela-pill ${cls}">${rot}</span></td>
+            <td><div class="flex gap-2 justify-end">
+              <button class="btn btn-sm btn-ghost" onclick="cupomAlternar('${c.id}')">${c.ativo ? 'Desligar' : 'Ligar'}</button>
+              <button class="btn btn-sm btn-danger-ghost" onclick="cupomExcluir('${c.id}')" title="Excluir"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button>
+            </div></td>
+          </tr>`; }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  return `<div class="space-y-6 fade-in">${cab}${form}${lista}</div>`;
+}
+async function salvarCupom(form){
+  const v = Object.fromEntries(new FormData(form).entries());
+  const codigo = String(v.codigo || '').trim().toUpperCase();
+  const valor = Number(String(v.valor || '').replace(',', '.'));
+  const usos = String(v.usos || '').trim() ? parseInt(v.usos, 10) : null;
+  if(!/^[A-Z0-9_-]{3,24}$/.test(codigo)){ toast('O código precisa ter de 3 a 24 letras, números, hífen ou sublinhado', 'warn'); return; }
+  if(!Number.isFinite(valor) || valor <= 0){ toast('Informe o valor do desconto', 'warn'); return; }
+  if(v.tipo === 'percentual' && (valor < 1 || valor > 90)){ toast('A porcentagem vai de 1 a 90', 'warn'); return; }
+  if(usos !== null && (!Number.isInteger(usos) || usos < 1)){ toast('O limite de usos precisa ser 1 ou mais', 'warn'); return; }
+  if(!v.bot){ toast('Escolha um bot', 'warn'); return; }
+  const expira = v.expira ? new Date(v.expira + 'T23:59:59').toISOString() : null;
+  const { error } = await sb.from('cupons').insert({ bot_id:v.bot, codigo, tipo:v.tipo, valor, usos_max:usos, expira_em:expira });
+  if(error){ console.error(error); toast(error.code === '23505' ? 'Já existe um cupom com esse código neste bot' : 'Erro ao criar o cupom', 'danger'); return; }
+  STATE.cupomForm = false; toast('Cupom criado'); await loadCupons(); render();
+}
+async function cupomAlternar(id){
+  const c = (STATE.cupons || []).find(x => x.id === id); if(!c) return;
+  const { error } = await sb.from('cupons').update({ ativo:!c.ativo }).eq('id', id);
+  if(error){ console.error(error); toast('Erro ao atualizar o cupom', 'danger'); return; }
+  await loadCupons(); render();
+}
+async function cupomExcluir(id){
+  const c = (STATE.cupons || []).find(x => x.id === id); if(!c) return;
+  if(!confirm(`Excluir o cupom ${c.codigo}? Pedidos que já usaram continuam valendo.`)) return;
+  const { error } = await sb.from('cupons').delete().eq('id', id);
+  if(error){ console.error(error); toast('Erro ao excluir', 'danger'); return; }
+  toast('Cupom excluído'); await loadCupons(); render();
+}
 /* ================= TELAS: páginas de venda públicas =================
    Cada tela vira uma página em /t/<slug> (função /api/t na Vercel). O botão da página passa pelo link de
    rastreio "tela-<slug>", então cliques, localização e leads já aparecem em Rastreio e no mapa. */
@@ -13370,7 +13470,7 @@ const PAGES = {
   conversations: pageConversations, campaigns: pageCampaigns,
   plans: pagePlans, orders: pageOrders, subscriptions: pageSubscriptions,
   rastreio: pageRastreio,
-  vipgroups: pageVipGroups, telas: pageTelas, analytics: pageAnalytics, logs: pageLogs,
+  vipgroups: pageVipGroups, telas: pageTelas, cupons: pageCupons, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,

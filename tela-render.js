@@ -38,16 +38,16 @@ const SCRIPT_CLIQUE = `document.addEventListener('click',function(e){var a=e.tar
 const SCRIPT_CK = String.raw`(function(){
 var D=window.__T;if(!D||!D.planos||!D.planos.length)return;
 var ov=document.getElementById('ck'),bd=document.getElementById('ck-body');
-var st={plano:null,bump:false,pix:null,timer:null,busy:false};
+var st={plano:null,bump:false,pix:null,timer:null,busy:false,cupom:'',totalCupom:null};
 function brl(n){return 'R$ '+Number(n).toFixed(2).replace('.',',');}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function pixel(){try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton');}catch(x){}}
-function total(){var t=Number(st.plano.price);if(st.bump&&D.bump)t+=Number(D.bump.preco);return Math.round(t*100)/100;}
+function total(){var t=Number(st.plano.price);if(st.bump&&D.bump)t+=Number(D.bump.preco);t=Math.round(t*100)/100;if(st.cupom&&st.totalCupom!=null)return st.totalCupom;return t;}
 function limpa(){if(st.timer){clearInterval(st.timer);st.timer=null;}}
 function fecha(){limpa();ov.classList.remove('on');document.body.style.overflow='';}
 function abre(id){
   var p=null;for(var i=0;i<D.planos.length;i++){if(D.planos[i].id===id)p=D.planos[i];}
-  if(!p)return;st.plano=p;st.bump=false;st.pix=null;limpa();form();
+  if(!p)return;st.plano=p;st.bump=false;st.pix=null;st.cupom='';st.totalCupom=null;limpa();form();
   ov.classList.add('on');document.body.style.overflow='hidden';ov.scrollTop=0;
 }
 function topo(){
@@ -59,7 +59,7 @@ function topo(){
   var tx=el('div','ck-nm');tx.appendChild(el('b',null,D.nome));if(D.usuario)tx.appendChild(el('span',null,'@'+D.usuario));
   l.appendChild(av);l.appendChild(tx);w.appendChild(b);w.appendChild(l);return w;
 }
-function form(){
+function form(){var reaplica;
   bd.innerHTML='';bd.appendChild(topo());
   var c=el('div','ck-c');
   c.appendChild(el('h3','ck-h','Benefícios exclusivos'));
@@ -67,11 +67,28 @@ function form(){
   var nomeP=el('p','ck-plano',st.plano.rotulo||st.plano.name);c.appendChild(nomeP);
   var preco=el('p','ck-preco',brl(total()));preco.id='ck-preco';c.appendChild(preco);
   if(D.bump){
-    var lb=el('label','ck-bump');var cb=el('input');cb.type='checkbox';cb.onchange=function(){st.bump=cb.checked;preco.textContent=brl(total());};
+    var lb=el('label','ck-bump');var cb=el('input');cb.type='checkbox';cb.onchange=function(){st.bump=cb.checked;if(st.cupom){reaplica();}else{preco.textContent=brl(total());}};
     var tb=el('span');tb.appendChild(el('b',null,'Adicionar '+D.bump.nome+' por '+brl(D.bump.preco)));
     if(D.bump.texto)tb.appendChild(el('small',null,D.bump.texto));
     lb.appendChild(cb);lb.appendChild(tb);c.appendChild(lb);
   }
+  var msgC=el('p','ck-cm');
+  function aplica(cod){
+    if(D.preview){msgC.className='ck-cm err';msgC.textContent='Pr\u00e9via: cupons s\u00f3 funcionam na p\u00e1gina publicada.';return;}
+    msgC.className='ck-cm';msgC.textContent='Conferindo...';
+    fetch(D.api+'?action=checkout-cupom',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,bump:!!st.bump,cupom:cod})})
+    .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+    .then(function(x){
+      if(!x.ok||!x.j.ok){st.cupom='';st.totalCupom=null;preco.textContent=brl(total());msgC.className='ck-cm err';msgC.textContent=(x.j&&x.j.error)||'Cupom inv\u00e1lido';return;}
+      st.cupom=cod;st.totalCupom=x.j.total;preco.textContent=brl(total());msgC.className='ck-cm ok';msgC.textContent='Cupom aplicado: -'+brl(x.j.desconto);
+    }).catch(function(){msgC.className='ck-cm err';msgC.textContent='Sem conex\u00e3o. Tente de novo.';});
+  }
+  reaplica=function(){aplica(st.cupom);};
+  var linhaC=el('div','ck-cupom');var inC=el('input');inC.type='text';inC.placeholder='Cupom de desconto';inC.maxLength=24;inC.autocomplete='off';
+  inC.oninput=function(){if(!inC.value.trim()&&st.cupom){st.cupom='';st.totalCupom=null;preco.textContent=brl(total());msgC.className='ck-cm';msgC.textContent='';}};
+  var btC=el('button',null,'Aplicar');btC.type='button';btC.onclick=function(){var v=inC.value.trim().toUpperCase();if(v)aplica(v);};
+  inC.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();btC.click();}};
+  linhaC.appendChild(inC);linhaC.appendChild(btC);c.appendChild(linhaC);c.appendChild(msgC);
   c.appendChild(el('h3','ck-h','Formas de pagamento'));
   c.appendChild(el('h2','ck-pix','Pagamento com Pix'));
   var f=el('form','ck-f');f.noValidate=true;
@@ -91,7 +108,7 @@ function envia(nome,email,er,bt){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){er.textContent='Informe um e-mail válido.';return;}
   if(D.preview){er.textContent='Prévia: o PIX só é gerado na página publicada.';return;}
   st.busy=true;bt.disabled=true;bt.textContent='Gerando PIX...';
-  fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:nome,email:email,bump:!!st.bump})})
+  fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:nome,email:email,bump:!!st.bump,cupom:st.cupom||''})})
   .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
   .then(function(x){st.busy=false;if(!x.ok||!x.j.ok){bt.disabled=false;bt.textContent='Gerar PIX';er.textContent=(x.j&&x.j.error)||'Não consegui gerar o PIX. Tente de novo.';return;}st.pix=x.j;pix();})
   .catch(function(){st.busy=false;bt.disabled=false;bt.textContent='Gerar PIX';er.textContent='Sem conexão. Tente de novo.';});
@@ -165,6 +182,11 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-bump{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px;border:1.5px dashed var(--ac);border-radius:14px;background:color-mix(in srgb,var(--ac) 8%,transparent);cursor:pointer}
 .ck-bump input{margin-top:3px;width:18px;height:18px;accent-color:var(--ac);flex:0 0 auto}
 .ck-bump span{display:flex;flex-direction:column;gap:3px;font-size:14px}.ck-bump small{color:var(--mut);font-size:12.5px}
+.ck-cupom{display:flex;gap:8px;margin-top:14px}
+.ck-cupom input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--bor);border-radius:10px;font:inherit;font-size:15px;color:var(--txt);background:var(--card);text-transform:uppercase}
+.ck-cupom input::placeholder{text-transform:none}
+.ck-cupom button{padding:0 18px;border:1px solid var(--ac);border-radius:10px;background:transparent;color:var(--ac);font:inherit;font-weight:600;cursor:pointer}
+.ck-cm{min-height:18px;margin:6px 0 0;font-size:13px;color:var(--mut)}.ck-cm.ok{color:#1f9d55}.ck-cm.err{color:#b3261e}
 .ck-g{margin-bottom:14px}.ck-g label{display:block;margin-bottom:6px;font-size:14px;font-weight:500}.ck-g label span{color:#b3261e}
 .ck-g input{width:100%;padding:14px;border:1px solid var(--bor);border-radius:10px;font:inherit;font-size:16px;color:var(--txt);background:var(--card)}
 .ck-g input:focus{outline:2px solid var(--ac);border-color:transparent}
