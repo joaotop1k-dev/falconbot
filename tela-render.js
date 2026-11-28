@@ -76,7 +76,7 @@ body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:Po
 .topo{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .cts{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;color:var(--mut);font-size:12.5px;padding:10px 0 0}
 .ct{display:inline-flex;align-items:center;gap:5px}
-h1{margin:10px 0 0;font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.4px}
+h1{margin:10px 0 0;font-size:20px;line-height:1.2;font-weight:700;letter-spacing:-.4px}
 .usr{margin:2px 0 0;color:var(--mut);font-size:14px}
 .bio{margin:10px 0 0;opacity:.88;font-size:14px;line-height:1.55;white-space:pre-line}
 h2{margin:18px 0 8px;font-size:15px;font-weight:700}

@@ -10150,7 +10150,7 @@ function telaPadrao(){
   const bot = (STATE.bots||[])[0];
   return { id:null, bot_id: bot?.id || '', slug:'', nome:'', status:'draft', slugManual:false, aba:'perfil', sujo:false, salvando:false, verPrevia:false, slugAntigo:null,
     config:{ perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'' },
-      contadores:{ mostrar:false, fotos:'', videos:'', bloqueados:'', curtidas:'' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
+      contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
       ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, entregavel:{ ativo:false, mensagem:'', link:'' } },
       pixel:{ meta:'', tiktok:'' }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
 }
