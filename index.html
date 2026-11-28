@@ -10080,7 +10080,7 @@ function integWebhooks(){
   return `
     <div class="integ-aviso">
       <i data-lucide="lock" style="width:15px;height:15px;color:var(--violet);flex:none"></i>
-      <span>Cada entrega vai assinada com <b>HMAC-SHA256</b> no header <code>X-FalconBot-Signature</code>. Só HTTPS. Depois de 5 falhas seguidas o webhook é desligado sozinho.</span>
+      <span>Cada entrega é um POST em JSON, assinado no header <code>x-webhook-signature: t=…,v1=…</code> (HMAC-SHA256 do texto <code>t + "." + corpo</code> com o seu segredo). Só HTTPS. Se falhar, tentamos de novo 4 vezes (1, 4, 9 e 16 min). Depois de 5 falhas seguidas o webhook é desligado: salve de novo para religar.</span>
     </div>
     <div class="integ-barra">
       <button class="btn btn-primary" onclick="abrirWebhook()"><i data-lucide="plus" style="width:15px;height:15px"></i> Novo webhook</button>
@@ -10089,7 +10089,7 @@ function integWebhooks(){
       <div class="camp-vazio">
         <i data-lucide="webhook" style="width:26px;height:26px;color:var(--text-faint)"></i>
         <p style="font-weight:600;margin:12px 0 4px">Nenhum webhook configurado</p>
-        <p style="font-size:12px;color:var(--text-faint);margin:0 0 16px">Receba um POST no seu servidor toda vez que um pedido for criado ou aprovado.</p>
+        <p style="font-size:12px;color:var(--text-faint);margin:0 0 16px">Receba um POST no seu servidor (n8n, planilha, CRM) toda vez que um pedido for criado ou aprovado. O segredo aparece uma vez só, quando você cria.</p>
         <button class="btn btn-primary" onclick="abrirWebhook()"><i data-lucide="plus" style="width:15px;height:15px"></i> Criar o primeiro</button>
       </div>`}`;
 }
