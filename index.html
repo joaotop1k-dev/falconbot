@@ -540,6 +540,9 @@
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
   .fade-in{animation:fadeIn .28s ease}
   #main.sem-anim .fade-in{animation:none !important}
+  /* filhos de grid podem encolher: sem isso um texto/tabela largo empurra o cartao para fora da tela no celular */
+  #main .grid > *{min-width:0}
+  #main .surface{max-width:100%}
   @keyframes toastIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
   .toast{animation:toastIn .2s ease}
   @keyframes finSwim{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
@@ -2317,7 +2320,30 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 @media (max-width:380px){#login-screen .lg-card{padding:27px 19px 24px}#login-screen .lg-options{align-items:flex-start}#login-screen .login-lembrar,#login-screen .lg-forgot{font-size:11.5px}}
 </style>
 
-</head>
+<style id="visual-sobrio">
+/* menos "cara de IA": sem brilho, sem degradê, sem ícone enfeitando cartão, cantos menos redondos, um acento só */
+html body, html #app-root{background-image:none !important}
+html #app-root .surface, html #app-root .stat-card{background:#0b0b0c !important;border:1px solid #1e1e22 !important;border-radius:8px !important;box-shadow:none !important}
+html #app-root .rounded-xl{border-radius:8px !important}
+html #app-root .dash-topo{background:none !important;border:0 !important;box-shadow:none !important;padding:2px 0 6px !important}
+html #app-root .dash-data{text-transform:none !important;letter-spacing:0 !important;font-size:12.5px !important}
+html #app-root .stat-card > div:first-child > svg{display:none !important}
+html #app-root #main span[class*="rounded-full"][style*="color-mix"]{background:transparent !important;border:0 !important}
+html #app-root .mstat-icone{background:transparent !important;border:0 !important}
+html #app-root #main span.flex[style*="color-mix"]{background:transparent !important;border:0 !important}
+html #app-root #main span.flex[style*="color-mix"] svg{color:var(--text-dim) !important;stroke:var(--text-dim) !important}
+html #app-root #main{background-image:none !important}
+html #app-root .fe-root .surface{background-image:none !important;border-color:#1e1e22 !important}
+html #app-root .secao-titulo::before{display:none !important}
+html #app-root .mstat{background:#0b0b0c !important;border:1px solid #1e1e22 !important;border-radius:8px !important;box-shadow:none !important}
+html #app-root .mstat-icone svg{color:var(--text-dim) !important}
+html #app-root .dash-alerta{background:#0b0b0c !important;border:1px solid #1e1e22 !important;border-left:3px solid var(--warn) !important;border-radius:8px !important}
+html #app-root .btn-primary{background-image:none !important;box-shadow:none !important;border-radius:7px !important}
+html #app-root .btn{border-radius:7px !important}
+html #app-root .seg, html #app-root .seg button{border-radius:7px !important}
+html #app-root .nav-item.active{background:#16161a !important;box-shadow:none !important;border-radius:7px !important}
+html #app-root .tela-pill, html #app-root .tag, html #app-root [class*="badge"]{border-radius:5px !important}
+</style></head>
 <body>
 
 <!-- Tela de Login -->
@@ -3152,16 +3178,12 @@ function gaugeCard(label, pct, caption){
 }
 // Cabeçalho de todas as telas: cartão com ícone, título e ações, na mesma linguagem do dashboard
 function pageHeader(icon, title, subtitle, right){
+  // cabeçalho simples: título, frase e ações, sem cartão e sem ícone enfeitando
   return `
-    <div class="surface rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <span class="flex h-10 w-10 items-center justify-center shrink-0 rounded-xl" style="background:color-mix(in srgb, var(--signal) 13%, transparent)">
-          <i data-lucide="${icon}" style="width:18px;height:18px;color:var(--signal)"></i>
-        </span>
-        <div class="min-w-0">
-          <h1 class="font-display">${title}</h1>
-          <p class="text-[13px] mt-0.5" style="color:var(--text-dim)">${subtitle}</p>
-        </div>
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4" style="border-bottom:1px solid var(--border)">
+      <div class="min-w-0">
+        <h1 class="font-display">${title}</h1>
+        <p class="text-[13px] mt-0.5" style="color:var(--text-dim)">${subtitle}</p>
       </div>
       ${right || ''}
     </div>`;
