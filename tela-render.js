@@ -162,7 +162,7 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-esp{margin:16px 0 0;text-align:center;color:var(--mut);font-size:14px}
 .ck-ok{text-align:center}.ck-check{width:64px;height:64px;margin:18px auto 0;border-radius:50%;background:#1f9d55;color:#fff;font-size:34px;display:grid;place-items:center}
 `;
-const BENEFICIOS_PADRAO = ['Acesso imediato ao conteúdo', 'Pagamento único via PIX', 'Entrega automática pelo Telegram'];
+const BENEFICIOS_PADRAO = ['Acesso ao conteúdo', 'Chat exclusivo com o criador', 'Cancele a qualquer hora'];
 const API_CHECKOUT = 'https://rfecpzzumlwaydbhopgu.supabase.co/functions/v1/flow-engine';
 
 export function renderTela(d, op = {}) {

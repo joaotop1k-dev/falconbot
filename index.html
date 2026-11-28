@@ -10399,7 +10399,7 @@ function telaForm(e){
         : `<p class="text-[13px]" style="color:var(--warn)">Este bot ainda não tem plano ativo. Crie um em Planos para ele aparecer aqui. Sem plano, a página mostra um único botão.</p>`}
       <div class="grid gap-4 sm:grid-cols-2">${telaCampoTxt('Título da seção', 'textos.planos', c.textos.planos, 'maxlength="40"')}${telaCampoTxt('Botão (se não houver planos)', 'botao', c.botao, 'maxlength="40"')}</div>
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Benefícios (um por linha, até 6)</label>
-        <textarea class="w-full" rows="4" maxlength="500" oninput="telaBeneficios(this.value)" placeholder="Acesso imediato ao conteúdo&#10;Pagamento único via PIX&#10;Entrega automática pelo Telegram">${esc((c.beneficios || []).join('\n'))}</textarea>
+        <textarea class="w-full" rows="4" maxlength="500" oninput="telaBeneficios(this.value)" placeholder="Acesso ao conteúdo&#10;Chat exclusivo com o criador&#10;Cancele a qualquer hora">${esc((c.beneficios || []).join('\n'))}</textarea>
         <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Aparecem na janela de pagamento quando o lead toca em um plano. Em branco, vale o texto padrão.</p></div></div>`;
   }
   if(e.aba === 'links'){
