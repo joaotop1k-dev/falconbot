@@ -2464,94 +2464,200 @@ html #app-root input, html #app-root select, html #app-root textarea{border-radi
 </div>
 
 <style id="landing-css">
-#landing{position:fixed;inset:0;z-index:190;overflow-y:auto;overflow-x:hidden;background:#0e0d0b;color:#f5f1ea;font-family:'DM Sans','Inter',system-ui,sans-serif;display:none;scroll-behavior:smooth}
+#landing{position:fixed;inset:0;z-index:190;overflow-y:auto;overflow-x:hidden;background:#0b0a09;color:#f5f1ea;font-family:'DM Sans','Inter',system-ui,sans-serif;display:none;scroll-behavior:smooth}
 #landing *{box-sizing:border-box}
 #landing a{color:inherit;text-decoration:none}
-#landing .l-nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(18px,5vw,64px);background:linear-gradient(180deg,rgba(14,13,11,.85),rgba(14,13,11,0));backdrop-filter:blur(6px)}
-#landing .l-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.02em}
-#landing .l-links{display:flex;gap:28px;font-size:14px;color:rgba(245,241,234,.72)}
-#landing .l-links a:hover{color:#fff}
+#landing .l-nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(18px,5vw,64px);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+#landing .l-nav.fundo{background:rgba(11,10,9,.82);backdrop-filter:blur(10px);border-bottom-color:rgba(255,236,212,.08)}
+#landing .l-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.02em;cursor:pointer}
+#landing .l-links{display:flex;gap:30px;font-size:14px;color:rgba(245,241,234,.7)}
+#landing .l-links a{position:relative;padding:4px 0;cursor:pointer}
+#landing .l-links a::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:#f68b3c;transform:scaleX(0);transform-origin:left;transition:transform .25s}
+#landing .l-links a:hover{color:#fff}#landing .l-links a:hover::after{transform:scaleX(1)}
 #landing .l-btns{display:flex;gap:10px}
-#landing .l-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:999px;border:1px solid rgba(255,236,212,.2);background:transparent;color:#f5f1ea;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}
-#landing .l-btn:hover{transform:translateY(-1px);background:rgba(255,236,212,.06)}
+#landing .l-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:999px;border:1px solid rgba(255,236,212,.2);background:transparent;color:#f5f1ea;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s,background .15s,box-shadow .2s,border-color .15s}
+#landing .l-btn:hover{transform:translateY(-1px);background:rgba(255,236,212,.07);border-color:rgba(255,236,212,.35)}
+#landing .l-btn:active{transform:scale(.97)}
 #landing .l-btn.pri{background:#f68b3c;border-color:#f68b3c;color:#1b1209}
-#landing .l-btn.pri:hover{background:#ff9a52;box-shadow:0 10px 30px rgba(246,139,60,.3)}
+#landing .l-btn.pri:hover{background:#ff9a52;box-shadow:0 10px 34px rgba(246,139,60,.28)}
 #landing .l-btn.grande{padding:15px 28px;font-size:15px}
-#landing .l-hero{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px clamp(18px,5vw,64px) 80px;overflow:hidden}
-#landing .l-hero-img{position:absolute;inset:-4% 0 0 0;background:#0e0d0b center 30%/cover no-repeat;filter:hue-rotate(125deg) saturate(.9) brightness(.55) contrast(1.1);transform:scale(1.06);will-change:transform}
-#landing .l-hero::after{content:'';position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 40%,rgba(246,139,60,.14),transparent 70%),linear-gradient(180deg,rgba(14,13,11,.55) 0%,rgba(14,13,11,.25) 40%,#0e0d0b 100%)}
-#landing .l-hero-c{position:relative;z-index:2;max-width:920px}
-#landing .l-tag{display:inline-block;margin-bottom:22px;padding:6px 14px;border:1px solid rgba(255,236,212,.18);border-radius:999px;font-size:12.5px;color:rgba(245,241,234,.75)}
-#landing h1{margin:0;font-size:clamp(40px,7vw,84px);line-height:1.02;font-weight:600;letter-spacing:-.035em}
+#landing .l-btn .seta{display:inline-block;transition:transform .2s}#landing .l-btn:hover .seta{transform:translate(2px,-2px)}
+/* capa */
+#landing .l-hero{position:relative;padding:150px clamp(18px,5vw,64px) 0;text-align:center;overflow:hidden}
+#landing .l-hero-img{position:absolute;inset:0 0 auto 0;height:100%;background:#0b0a09 center 18%/cover no-repeat;filter:hue-rotate(125deg) saturate(.85) brightness(.5) contrast(1.1);transform:scale(1.08);will-change:transform}
+#landing .l-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,10,9,.35) 0%,rgba(11,10,9,.2) 35%,#0b0a09 92%)}
+#landing .l-hero-c{position:relative;z-index:2;max-width:940px;margin:0 auto}
+#landing .l-tag{display:inline-flex;align-items:center;gap:8px;margin-bottom:26px;padding:7px 14px;border:1px solid rgba(255,236,212,.16);border-radius:999px;font-size:12.5px;color:rgba(245,241,234,.75);background:rgba(11,10,9,.5)}
+#landing .l-tag i{width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:lpulso 2s infinite}
+@keyframes lpulso{70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+#landing h1{margin:0;font-size:clamp(42px,7.4vw,92px);line-height:1;font-weight:600;letter-spacing:-.04em}
+#landing h1 .pal{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em}
+#landing h1 .pal > span{display:inline-block;transform:translateY(105%);animation:lpal .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*70ms + 150ms)}
+@keyframes lpal{to{transform:none}}
+#landing h1{color:#f5f1ea}#landing h1 .pal[style*="--i:5"],#landing h1 .pal[style*="--i:6"]{color:rgba(245,241,234,.55)}
 #landing h1 em{font-style:normal;color:#f68b3c}
-#landing .l-sub{margin:24px auto 0;max-width:620px;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:rgba(245,241,234,.72)}
+#landing .l-sub{margin:26px auto 0;max-width:640px;font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:rgba(245,241,234,.7)}
 #landing .l-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:34px}
-#landing .l-faixa{border-top:1px solid rgba(255,236,212,.08);border-bottom:1px solid rgba(255,236,212,.08);overflow:hidden;padding:22px 0;background:#0e0d0b}
-#landing .l-faixa-in{display:flex;gap:64px;width:max-content;animation:lmarq 28s linear infinite;font-size:20px;font-weight:600;letter-spacing:-.01em;color:rgba(245,241,234,.38)}
+/* painel de exemplo */
+#landing .l-mockwrap{position:relative;z-index:2;max-width:1040px;margin:70px auto 0;perspective:1600px}
+#landing .l-mock{border:1px solid rgba(255,236,212,.14);border-radius:14px 14px 0 0;background:#100e0c;box-shadow:0 -10px 80px rgba(0,0,0,.6);transform-origin:50% 100%;transform:rotateX(14deg) translateY(30px);opacity:.9;will-change:transform}
+#landing .l-mock-bar{display:flex;align-items:center;gap:7px;padding:12px 16px;border-bottom:1px solid rgba(255,236,212,.08);font-size:12px;color:rgba(245,241,234,.45)}
+#landing .l-mock-bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,236,212,.16)}
+#landing .l-mock-bar span{margin-left:auto}
+#landing .l-mock-body{display:grid;grid-template-columns:170px 1fr;min-height:330px;text-align:left}
+#landing .l-mock aside{padding:16px 12px;border-right:1px solid rgba(255,236,212,.08);display:flex;flex-direction:column;gap:4px;font-size:13px;color:rgba(245,241,234,.55)}
+#landing .l-mock aside b{font-size:14px;color:#f5f1ea;margin:0 8px 14px}
+#landing .l-mock aside span{padding:8px 10px;border-radius:6px}
+#landing .l-mock aside span.on{background:#1b1815;color:#f5f1ea;box-shadow:inset 2px 0 0 #f68b3c}
+#landing .l-mock main{padding:18px}
+#landing .l-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+#landing .l-kp div{border:1px solid rgba(255,236,212,.09);border-radius:8px;padding:12px 14px}
+#landing .l-kp small{display:block;font-size:11.5px;color:rgba(245,241,234,.5)}
+#landing .l-kp strong{display:block;margin-top:4px;font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#landing .l-feed{display:flex;flex-direction:column;gap:8px;overflow:hidden;height:176px}
+#landing .l-lin{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid rgba(255,236,212,.08);border-radius:8px;font-size:13px;animation:lentra .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes lentra{from{opacity:0;transform:translateY(-14px)}}
+#landing .l-lin b{font-weight:600}
+#landing .l-lin span{margin-left:auto;color:rgba(245,241,234,.4);font-size:12px}
+#landing .l-lin.v b{color:#34d399}#landing .l-lin.p b{color:#f68b3c}#landing .l-lin.n b{color:rgba(245,241,234,.75)}
+/* faixa */
+#landing .l-faixa{border-bottom:1px solid rgba(255,236,212,.08);overflow:hidden;padding:26px 0;background:#0b0a09;position:relative;z-index:3}
+#landing .l-faixa-in{display:flex;gap:64px;width:max-content;animation:lmarq 30s linear infinite;font-size:20px;font-weight:600;letter-spacing:-.01em;color:rgba(245,241,234,.34)}
 @keyframes lmarq{to{transform:translateX(-50%)}}
-#landing section.l-sec{padding:clamp(70px,10vw,130px) clamp(18px,5vw,64px);max-width:1200px;margin:0 auto}
-#landing .l-sec h2{margin:0 0 14px;font-size:clamp(30px,4.4vw,52px);line-height:1.06;font-weight:600;letter-spacing:-.03em;max-width:760px}
-#landing .l-sec > p.l-lead{margin:0 0 48px;max-width:560px;font-size:17px;line-height:1.55;color:rgba(245,241,234,.62)}
-#landing .l-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,236,212,.09);border:1px solid rgba(255,236,212,.09);border-radius:14px;overflow:hidden}
-#landing .l-item{background:#0e0d0b;padding:30px 28px 34px;transition:background .2s}
-#landing .l-item:hover{background:#14120f}
-#landing .l-item b{display:block;font-size:13px;font-weight:600;color:#f68b3c;letter-spacing:.04em;margin-bottom:34px}
-#landing .l-item h3{margin:0 0 10px;font-size:20px;font-weight:600;letter-spacing:-.02em}
-#landing .l-item p{margin:0;font-size:14.5px;line-height:1.6;color:rgba(245,241,234,.6)}
-#landing .l-passos{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;counter-reset:p}
-#landing .l-passo{padding-top:22px;border-top:1px solid rgba(255,236,212,.16)}
+/* seções */
+#landing section.l-sec{padding:clamp(80px,11vw,140px) clamp(18px,5vw,64px);max-width:1160px;margin:0 auto}
+#landing .l-sec .ey{display:block;margin-bottom:16px;font-size:14px;color:#f68b3c}
+#landing .l-sec h2{margin:0 0 16px;font-size:clamp(32px,4.8vw,58px);line-height:1.04;font-weight:600;letter-spacing:-.035em;max-width:780px}
+#landing .l-sec p.l-lead{margin:0 0 54px;max-width:560px;font-size:17px;line-height:1.55;color:rgba(245,241,234,.62)}
+#landing .l-sec.centro{text-align:center}#landing .l-sec.centro h2,#landing .l-sec.centro p.l-lead{margin-left:auto;margin-right:auto}
+/* fluxo de gateways */
+#landing .l-fluxo{display:flex;align-items:center;justify-content:center;gap:0;margin-top:10px}
+#landing .l-no{flex:0 0 auto;min-width:190px;padding:18px 20px;border:1px solid rgba(255,236,212,.14);border-radius:10px;background:#12100e;text-align:left;transition:border-color .4s,box-shadow .4s,background .4s}
+#landing .l-no b{display:block;font-size:15px;font-weight:600}
+#landing .l-no small{display:block;margin-top:6px;min-height:20px;font-size:14px;color:rgba(245,241,234,.5);transition:color .3s}
+#landing .l-no.ativo{border-color:rgba(246,139,60,.7)}
+#landing .l-no.erro{border-color:rgba(248,113,113,.7)}#landing .l-no.erro small{color:#f87171}
+#landing .l-no.ok{border-color:rgba(52,211,153,.7)}#landing .l-no.ok small{color:#34d399}
+#landing .l-lig{flex:0 0 46px;height:1px;background:rgba(255,236,212,.16);position:relative;overflow:hidden}
+#landing .l-lig::after{content:'';position:absolute;left:0;top:0;height:100%;width:0;background:#f68b3c;transition:width .6s ease}
+#landing .l-lig.on::after{width:100%}
+#landing .l-chk{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,236,212,.16);display:grid;place-items:center;color:transparent;font-size:22px;margin-left:0;transition:all .4s}
+#landing .l-chk.on{background:#34d399;border-color:#34d399;color:#06130c;transform:scale(1.08)}
+/* conversa */
+#landing .l-duo{display:grid;grid-template-columns:1fr 360px;gap:clamp(30px,6vw,90px);align-items:center}
+#landing .l-fone{border:1px solid rgba(255,236,212,.14);border-radius:30px;padding:14px;background:#100e0c;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#landing .l-chat-top{display:flex;align-items:center;gap:10px;padding:6px 8px 12px;border-bottom:1px solid rgba(255,236,212,.08);font-size:14px;font-weight:600}
+#landing .l-chat-top i{width:30px;height:30px;border-radius:50%;background:#f68b3c}
+#landing .l-chat{height:380px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:12px 4px 4px}
+#landing .l-msg{max-width:82%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.4;animation:lentra .4s cubic-bezier(.2,.8,.2,1)}
+#landing .l-msg.bot{align-self:flex-start;background:#1c1916;border-bottom-left-radius:4px}
+#landing .l-msg.eu{align-self:flex-end;background:#f68b3c;color:#1b1209;border-bottom-right-radius:4px}
+#landing .l-msg.bt{align-self:flex-start;display:flex;flex-direction:column;gap:6px;background:none;padding:0;max-width:100%}
+#landing .l-msg.bt span{padding:9px 14px;border:1px solid rgba(246,139,60,.5);border-radius:10px;font-size:13.5px;color:#f68b3c;text-align:center;transition:background .3s}
+#landing .l-msg.bt span.press{background:rgba(246,139,60,.25)}
+#landing .l-dig{align-self:flex-start;display:flex;gap:4px;padding:12px 14px;background:#1c1916;border-radius:14px;border-bottom-left-radius:4px}
+#landing .l-dig i{width:6px;height:6px;border-radius:50%;background:rgba(245,241,234,.5);animation:ldig 1s infinite}
+#landing .l-dig i:nth-child(2){animation-delay:.15s}#landing .l-dig i:nth-child(3){animation-delay:.3s}
+@keyframes ldig{40%{transform:translateY(-4px);opacity:1}0%,80%,100%{opacity:.4}}
+#landing .l-nota{margin-top:12px;font-size:12.5px;color:rgba(245,241,234,.4);text-align:center}
+/* recursos */
+#landing .l-lista{border-top:1px solid rgba(255,236,212,.1)}
+#landing .l-linha{display:grid;grid-template-columns:70px 1fr 1.3fr;gap:20px;align-items:baseline;padding:28px 6px;border-bottom:1px solid rgba(255,236,212,.1);transition:background .25s,padding .25s}
+#landing .l-linha:hover{background:rgba(255,236,212,.03);padding-left:16px}
+#landing .l-linha b{font-size:13px;color:#f68b3c}
+#landing .l-linha h3{margin:0;font-size:clamp(20px,2.4vw,28px);font-weight:600;letter-spacing:-.025em}
+#landing .l-linha p{margin:0;font-size:15.5px;line-height:1.6;color:rgba(245,241,234,.6)}
+/* passos */
+#landing .l-passos{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+#landing .l-passo{position:relative;padding-top:26px}
+#landing .l-passo::before{content:'';position:absolute;left:0;top:0;height:1px;width:0;background:#f68b3c;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+#landing .l-passo.on::before{width:100%}
+#landing .l-passo::after{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,236,212,.14);z-index:-1}
 #landing .l-passo span{font-size:13px;color:#f68b3c;font-weight:600}
-#landing .l-passo h3{margin:10px 0 8px;font-size:22px;font-weight:600;letter-spacing:-.02em}
-#landing .l-passo p{margin:0;font-size:15px;line-height:1.6;color:rgba(245,241,234,.62)}
-#landing .l-painel{margin-top:10px;border:1px solid rgba(255,236,212,.12);border-radius:16px;background:#12100e;padding:18px;box-shadow:0 40px 120px rgba(0,0,0,.5)}
-#landing .l-barra{display:flex;gap:6px;margin-bottom:16px}.l-barra i{width:9px;height:9px;border-radius:50%;background:rgba(255,236,212,.18)}
-#landing .l-mk{display:grid;grid-template-columns:1.2fr 2fr;gap:14px}
-#landing .l-mk .c{border:1px solid rgba(255,236,212,.09);border-radius:10px;padding:16px}
-#landing .l-mk small{display:block;font-size:12px;color:rgba(245,241,234,.5)}
-#landing .l-mk strong{display:block;margin-top:6px;font-size:28px;font-weight:600;letter-spacing:-.02em}
-#landing .l-mk .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;grid-column:1/-1}
-#landing .l-mk .graf{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:14px}
-#landing .l-mk .graf i{flex:1;background:linear-gradient(180deg,#f68b3c,rgba(246,139,60,.25));border-radius:4px 4px 0 0}
-#landing .l-final{text-align:center;padding:clamp(80px,12vw,150px) clamp(18px,5vw,64px);background:radial-gradient(50% 60% at 50% 100%,rgba(246,139,60,.16),transparent 70%)}
-#landing .l-final h2{margin:0 auto 14px;font-size:clamp(32px,5vw,60px);line-height:1.05;font-weight:600;letter-spacing:-.035em;max-width:760px}
-#landing .l-final p{margin:0 auto 30px;max-width:520px;color:rgba(245,241,234,.62);font-size:17px;line-height:1.55}
+#landing .l-passo h3{margin:10px 0 8px;font-size:24px;font-weight:600;letter-spacing:-.025em}
+#landing .l-passo p{margin:0;font-size:15.5px;line-height:1.6;color:rgba(245,241,234,.62)}
+#landing .l-final{text-align:center;padding:clamp(90px,13vw,170px) clamp(18px,5vw,64px);border-top:1px solid rgba(255,236,212,.08)}
+#landing .l-final h2{margin:0 auto 16px;font-size:clamp(34px,5.4vw,68px);line-height:1.02;font-weight:600;letter-spacing:-.04em;max-width:820px}
+#landing .l-final p{margin:0 auto 32px;max-width:520px;color:rgba(245,241,234,.62);font-size:17px;line-height:1.55}
 #landing footer{padding:28px clamp(18px,5vw,64px);border-top:1px solid rgba(255,236,212,.08);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;font-size:13px;color:rgba(245,241,234,.45)}
-#landing .rev{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+#landing .rev{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
 #landing .rev.on{opacity:1;transform:none}
-@media (max-width:860px){#landing .l-links{display:none}#landing .l-grid,#landing .l-passos{grid-template-columns:1fr}#landing .l-mk{grid-template-columns:1fr}#landing .l-mk .nums{grid-template-columns:1fr 1fr}#landing .l-btn:not(.pri){padding:10px 16px}}
-@media (prefers-reduced-motion:reduce){#landing .rev{opacity:1;transform:none;transition:none}#landing .l-faixa-in{animation:none}}
+@media (max-width:860px){
+  #landing .l-links{display:none}
+  #landing .l-hero{padding-top:120px}
+  #landing .l-mock-body{grid-template-columns:1fr}#landing .l-mock aside{display:none}
+  #landing .l-kp strong{font-size:17px}
+  #landing .l-fluxo{flex-direction:column}#landing .l-lig{flex:0 0 28px;width:1px;height:28px}#landing .l-lig::after{width:100%;height:0;transition:height .6s}#landing .l-lig.on::after{height:100%}
+  #landing .l-no{width:100%;max-width:320px}
+  #landing .l-duo{grid-template-columns:1fr}
+  #landing .l-linha{grid-template-columns:40px 1fr}#landing .l-linha p{grid-column:2}
+  #landing .l-passos{grid-template-columns:1fr}
+  #landing .l-btn:not(.pri){padding:10px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  #landing .rev{opacity:1;transform:none;transition:none}#landing .l-faixa-in{animation:none}
+  #landing h1 .pal > span{animation:none;transform:none}#landing .l-mock{transform:none}
+}
 #lg-voltar{position:absolute;top:18px;left:22px;z-index:6;font-size:13px;color:rgba(245,241,234,.6);cursor:pointer;text-decoration:none}
 #lg-voltar:hover{color:#fff}
 </style>
 <div id="landing" aria-label="FalconBot">
-  <nav class="l-nav">
-    <a class="l-logo" href="#topo" onclick="document.getElementById('landing').scrollTo({top:0});return false"><svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true"><defs><linearGradient id="lLogoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#e8731a"/></linearGradient></defs><path fill="url(#lLogoG)" d="M47 72L5 22L20 30L12 12L30 26L26 8L45 40Z M53 72L95 22L80 30L88 12L70 26L74 8L55 40Z M50 95C44 87 42 75 43 60L43 30L46 7L50 15L54 7L57 30L57 60C58 75 56 87 50 95Z"/></svg>FalconBot</a>
-    <div class="l-links"><a href="#recursos" onclick="lIr('l-recursos');return false">Recursos</a><a href="#como" onclick="lIr('l-como');return false">Como funciona</a><a href="#painel" onclick="lIr('l-painel');return false">Painel</a></div>
+  <nav class="l-nav" id="l-nav">
+    <a class="l-logo" onclick="document.getElementById('landing').scrollTo({top:0})"><svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true"><defs><linearGradient id="lLogoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#e8731a"/></linearGradient></defs><path fill="url(#lLogoG)" d="M47 72L5 22L20 30L12 12L30 26L26 8L45 40Z M53 72L95 22L80 30L88 12L70 26L74 8L55 40Z M50 95C44 87 42 75 43 60L43 30L46 7L50 15L54 7L57 30L57 60C58 75 56 87 50 95Z"/></svg>FalconBot</a>
+    <div class="l-links"><a onclick="lIr('l-gateways')">Pagamentos</a><a onclick="lIr('l-conversa')">Conversa</a><a onclick="lIr('l-recursos')">Recursos</a><a onclick="lIr('l-como')">Como funciona</a></div>
     <div class="l-btns"><button class="l-btn" onclick="abrirLogin(false)">Entrar</button><button class="l-btn pri" onclick="abrirLogin(true)">Criar conta</button></div>
   </nav>
   <header class="l-hero" id="topo">
     <div class="l-hero-img" id="l-hero-img"></div>
     <div class="l-hero-c">
-      <span class="l-tag rev">Telegram · PIX · páginas de venda</span>
-      <h1 class="rev">Venda no Telegram <em>sem ficar</em> no manual.</h1>
-      <p class="l-sub rev">Funis de conversa, cobrança por PIX, entrega do acesso VIP e página de venda com checkout. Tudo em um painel só.</p>
-      <div class="l-cta rev"><button class="l-btn pri grande" onclick="abrirLogin(true)">Criar minha conta</button><button class="l-btn grande" onclick="abrirLogin(false)">Já tenho conta</button></div>
+      <span class="l-tag"><i></i>Telegram · PIX · páginas de venda</span>
+      <h1 id="l-h1"><span class="pal grad" style="--i:0"><span>Venda</span></span> <span class="pal grad" style="--i:1"><span>no</span></span> <span class="pal grad" style="--i:2"><span>Telegram</span></span><br><span class="pal" style="--i:3"><span><em>sem</em></span></span> <span class="pal" style="--i:4"><span><em>ficar</em></span></span> <span class="pal grad" style="--i:5"><span>no</span></span> <span class="pal grad" style="--i:6"><span>manual.</span></span></h1>
+      <p class="l-sub">Funis de conversa, cobrança por PIX, entrega do acesso VIP e página de venda com checkout. Tudo em um painel só.</p>
+      <div class="l-cta"><button class="l-btn pri grande" onclick="abrirLogin(true)">Criar minha conta <span class="seta">↗</span></button><button class="l-btn grande" onclick="abrirLogin(false)">Já tenho conta</button></div>
     </div>
+    <div class="l-mockwrap"><div class="l-mock" id="l-mock">
+      <div class="l-mock-bar"><i></i><i></i><i></i><span>Painel · dados de exemplo</span></div>
+      <div class="l-mock-body"><aside><b>FalconBot</b><span class="on">Dashboard</span><span>Leads</span><span>Vendas</span><span>Planos</span><span>Telas</span><span>Rastreio</span></aside>
+        <main><div class="l-kp"><div><small>Receita confirmada</small><strong data-conta="4280" data-pre="R$ " data-dec="2">R$ 0,00</strong></div><div><small>Vendas hoje</small><strong data-conta="37">0</strong></div><div><small>Conversão</small><strong data-conta="14.2" data-suf="%" data-dec="1">0%</strong></div></div>
+          <div class="l-feed" id="l-feed"></div></main></div>
+    </div></div>
   </header>
   <div class="l-faixa" aria-label="Gateways de pagamento"><div class="l-faixa-in"><span>NexusPag</span><span>SyncPay</span><span>PushinPay</span><span>AtenasPay</span><span>SmokePay</span><span>NexusPag</span><span>SyncPay</span><span>PushinPay</span><span>AtenasPay</span><span>SmokePay</span><span>NexusPag</span><span>SyncPay</span><span>PushinPay</span><span>AtenasPay</span><span>SmokePay</span><span>NexusPag</span><span>SyncPay</span><span>PushinPay</span><span>AtenasPay</span><span>SmokePay</span></div></div>
+  <section class="l-sec centro" id="l-gateways">
+    <span class="ey rev">Pagamentos</span>
+    <h2 class="rev">Se uma gateway cair, a venda não cai.</h2>
+    <p class="l-lead rev">Você conecta mais de uma gateway e define a ordem. Se a primeira recusar a cobrança, o bot tenta a próxima na hora, sem o cliente perceber.</p>
+    <div class="l-fluxo rev" id="l-fluxo">
+      <div class="l-no" data-n="0"><b>Lead</b><small>Start → Comprar</small></div><i class="l-lig"></i>
+      <div class="l-no" data-n="1"><b>Gateway A</b><small>—</small></div><i class="l-lig"></i>
+      <div class="l-no" data-n="2"><b>Gateway B</b><small>—</small></div><i class="l-lig"></i>
+      <div class="l-chk" id="l-chk">✓</div>
+    </div>
+  </section>
+  <section class="l-sec" id="l-conversa">
+    <div class="l-duo">
+      <div>
+        <span class="ey rev">Funil de conversa</span>
+        <h2 class="rev">O bot vende enquanto você dorme.</h2>
+        <p class="l-lead rev" style="margin-bottom:0">Você escreve as mensagens e os botões. O lead conversa, escolhe o plano, recebe o PIX e, ao pagar, o acesso chega sozinho.</p>
+      </div>
+      <div class="rev"><div class="l-fone"><div class="l-chat-top"><i></i>Seu bot</div><div class="l-chat" id="l-chat"></div></div><p class="l-nota">Exemplo de conversa</p></div>
+    </div>
+  </section>
   <section class="l-sec" id="l-recursos">
-    <h2 class="rev">Do primeiro contato ao acesso liberado, sem você apertar nada.</h2>
-    <p class="l-lead rev">O lead chega, conversa com o bot, paga e entra. Você acompanha tudo em tempo real.</p>
-    <div class="l-grid rev">
-      <div class="l-item"><b>01</b><h3>Funis de conversa</h3><p>Monte a sequência de mensagens, perguntas e ofertas. O bot conduz o lead até a compra.</p></div>
-      <div class="l-item"><b>02</b><h3>PIX com várias gateways</h3><p>Se uma gateway recusar, o bot tenta a próxima. A venda não trava.</p></div>
-      <div class="l-item"><b>03</b><h3>Acesso VIP automático</h3><p>Convite do grupo na hora do pagamento e remoção quando a assinatura vence.</p></div>
-      <div class="l-item"><b>04</b><h3>Página de venda e checkout</h3><p>Perfil, planos, order bump, upsell e cupom de desconto. O cliente paga sem sair da página.</p></div>
-      <div class="l-item"><b>05</b><h3>Rastreio de anúncios</h3><p>Veja qual anúncio trouxe cada venda, de que estado veio o lead, e conecte o pixel do Meta e do TikTok.</p></div>
-      <div class="l-item"><b>06</b><h3>Avisos no seu Telegram</h3><p>Receba cada venda aprovada e o resumo do dia e da semana direto no celular.</p></div>
+    <span class="ey rev">Recursos</span>
+    <h2 class="rev">Tudo o que a venda precisa, no mesmo lugar.</h2>
+    <p class="l-lead rev">Sem juntar cinco ferramentas diferentes.</p>
+    <div class="l-lista">
+      <div class="l-linha rev"><b>01</b><h3>Funis de conversa</h3><p>Monte a sequência de mensagens, perguntas e ofertas. O bot conduz o lead até a compra.</p></div>
+      <div class="l-linha rev"><b>02</b><h3>Acesso VIP automático</h3><p>Convite do grupo na hora do pagamento e remoção quando a assinatura vence.</p></div>
+      <div class="l-linha rev"><b>03</b><h3>Página de venda e checkout</h3><p>Perfil, planos, order bump, upsell e cupom de desconto. O cliente paga sem sair da página.</p></div>
+      <div class="l-linha rev"><b>04</b><h3>Rastreio de anúncios</h3><p>Veja qual anúncio trouxe cada venda e de que estado veio o lead. Conecte o pixel do Meta e do TikTok.</p></div>
+      <div class="l-linha rev"><b>05</b><h3>Avisos no seu Telegram</h3><p>Receba cada venda aprovada e o resumo do dia e da semana direto no celular.</p></div>
     </div>
   </section>
   <section class="l-sec" id="l-como">
+    <span class="ey rev">Como funciona</span>
     <h2 class="rev">Três passos para começar.</h2>
     <p class="l-lead rev">Sem programar nada.</p>
     <div class="l-passos">
@@ -2560,20 +2666,13 @@ html #app-root input, html #app-root select, html #app-root textarea{border-radi
       <div class="l-passo rev"><span>PASSO 3</span><h3>Divulgue e acompanhe</h3><p>Use o link, veja as vendas entrando e o acesso saindo sozinho.</p></div>
     </div>
   </section>
-  <section class="l-sec" id="l-painel">
-    <h2 class="rev">Tudo o que importa numa tela.</h2>
-    <p class="l-lead rev">Receita, conversão, starts e vendas por origem, atualizados conforme acontecem. Imagem ilustrativa.</p>
-    <div class="l-painel rev"><div class="l-barra"><i></i><i></i><i></i></div>
-      <div class="l-mk"><div class="c"><small>Receita confirmada</small><strong>R$ 4.280,00</strong></div><div class="c"><small>Vendas na semana</small><div class="graf"><i style="height:35%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:61%"></i><i style="height:88%"></i><i style="height:100%"></i></div></div>
-        <div class="nums"><div class="c"><small>Starts</small><strong>312</strong></div><div class="c"><small>Conversão</small><strong>14,2%</strong></div><div class="c"><small>Ticket médio</small><strong>R$ 38,90</strong></div></div></div></div>
-  </section>
-  <section class="l-final"><h2 class="rev">Pronto para vender no automático?</h2><p class="rev">Crie sua conta e conecte o primeiro bot em minutos.</p><div class="l-cta rev"><button class="l-btn pri grande" onclick="abrirLogin(true)">Criar minha conta</button><button class="l-btn grande" onclick="abrirLogin(false)">Entrar</button></div></section>
+  <section class="l-final"><h2 class="rev">Pronto para vender no automático?</h2><p class="rev">Crie sua conta e conecte o primeiro bot em minutos.</p><div class="l-cta rev"><button class="l-btn pri grande" onclick="abrirLogin(true)">Criar minha conta <span class="seta">↗</span></button><button class="l-btn grande" onclick="abrirLogin(false)">Entrar</button></div></section>
   <footer><span>© FalconBot</span><span>Telegram · PIX · Vendas</span></footer>
 </div>
 <script>
 /* página de entrada: aparece para quem não está logado; "Entrar" e "Criar conta" abrem o cartão de login */
 function lIr(id){ const el = document.getElementById(id); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
-function entradaDireta(){ return /access_token|refresh_token|type=recovery|error_description|[?&#]code=|[?&#]entrar/i.test(location.hash + location.search); }   /* links de recuperar senha / retorno do Google vão direto ao login */
+function entradaDireta(){ return /access_token|refresh_token|type=recovery|error_description|[?&#]code=|[?&#]entrar/i.test(location.hash + location.search); }
 function mostrarEntrada(forcar){
   const lp = document.getElementById('landing'), lg = document.getElementById('login-screen');
   if(!lp || (!forcar && (entradaDireta() || window._pulouLanding))){ lg.style.display = 'grid'; return; }
@@ -2581,11 +2680,62 @@ function mostrarEntrada(forcar){
   const alvo = document.getElementById('l-hero-img');
   if(img && alvo && !alvo.style.backgroundImage) alvo.style.backgroundImage = 'url("' + img.getAttribute('src') + '")';
   lg.style.display = 'none'; lp.style.display = 'block'; lp.scrollTop = 0;
-  if(!window._landingObs){
-    window._landingObs = new IntersectionObserver((es) => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add('on'); window._landingObs.unobserve(e.target); } }), { root: lp, threshold: .12 });
-    lp.querySelectorAll('.rev').forEach((el, i) => { el.style.transitionDelay = (i % 3) * 90 + 'ms'; window._landingObs.observe(el); });
-    lp.addEventListener('scroll', () => { const h = document.getElementById('l-hero-img'); if(h && lp.scrollTop < innerHeight) h.style.transform = 'scale(1.06) translateY(' + (lp.scrollTop * .18) + 'px)'; }, { passive:true });
-  }
+  if(!window._landingObs) iniciarLanding(lp);
+}
+function iniciarLanding(lp){
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dorme = (ms) => new Promise(r => setTimeout(r, ms));
+  const vivo = () => lp.style.display !== 'none';
+  /* revelar ao rolar */
+  window._landingObs = new IntersectionObserver((es) => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add('on'); window._landingObs.unobserve(e.target); } }), { root: lp, threshold: .15 });
+  lp.querySelectorAll('.rev, .l-passo').forEach((el, i) => { if(!el.classList.contains('l-passo')) el.style.transitionDelay = (i % 3) * 80 + 'ms'; window._landingObs.observe(el); });
+  /* rolagem: fundo da barra, paralaxe da harpia, inclinação do painel */
+  const nav = document.getElementById('l-nav'), hero = document.getElementById('l-hero-img'), mock = document.getElementById('l-mock');
+  const aoRolar = () => {
+    nav.classList.toggle('fundo', lp.scrollTop > 30);
+    if(reduz) return;
+    if(lp.scrollTop < innerHeight * 1.2) hero.style.transform = 'scale(1.08) translateY(' + (lp.scrollTop * .2) + 'px)';
+    const r = mock.getBoundingClientRect(); const p = Math.min(1, Math.max(0, 1 - (r.top - innerHeight * .25) / (innerHeight * .6)));
+    mock.style.transform = 'rotateX(' + (14 * (1 - p)) + 'deg) translateY(' + (30 * (1 - p)) + 'px)'; mock.style.opacity = String(.9 + .1 * p);
+  };
+  lp.addEventListener('scroll', aoRolar, { passive:true }); aoRolar();
+  /* contadores do painel */
+  const conta = (el) => { const alvo = parseFloat(el.dataset.conta), dec = +el.dataset.dec || 0, pre = el.dataset.pre || '', suf = el.dataset.suf || ''; const ini = performance.now(), dur = 1600;
+    const f = (t) => { const k = Math.min(1, (t - ini) / dur), v = alvo * (1 - Math.pow(1 - k, 3)); el.textContent = pre + v.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf; if(k < 1) requestAnimationFrame(f); }; reduz ? (el.textContent = pre + alvo.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf) : requestAnimationFrame(f); };
+  /* feed de vendas do painel de exemplo */
+  const feed = document.getElementById('l-feed');
+  const eventos = [['v','Venda aprovada','R$ 37,00 · Maria S.'],['p','PIX gerado','R$ 97,00 · João P.'],['n','Novo lead','Ana C.'],['v','Venda aprovada','R$ 37,00 · Rafael M.'],['p','PIX gerado','R$ 37,00 · Bruna L.'],['n','Novo lead','Carlos D.'],['v','Venda aprovada','R$ 97,00 · Letícia A.']];
+  let ev = 0; const poe = () => { if(!vivo()) return; const [c, t, d] = eventos[ev++ % eventos.length]; const l = document.createElement('div'); l.className = 'l-lin ' + c; l.innerHTML = '<b>' + t + '</b><em style="font-style:normal;color:rgba(245,241,234,.6)">' + d + '</em><span>agora</span>'; feed.prepend(l); while(feed.children.length > 5) feed.lastChild.remove(); };
+  new IntersectionObserver((es, o) => { if(es[0].isIntersecting){ o.disconnect(); document.querySelectorAll('#l-mock [data-conta]').forEach(conta); poe(); poe(); poe(); if(!reduz) setInterval(poe, 2400); } }, { root: lp, threshold: .2 }).observe(mock);
+  /* fluxo de gateways: tenta A (erro), tenta B (aprova) */
+  const fluxo = document.getElementById('l-fluxo'); const nos = [...fluxo.querySelectorAll('.l-no')], ligs = [...fluxo.querySelectorAll('.l-lig')], chk = document.getElementById('l-chk');
+  const ciclo = async () => {
+    while(vivo()){
+      nos.forEach(n => n.className = 'l-no'); ligs.forEach(l => l.classList.remove('on')); chk.classList.remove('on'); nos[1].querySelector('small').textContent = '—'; nos[2].querySelector('small').textContent = '—';
+      nos[0].classList.add('ativo'); await dorme(900); ligs[0].classList.add('on'); await dorme(500);
+      nos[0].classList.remove('ativo'); nos[1].classList.add('ativo'); nos[1].querySelector('small').textContent = 'Cobrando…'; await dorme(1300);
+      nos[1].classList.remove('ativo'); nos[1].classList.add('erro'); nos[1].querySelector('small').textContent = 'Erro'; await dorme(700);
+      ligs[1].classList.add('on'); await dorme(500);
+      nos[2].classList.add('ativo'); nos[2].querySelector('small').textContent = 'Cobrando…'; await dorme(1300);
+      nos[2].classList.remove('ativo'); nos[2].classList.add('ok'); nos[2].querySelector('small').textContent = 'Venda aprovada'; ligs[2].classList.add('on'); await dorme(500); chk.classList.add('on'); await dorme(3200);
+    }
+  };
+  new IntersectionObserver((es, o) => { if(es[0].isIntersecting){ o.disconnect(); if(reduz){ nos.forEach(n => n.classList.add('ok')); ligs.forEach(l => l.classList.add('on')); chk.classList.add('on'); } else ciclo(); } }, { root: lp, threshold: .5 }).observe(fluxo);
+  /* conversa do Telegram digitando sozinha */
+  const chat = document.getElementById('l-chat');
+  const msg = (cls, html) => { const m = document.createElement('div'); m.className = 'l-msg ' + cls; m.innerHTML = html; chat.appendChild(m); while(chat.children.length > 7) chat.firstChild.remove(); return m; };
+  const digita = async () => { const d = document.createElement('div'); d.className = 'l-dig'; d.innerHTML = '<i></i><i></i><i></i>'; chat.appendChild(d); await dorme(900); d.remove(); };
+  const roteiro = async () => {
+    while(vivo()){
+      chat.innerHTML = '';
+      await digita(); msg('bot', 'Oi, Maria! Quer entrar no grupo VIP?'); await dorme(700);
+      const b = msg('bt', '<span>Quero entrar</span>'); await dorme(1100); b.firstChild.classList.add('press'); await dorme(350); msg('eu', 'Quero entrar'); await dorme(500);
+      await digita(); msg('bot', 'Escolha o seu plano:'); const b2 = msg('bt', '<span>1 mês · R$ 37,00</span><span>Vitalício · R$ 97,00</span>'); await dorme(1300); b2.firstChild.classList.add('press'); await dorme(350); msg('eu', '1 mês · R$ 37,00'); await dorme(500);
+      await digita(); msg('bot', 'PIX gerado. Copie o código e pague no app do seu banco.'); await dorme(2000);
+      await digita(); msg('bot', 'Pagamento confirmado. Seu acesso: t.me/+exemplo'); await dorme(4200);
+    }
+  };
+  new IntersectionObserver((es, o) => { if(es[0].isIntersecting){ o.disconnect(); roteiro(); } }, { root: lp, threshold: .35 }).observe(chat);
 }
 function abrirLogin(cadastro){
   const lp = document.getElementById('landing'), lg = document.getElementById('login-screen');
@@ -2595,7 +2745,7 @@ function abrirLogin(cadastro){
   const card = lg.querySelector('.lg-card');
   if(card && !document.getElementById('lg-voltar')) card.insertAdjacentHTML('beforebegin', '<a id="lg-voltar" onclick="voltarLanding()">← Voltar ao início</a>');
 }
-function voltarLanding(){ window._pulouLanding = false; mostrarEntrada(true); }
+function voltarLanding(){ window._pulouLanding = false; try{ history.replaceState(null, "", location.pathname); }catch(e){} location.reload(); }
 </script>
 
 <div id="login-screen" class="fixed inset-0 z-[200] lg-page">
