@@ -2356,6 +2356,12 @@ html #app-root .dash-resumo div:last-child{border-right:0}
 html #app-root .dash-resumo b{font-size:22px;font-weight:600;line-height:1.1}
 html #app-root .dash-resumo span{font-size:12px;color:var(--text-faint)}
 @media (max-width:767px){html #app-root .dash-resumo{grid-template-columns:repeat(2,1fr)}html #app-root .dash-resumo div:nth-child(2n){border-right:0}html #app-root .dash-resumo div{border-bottom:1px solid #1e1e22}}
+/* menu recolhido continua recolhido com o mouse em cima (antes ele reabria na hora e parecia que o botão não funcionava) */
+html #app-root #sidebar.collapsed:hover{width:68px !important}
+html #app-root #sidebar.collapsed:hover #brand-text, html #app-root #sidebar.collapsed:hover #hint-block, html #app-root #sidebar.collapsed:hover .nav-label, html #app-root #sidebar.collapsed:hover #collapse-label{display:none !important}
+html #app-root #sidebar.collapsed:hover #brand-block{justify-content:center !important}
+html #app-root #sidebar.collapsed:hover .nav-item{justify-content:center !important;padding-left:0 !important;padding-right:0 !important}
+html #app-root #sidebar.collapsed #collapse-btn{padding-left:0;padding-right:0}
 html #app-root .btn-primary{background-image:none !important;box-shadow:none !important;border-radius:7px !important}
 html #app-root .btn{border-radius:7px !important}
 html #app-root .seg, html #app-root .seg button{border-radius:7px !important}
@@ -3015,7 +3021,7 @@ function renderNav(){
     const abre = item.grupo !== grupoAtual;
     grupoAtual = item.grupo;
     return (abre ? `<div class="nav-grupo">${item.grupo}</div>` : '') + `
-      <div class="nav-item ${current===item.id?'active':''}" onclick="go('${item.id}')">
+      <div class="nav-item ${current===item.id?'active':''}" onclick="go('${item.id}')" title="${item.label}">
         <i data-lucide="${item.icon}" style="width:16px;height:16px; flex-shrink:0"></i>
         <span class="nav-label">${item.label}</span>
         <span class="nav-tooltip">${item.label}</span>
@@ -3138,11 +3144,16 @@ async function setDashBot(id){
 let sidebarCollapsed = false;
 function toggleSidebar(){
   sidebarCollapsed = !sidebarCollapsed;
+  try{ localStorage.setItem('falcon_menu_recolhido', sidebarCollapsed ? '1' : '0'); }catch(e){}
   const el = document.getElementById('sidebar');
   el.classList.toggle('collapsed', sidebarCollapsed);
-  document.getElementById('collapse-icon').setAttribute('data-lucide', sidebarCollapsed ? 'panel-left-open' : 'panel-left-close');
+  const ic = document.getElementById('collapse-icon');
+  if(ic){ ic.setAttribute('data-lucide', sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'); }
   lucide.createIcons();
 }
+window.addEventListener('load', () => {
+  try{ if(localStorage.getItem('falcon_menu_recolhido') === '1' && !sidebarCollapsed && document.getElementById('sidebar')) toggleSidebar(); }catch(e){}
+});
 
 /* ---------------- SHARED UI ---------------- */
 function statCard(label, value, icon, color){
