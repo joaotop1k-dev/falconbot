@@ -11,7 +11,9 @@ export default async function handler(req) {
     const r = await fetch(SUPABASE + '/functions/v1/tela?visita=1&s=' + encodeURIComponent(slug), { headers: { 'x-geo-key': process.env.GEO_KEY || '' } });
     if (!r.ok) return naoEncontrada();
     const dados = await r.json();
-    const html = renderTela(dados, { base: u.origin });
+    const pais = (req.headers.get('x-vercel-ip-country') || '').toUpperCase().slice(0, 2);
+    const lang = ((req.headers.get('accept-language') || '').split(',')[0] || '').slice(0, 2).toLowerCase();
+    const html = renderTela(dados, { base: u.origin, pais, lang });
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   } catch (e) {
     return new Response('Erro temporario, tente de novo', { status: 502 });
