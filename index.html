@@ -2573,7 +2573,7 @@ html #app-root input, html #app-root select, html #app-root textarea{border-radi
 <script>
 /* página de entrada: aparece para quem não está logado; "Entrar" e "Criar conta" abrem o cartão de login */
 function lIr(id){ const el = document.getElementById(id); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
-function entradaDireta(){ return !!(location.hash || location.search); }   /* links de recuperar senha / retorno do Google vão direto ao login */
+function entradaDireta(){ return /access_token|refresh_token|type=recovery|error_description|[?&#]code=|[?&#]entrar/i.test(location.hash + location.search); }   /* links de recuperar senha / retorno do Google vão direto ao login */
 function mostrarEntrada(forcar){
   const lp = document.getElementById('landing'), lg = document.getElementById('login-screen');
   if(!lp || (!forcar && (entradaDireta() || window._pulouLanding))){ lg.style.display = 'grid'; return; }
