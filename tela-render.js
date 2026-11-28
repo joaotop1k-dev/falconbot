@@ -366,8 +366,20 @@ function renderPresell(d, op) {
   const avatar = `<span class="chip">${foto ? `<img src="${esc(foto)}" alt="">` : `<i>${esc((nome.trim()[0] || 'N').toUpperCase())}</i>`}${esc(nome)}</span>`;
   const presente = `<svg class="gift" viewBox="0 0 200 190" aria-hidden="true"><ellipse cx="100" cy="176" rx="64" ry="9" fill="rgba(0,0,0,.12)"/><rect x="32" y="84" width="136" height="86" rx="10" fill="${ac}"/><rect x="24" y="58" width="152" height="34" rx="9" fill="${ac}" style="filter:brightness(1.12)"/><rect x="90" y="58" width="20" height="112" fill="#fff6e8" opacity=".92"/><path d="M100 58c-8-26-38-30-38-12 0 14 24 14 38 12zm0 0c8-26 38-30 38-12 0 14-24 14-38 12z" fill="#fff6e8"/></svg>`;
   // destino de um botão: o bot (link rastreado da tela) ou um link externo / grupo do Telegram
+  // Localização: visitante de fora do Brasil pode ser enviado a outro link (regra por país primeiro, depois por idioma do navegador)
+  const loc = pr.loc || {};
+  const destinoGeo = () => {
+    if (preview) return null;
+    const pais = String(op.pais || '').toUpperCase(), lang = String(op.lang || '').toLowerCase();
+    if (pais === 'BR') return null;
+    if (loc.paisAtivo && pais) { const r = (Array.isArray(loc.paises) ? loc.paises : []).find((x) => String(x?.pais || '').toUpperCase() === pais && https(x?.url)); if (r) return https(r.url); }
+    if (loc.idiomaAtivo && https(loc.idiomaUrl) && lang && lang !== 'pt') return https(loc.idiomaUrl);
+    return null;
+  };
+  const geoUrl = destinoGeo();
   const alvo = (destino, url) => {
     if (destino === 'link') { const u = https(url); return u ? { h: u, ext: true } : null; }
+    if (geoUrl) return { h: geoUrl, ext: true };
     return { h: href, ext: false };
   };
   const aEl = (cls, destino, url, txt, extra = '') => {

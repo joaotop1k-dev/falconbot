@@ -11054,7 +11054,7 @@ async function telaExcluir(id){
   STATE.links = null;
   toast('Tela excluída'); await loadTelas(); render();
 }
-function telaAba(a){ if(STATE.telaEd){ STATE.telaEd.aba = a; if(STATE.telaEd.config.tipo === 'bio') STATE.telaEd.bioAba = a === 'links' ? 'redes' : a === 'pixel' ? 'pixel' : a === 'botoes' ? 'botoes' : 'perfil'; if(STATE.telaEd.config.tipo === 'presell') STATE.telaEd.bioAba = a === 'pixel' ? 'pixel' : 'aparencia'; render(); } }
+function telaAba(a){ if(STATE.telaEd){ STATE.telaEd.aba = a; if(STATE.telaEd.config.tipo === 'bio') STATE.telaEd.bioAba = a === 'links' ? 'redes' : a === 'pixel' ? 'pixel' : a === 'botoes' ? 'botoes' : 'perfil'; if(STATE.telaEd.config.tipo === 'presell') STATE.telaEd.bioAba = a === 'pixel' ? 'pixel' : a === 'localizacao' ? 'localizacao' : 'aparencia'; render(); } }
 function telaSet(caminho, valor){
   const e = STATE.telaEd; if(!e) return;
   const ps = caminho.split('.'); let o = e.config;
@@ -11361,7 +11361,28 @@ function bioPainel(e){
     <div>${telaCampoTxt('ID do pixel do TikTok', 'pixel.tiktok', c.pixel.tiktok, 'maxlength="30" placeholder="CABC123DEF456"')}${okT ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do TikTok tem só letras e números.</p>'}</div></div>`;
 }
 /* ---- Presell: temas (presente / prévia / telegram), aparência e pixel ---- */
-const PRE_ABAS = [['tema','Tema'],['aparencia','Aparência'],['pixel','Pixel']];
+const PRE_ABAS = [['tema','Tema'],['aparencia','Aparência'],['localizacao','Localização'],['pixel','Pixel']];
+const PRE_PAISES = [['US','Estados Unidos'],['PT','Portugal'],['ES','Espanha'],['AR','Argentina'],['MX','México'],['CO','Colômbia'],['CL','Chile'],['PE','Peru'],['UY','Uruguai'],['PY','Paraguai'],['BO','Bolívia'],['EC','Equador'],['VE','Venezuela'],['FR','França'],['DE','Alemanha'],['IT','Itália'],['GB','Reino Unido'],['CA','Canadá'],['IE','Irlanda'],['NL','Países Baixos'],['CH','Suíça'],['JP','Japão'],['AO','Angola'],['MZ','Moçambique'],['AU','Austrália']];
+function preLoc(){ const pr = STATE.telaEd.config.presell; if(!pr.loc) pr.loc = { paisAtivo:false, paises:[], idiomaAtivo:false, idiomaUrl:'' }; if(!Array.isArray(pr.loc.paises)) pr.loc.paises = []; return pr.loc; }
+function preLocSet(campo, v, redesenha){ preLoc()[campo] = v; STATE.telaEd.sujo = true; if(redesenha) render(); }
+function prePaisAdd(){ const l = preLoc().paises; if(l.length >= 20){ toast('Máximo de 20 regras', 'warn'); return; } const usados = l.map(x => x.pais); const livre = PRE_PAISES.find(p => !usados.includes(p[0])); l.push({ pais:livre ? livre[0] : 'US', url:'' }); STATE.telaEd.sujo = true; render(); }
+function prePaisDel(i){ preLoc().paises.splice(i, 1); STATE.telaEd.sujo = true; render(); }
+function prePaisSet(i, campo, v){ preLoc().paises[i][campo] = v; STATE.telaEd.sujo = true; }
+function preLocalizacao(){
+  const loc = preLoc();
+  return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Adapte o destino do botão conforme o visitante. Quem está no Brasil sempre segue o destino principal. Sem regra aplicável, o clique segue o destino principal.</p>
+    ${switchLinha('Destino por país', 'Envia visitantes de países escolhidos para outro link ao tocar no botão', 'pre-loc-pais', !!loc.paisAtivo, "preLocSet('paisAtivo', this.checked, true)")}
+    ${loc.paisAtivo ? `<div class="space-y-2">${loc.paises.map((r, i) => `
+      <div class="tela-link-linha"><select onchange="prePaisSet(${i}, 'pais', this.value)">${PRE_PAISES.map(([k, n]) => `<option value="${k}" ${r.pais === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <input value="${esc(r.url)}" placeholder="https://..." inputmode="url" oninput="prePaisSet(${i}, 'url', this.value)" />
+        <button type="button" class="btn btn-sm btn-danger-ghost" onclick="prePaisDel(${i})" aria-label="Remover"><i data-lucide="x" style="width:12px;height:12px"></i></button></div>`).join('')}
+      <button type="button" class="btn btn-sm btn-ghost" onclick="prePaisAdd()"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar destino por país</button>
+      <p class="text-[10.5px]" style="color:var(--text-faint)">Para os demais países, esta regra tem prioridade sobre o idioma do navegador.</p></div>` : ''}
+    ${switchLinha('Destino pelo idioma do navegador', 'Usa outro link quando o idioma principal do navegador não é português', 'pre-loc-idioma', !!loc.idiomaAtivo, "preLocSet('idiomaAtivo', this.checked, true)")}
+    ${loc.idiomaAtivo ? `<div>${preRot('Link para outros idiomas *')}<input class="w-full" inputmode="url" value="${esc(loc.idiomaUrl || '')}" placeholder="https://..." oninput="preLocSet('idiomaUrl', this.value)" />
+      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Aplicado quando não há destino por país. Visitantes do Brasil continuam no destino principal.</p></div>` : ''}
+    <p class="text-[10.5px]" style="color:var(--text-faint)">Quem é enviado para outro link não passa pelo seu bot, então esse clique não conta start nem venda. O país vem da localização aproximada do acesso.</p></div>`;
+}
 const PRE_TEMAS = { presente:['Presente','Uma surpresa que se abre com um toque','Abrir presente'], previa:['Prévia','Sua imagem em tela cheia com botão de desbloquear','Desbloquear prévia'], telegram:['Telegram','Uma conversa que convida a entrar','Entrar no Telegram'] };
 function preTema(v){
   const e = STATE.telaEd, pr = e.config.presell;
@@ -11423,6 +11444,7 @@ function prePainel(e){
     return `<div class="space-y-3"><p class="text-[12px]" style="color:var(--text-dim)">Escolha a apresentação. O botão da página leva o lead para o seu bot no Telegram.</p>
       ${Object.entries(PRE_TEMAS).map(([k, [r, d]]) => `<button type="button" class="tela-plano ${pr.tema === k ? 'on' : ''}" style="text-align:left;cursor:pointer;width:100%" onclick="preTema('${k}')"><span><b>${r}</b><small style="display:block;margin-top:2px">${d}</small></span></button>`).join('')}</div>`;
   }
+  if(a === 'localizacao') return preLocalizacao();
   if(a === 'aparencia' && pr.tema === 'telegram') return preTelegram(e);
   if(a === 'aparencia'){
     const foto = c.perfil.foto, img = pr.imagem;
@@ -11533,6 +11555,11 @@ async function telaSalvar(modo){
   c.links = c.links.filter(l => (l.titulo || '').trim() || (l.url || '').trim());
   if(publicar && c.tipo === 'presell'){
     const pr = c.presell;
+    if(pr.loc?.paisAtivo){
+      pr.loc.paises = (pr.loc.paises || []).filter(r => (r.url || '').trim());
+      if(pr.loc.paises.some(r => !https_ok(r.url)) ){ toast('Destino por país: o link precisa começar com https://', 'warn'); telaAba('localizacao'); return; }
+    }
+    if(pr.loc?.idiomaAtivo && !https_ok(pr.loc.idiomaUrl)){ toast('Informe o link para outros idiomas (https://)', 'warn'); telaAba('localizacao'); return; }
     if(pr.tema === 'telegram'){
       if(!(pr.botNome || '').trim()){ toast('Informe o nome do bot', 'warn'); telaAba('presell'); return; }
       const ms = (pr.mensagens || []).filter(m => (m.texto || '').trim());
