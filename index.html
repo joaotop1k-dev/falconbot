@@ -2368,6 +2368,19 @@ html #app-root #sidebar.collapsed:hover #brand-text, html #app-root #sidebar.col
 html #app-root #sidebar.collapsed:hover #brand-block{justify-content:center !important}
 html #app-root #sidebar.collapsed:hover .nav-item{justify-content:center !important;padding-left:0 !important;padding-right:0 !important}
 html #app-root #sidebar.collapsed #collapse-btn{padding-left:0;padding-right:0}
+/* tabelas mais limpas e faixa de resumo plana (Pedidos, Leads, Assinaturas) */
+html #app-root th{text-transform:none !important;letter-spacing:0 !important;font-size:12px !important;font-weight:500 !important;color:var(--text-faint) !important;text-align:left;padding:10px 14px !important}
+html #app-root thead{background:transparent !important;border-bottom:1px solid var(--border) !important}
+html #app-root td{padding:12px 14px !important}
+html #app-root tbody tr{border-top:1px solid var(--border-soft) !important;transition:background .12s}
+html #app-root tbody tr:hover{background:var(--surface-3) !important}
+html #app-root td:first-child{font-weight:500}
+html #app-root #main .space-y-6 > .grid > .stat-card{background:transparent !important;border:0 !important;border-left:1px solid var(--border-soft) !important;border-radius:0 !important;padding:2px 18px !important}
+html #app-root #main .space-y-6 > .grid > .stat-card:first-child{border-left:0 !important;padding-left:2px !important}
+html #app-root #main .space-y-6 > .grid > .stat-card svg{display:none !important}
+html #app-root #main div[style*="var(--signal-dim)"]{background:rgba(246,139,60,.06) !important;border-color:rgba(246,139,60,.22) !important;color:var(--text-dim) !important}
+html #app-root .nav-mais{opacity:.75}
+html #app-root .nav-mais:hover{opacity:1}
 html #app-root .btn-primary{background-image:none !important;box-shadow:none !important;border-radius:7px !important}
 html #app-root .btn{border-radius:7px !important}
 html #app-root .seg, html #app-root .seg button{border-radius:7px !important}
@@ -3007,7 +3020,7 @@ function toast(msg, kind='ok'){
 const NAV = [
   { grupo:'Principal', id:'dashboard',     label:'Dashboard',    icon:'layout-dashboard' },
   { grupo:'Principal', id:'bots',          label:'Bots',         icon:'bot' },
-  { grupo:'Principal', id:'clonar',        label:'Clonar bot',   icon:'copy' },
+  { grupo:'Principal', id:'clonar',        label:'Clonar bot',   icon:'copy', raro:true },
   { grupo:'Principal', id:'flows',         label:'Automações',   icon:'zap' },
   { grupo:'Principal', id:'leads',         label:'Leads',        icon:'users' },
   { grupo:'Principal', id:'conversations', label:'Conversas',    icon:'message-square' },
@@ -3021,29 +3034,40 @@ const NAV = [
 
   { grupo:'Análise',   id:'rastreio',      label:'Rastreio',     icon:'link' },
   { grupo:'Análise',   id:'analytics',     label:'Analytics',    icon:'bar-chart-3' },
-  { grupo:'Análise',   id:'logs',          label:'Logs',         icon:'scroll-text' },
+  { grupo:'Análise',   id:'logs',          label:'Logs',         icon:'scroll-text', raro:true },
 
   { grupo:'Sistema',   id:'integracoes',   label:'Integrações',  icon:'plug' },
-  { grupo:'Sistema',   id:'indicacoes',    label:'Indicações',   icon:'gift' },
+  { grupo:'Sistema',   id:'indicacoes',    label:'Indicações',   icon:'gift', raro:true },
   { grupo:'Sistema',   id:'perfil',        label:'Configurações', icon:'settings' },
 ];
 
+// itens pouco usados (raro:true) ficam recolhidos em "Mais"; abre sozinho se a página atual for um deles
+window._maisAberto = window._maisAberto || false;
+function alternarMais(){ window._maisAberto = !window._maisAberto; renderNav(); lucide.createIcons(); }
 function renderNav(){
-  let grupoAtual = null;
-  const html = NAV.map(item => {
-    // Cabeçalho aparece só quando o grupo muda: é o que separa os
-    // assuntos sem precisar de linha divisória em cada item.
-    const abre = item.grupo !== grupoAtual;
-    grupoAtual = item.grupo;
-    return (abre ? `<div class="nav-grupo">${item.grupo}</div>` : '') + `
+  const itemHtml = (item) => `
       <div class="nav-item ${current===item.id?'active':''}" onclick="go('${item.id}')" title="${item.label}">
         <i data-lucide="${item.icon}" style="width:16px;height:16px; flex-shrink:0"></i>
         <span class="nav-label">${item.label}</span>
         <span class="nav-tooltip">${item.label}</span>
       </div>`;
+  let grupoAtual = null;
+  const html = NAV.filter(i => !i.raro).map(item => {
+    // cabeçalho aparece só quando o grupo muda
+    const abre = item.grupo !== grupoAtual;
+    grupoAtual = item.grupo;
+    return (abre ? `<div class="nav-grupo">${item.grupo}</div>` : '') + itemHtml(item);
   }).join('');
+  const raros = NAV.filter(i => i.raro);
+  const aberto = window._maisAberto || raros.some(i => i.id === current);
+  const mais = `
+      <div class="nav-item nav-mais" onclick="alternarMais()" title="Mais">
+        <i data-lucide="${aberto ? 'chevron-up' : 'more-horizontal'}" style="width:16px;height:16px; flex-shrink:0"></i>
+        <span class="nav-label">${aberto ? 'Menos' : 'Mais'}</span>
+      </div>${aberto ? raros.map(itemHtml).join('') : ''}`;
   const navEl = document.getElementById('nav');
-  if(window._navHtml !== html){ navEl.innerHTML = html; window._navHtml = html; }
+  const tudo = html + mais;
+  if(window._navHtml !== tudo){ navEl.innerHTML = tudo; window._navHtml = tudo; }
   renderTabbar();
 }
 
