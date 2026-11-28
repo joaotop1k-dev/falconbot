@@ -539,6 +539,7 @@
   .flow-line{stroke-dasharray:4 4; animation:flowDash 1.2s linear infinite}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
   .fade-in{animation:fadeIn .28s ease}
+  #main.sem-anim .fade-in{animation:none !important}
   @keyframes toastIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
   .toast{animation:toastIn .2s ease}
   @keyframes finSwim{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
@@ -2976,7 +2977,8 @@ function renderNav(){
         <span class="nav-tooltip">${item.label}</span>
       </div>`;
   }).join('');
-  document.getElementById('nav').innerHTML = html;
+  const navEl = document.getElementById('nav');
+  if(window._navHtml !== html){ navEl.innerHTML = html; window._navHtml = html; }
   renderTabbar();
 }
 
@@ -8912,9 +8914,9 @@ function exportarLeadsCSV(){
 }
 
 function renderMainOnly(){
+  document.getElementById('main').classList.add('sem-anim');
   document.getElementById('main').innerHTML = PAGES[current]();
   lucide.createIcons();
-  if(window.animarPainel) animarPainel(document.getElementById('main'));
   const input = document.querySelector('#main input[placeholder*="Buscar"]');
   if(input){ input.focus(); input.selectionStart = input.selectionEnd = input.value.length; }
 }
@@ -12938,7 +12940,7 @@ function renderMetricsStrip(){
       </div>
     </div>`;
 
-  document.getElementById('metrics-strip').innerHTML = [
+  const htmlFaixa = [
     cartao({
       cor:'var(--pulse)', icone:'send',
       rot:'Mensagens hoje', rotCurto:'Mensagens',
@@ -12962,6 +12964,8 @@ function renderMetricsStrip(){
       sub:'conversaram com seus bots hoje',
     }),
   ].join('');
+  const faixaEl = document.getElementById('metrics-strip');
+  if(window._faixaHtml !== htmlFaixa){ faixaEl.innerHTML = htmlFaixa; window._faixaHtml = htmlFaixa; }
 }
 
 /* ---------------- ROUTER / RENDER ---------------- */
@@ -13261,7 +13265,11 @@ function render(){
     if(current === 'flows' && STATE.flowEditor) faixa.style.setProperty('display', 'none', 'important');
     else faixa.style.removeProperty('display');
   }
-  document.getElementById('main').innerHTML = PAGES[current]();
+  // piscar só ao trocar de página: refazer a mesma página (editar, avançar etapa, carregar dados) não repete animações
+  const mainEl = document.getElementById('main');
+  const trocou = window._paginaAnterior !== current;
+  mainEl.classList.toggle('sem-anim', !trocou);
+  mainEl.innerHTML = PAGES[current]();
   document.querySelectorAll('.modal-root').forEach(m=>m.remove());
   if(modal){
     const div = document.createElement('div');
@@ -13279,7 +13287,8 @@ function render(){
     botsOnlineEl.textContent = `${ativos} bot${ativos===1?'':'s'} online`;
   }
   lucide.createIcons();
-  if(window.animarPainel) animarPainel(document.getElementById('main'));
+  if(trocou && window.animarPainel) animarPainel(mainEl);
+  window._paginaAnterior = current;
 
   // Canvas recem-pintado: passa a observar a altura dos cards e redesenha as
   // arestas com a altura REAL (na primeira pintura a linha usou o palpite).
