@@ -3500,6 +3500,7 @@ function go(id){
   if(id==='dashboard') loadGeo().then(render);
   if(id==='telas'){ STATE.telaEd = null; loadTelas().then(render); }
   if(id==='cupons'){ STATE.cupomForm = false; loadCupons().then(render); }
+  if(id==='vipgroups'){ STATE.gpostForm = false; loadGrupoPosts().then(render); }
   if(id==='equipes'){ STATE.equipeLink = null; loadEquipe().then(render); }
   if(id==='perfil' && STATE.botsArquivados===null){
     loadBotsArquivados().then(render);
@@ -9687,7 +9688,106 @@ function pageVipGroups(){
           </div>`;
         }).join('')}
       </div>`}
+      ${secaoPostsGrupo()}
     </div>`;
+}
+
+/* ---- Postagens agendadas nos grupos e canais ----
+   O servidor (grupo-posts, a cada minuto) publica no horário. "Apagar a anterior" recicla: remove o post velho e
+   publica de novo, então o grupo mostra sempre a versão mais recente em vez de empilhar repetições. */
+STATE.gposts = undefined; STATE.gpostForm = false;
+async function loadGrupoPosts(){
+  const { data, error } = await sb.from('grupo_posts').select('id,bot_id,group_id,texto,midia_url,botao_texto,botao_url,proximo_envio,recorrencia,apagar_anterior,fixar,ativo,ultimo_envio,ultimo_erro,total_envios').order('proximo_envio');
+  STATE.gposts = error ? [] : (data || []);
+}
+const GP_REC = { nenhuma:'Uma vez', diaria:'Todo dia', semanal:'Toda semana' };
+function secaoPostsGrupo(){
+  const grupos = STATE.vipGroups || [];
+  if(!grupos.length) return '';
+  const L = STATE.gposts;
+  const quando = (d) => new Date(d).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+  const botao = `<button class="btn btn-primary" onclick="STATE.gpostForm = !STATE.gpostForm; render()"><i data-lucide="plus" style="width:15px;height:15px"></i> Nova postagem</button>`;
+  const cab = `<div class="flex items-end justify-between gap-3 flex-wrap"><div><p class="font-display text-[17px] font-semibold">Postagens agendadas</p><p class="text-[12.5px]" style="color:var(--text-dim)">O bot publica no grupo ou canal no horário combinado. Precisa ser administrador com permissão de postar.</p></div>${botao}</div>`;
+  const form = !STATE.gpostForm ? '' : `
+    <form class="surface rounded-xl p-5 space-y-4" onsubmit="event.preventDefault(); salvarGrupoPost(this)">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Grupo ou canal</label>
+          <select name="grupo" class="w-full">${grupos.map(g => `<option value="${g.id}">${esc(g.title || g.telegram_chat_id)}</option>`).join('')}</select></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Publicar em</label>
+          <input name="quando" type="datetime-local" class="w-full" required /></div>
+        <div class="sm:col-span-2"><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Texto</label>
+          <textarea name="texto" class="w-full" rows="4" maxlength="4000" placeholder="O que o bot vai publicar" required></textarea></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Imagem <span style="color:var(--text-faint)">(link https, opcional)</span></label>
+          <input name="midia" class="w-full" placeholder="https://…/imagem.jpg" /></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Repetir</label>
+          <select name="rec" class="w-full">${Object.entries(GP_REC).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Botão com link <span style="color:var(--text-faint)">(opcional)</span></label>
+          <input name="btxt" class="w-full" maxlength="60" placeholder="Texto do botão" /></div>
+        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Link do botão</label>
+          <input name="burl" class="w-full" placeholder="https://…" /></div>
+      </div>
+      <div class="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
+        <label class="flex items-center gap-2"><input type="checkbox" name="apagar" /> Apagar a postagem anterior ao repostar</label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="fixar" /> Fixar no topo do grupo</label>
+      </div>
+      <div class="flex gap-2"><button class="btn btn-primary" type="submit">Agendar</button><button class="btn btn-ghost" type="button" onclick="STATE.gpostForm = false; render()">Cancelar</button></div>
+    </form>`;
+  const lista = L === undefined ? '' : !L.length ? `<div class="surface rounded-xl p-8 text-center text-[13px]" style="color:var(--text-faint)">Nenhuma postagem agendada.</div>` : `
+    <div class="surface rounded-xl overflow-hidden tabela-rola"><table class="w-full text-[13px]">
+      <thead><tr><th>Grupo</th><th>Texto</th><th>Próximo envio</th><th>Envios</th><th>Situação</th><th></th></tr></thead>
+      <tbody>${L.map(p => {
+        const g = grupos.find(x => x.id === p.group_id);
+        const st = p.ultimo_erro ? [p.ultimo_erro, ''] : !p.ativo ? [p.total_envios ? 'Concluída' : 'Pausada', ''] : ['Agendada', 'ok'];
+        return `<tr>
+          <td>${esc(g?.title || '—')}</td>
+          <td style="max-width:280px"><span class="block truncate">${esc(p.texto)}</span></td>
+          <td style="color:var(--text-dim)">${p.ativo ? quando(p.proximo_envio) : '—'} <span style="color:var(--text-faint)">· ${GP_REC[p.recorrencia]}${p.apagar_anterior ? ' · recicla' : ''}</span></td>
+          <td style="color:var(--text-dim)">${p.total_envios}${p.ultimo_envio ? ` <span style="color:var(--text-faint)">· último ${quando(p.ultimo_envio)}</span>` : ''}</td>
+          <td><span class="tela-pill ${st[1]}" title="${esc(st[0])}">${esc(st[0].length > 40 ? st[0].slice(0, 40) + '…' : st[0])}</span></td>
+          <td><div class="flex gap-2 justify-end">
+            <button class="btn btn-sm btn-ghost" onclick="gpostAgora('${p.id}')">Enviar agora</button>
+            <button class="btn btn-sm btn-ghost" onclick="gpostAlternar('${p.id}')">${p.ativo ? 'Pausar' : 'Reativar'}</button>
+            <button class="btn btn-sm btn-danger-ghost" onclick="gpostExcluir('${p.id}')" title="Excluir"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button>
+          </div></td></tr>`; }).join('')}</tbody></table></div>`;
+  return `<div class="space-y-4 pt-2">${cab}${form}${lista}</div>`;
+}
+async function salvarGrupoPost(form){
+  const v = Object.fromEntries(new FormData(form).entries());
+  const g = (STATE.vipGroups || []).find(x => x.id === v.grupo);
+  const texto = String(v.texto || '').trim();
+  const midia = String(v.midia || '').trim(), burl = String(v.burl || '').trim(), btxt = String(v.btxt || '').trim();
+  const https = (u) => { try { return new URL(u).protocol === 'https:'; } catch(e){ return false; } };
+  if(!g){ toast('Escolha o grupo', 'warn'); return; }
+  if(!texto){ toast('Escreva o texto', 'warn'); return; }
+  if(midia && !https(midia)){ toast('O link da imagem precisa começar com https://', 'warn'); return; }
+  if((burl || btxt) && !(https(burl) && btxt)){ toast('Para o botão, informe o texto e um link https://', 'warn'); return; }
+  const quando = new Date(v.quando);
+  if(isNaN(quando)){ toast('Escolha a data e a hora', 'warn'); return; }
+  const { error } = await sb.from('grupo_posts').insert({
+    bot_id:g.bot_id, group_id:g.id, texto, midia_url:midia || null, botao_texto:btxt || null, botao_url:burl || null,
+    proximo_envio:quando.toISOString(), recorrencia:v.rec, apagar_anterior:!!v.apagar, fixar:!!v.fixar,
+  });
+  if(error){ console.error(error); toast('Não consegui agendar', 'danger'); return; }
+  STATE.gpostForm = false; toast('Postagem agendada'); await loadGrupoPosts(); render();
+}
+async function gpostAgora(id){
+  const { error } = await sb.from('grupo_posts').update({ proximo_envio:new Date().toISOString(), ativo:true, ultimo_erro:null }).eq('id', id);
+  if(error){ toast('Erro', 'danger'); return; }
+  toast('Vai ser publicada em até 1 minuto'); await loadGrupoPosts(); render();
+}
+async function gpostAlternar(id){
+  const p = (STATE.gposts || []).find(x => x.id === id); if(!p) return;
+  const upd = { ativo:!p.ativo, ultimo_erro:null };
+  if(!p.ativo && new Date(p.proximo_envio) < new Date()) upd.proximo_envio = new Date(Date.now() + 60000).toISOString();
+  const { error } = await sb.from('grupo_posts').update(upd).eq('id', id);
+  if(error){ toast('Erro', 'danger'); return; }
+  await loadGrupoPosts(); render();
+}
+async function gpostExcluir(id){
+  if(!confirm('Excluir esta postagem agendada? O que já foi publicado no grupo continua lá.')) return;
+  const { error } = await sb.from('grupo_posts').delete().eq('id', id);
+  if(error){ toast('Erro ao excluir', 'danger'); return; }
+  await loadGrupoPosts(); render();
 }
 
 async function verificarGrupo(id){
