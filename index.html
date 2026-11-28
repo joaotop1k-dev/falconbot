@@ -10228,6 +10228,27 @@ async function telaAlternar(id){
   await sb.from('redirect_links').upsert({ bot_id:x.bot_id, slug:'tela-' + x.slug, nome:'Tela: ' + x.nome, ativo:novo === 'published' }, { onConflict:'slug' });
   STATE.links = null; toast(novo === 'published' ? 'Tela publicada' : 'Tela pausada'); await loadTelas(); render();
 }
+const TELA_BASES = { instagram:'https://www.instagram.com/', tiktok:'https://www.tiktok.com/@', x:'https://x.com/', facebook:'https://www.facebook.com/' };
+const TELA_HOSTS = { instagram:['instagram.com'], tiktok:['tiktok.com'], x:['x.com','twitter.com'], facebook:['facebook.com'] };
+const TELA_ICONES = {
+  instagram:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>',
+  tiktok:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>',
+  x:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
+  facebook:'<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.95.4-1.7 1.8-1.7h1.6V3.8c-.3 0-1.3-.1-2.4-.1-2.5 0-4.1 1.5-4.1 4.2v2.6H7.6v3.3h2.8V22z"/></svg>',
+};
+// o lead digita só o usuário; se colar o endereço completo da rede, guardamos só o usuário
+function telaHandle(k, v){
+  v = String(v || '').trim(); if(!v) return '';
+  if(/^https?:\/\//i.test(v)){
+    try{ const u = new URL(v); const h = u.hostname.replace(/^www\./, ''); if(TELA_HOSTS[k].includes(h)) return decodeURIComponent(u.pathname).replace(/^\/+@?/, '').replace(/\/+$/, ''); }catch(e){}
+    return v;
+  }
+  return v.replace(/^@/, '');
+}
+function telaRede(k, v){
+  const e = STATE.telaEd; if(!e) return;
+  e.config.redes[k] = telaHandle(k, v).slice(0, 60); e.sujo = true; telaPreviaDeb();
+}
 function telaOf(k, campo, v){
   const e = STATE.telaEd; if(!e) return;
   if(campo === 'desconto') v = Math.min(90, Math.max(0, parseInt(v, 10) || 0));
@@ -10337,7 +10358,7 @@ function telaDados(){
 }
 async function telaAtualizarPrevia(){
   const fr = document.getElementById('tela-previa'); if(!fr || !STATE.telaEd) return;
-  try{ const m = await telaRenderizador(); fr.srcdoc = m.renderTela(telaDados(), { preview:true }); }
+  try{ const m = await telaRenderizador(); fr.srcdoc = m.renderTela(telaDados(), { preview:true, foco:STATE.telaEd.aba }); }
   catch(err){ console.error('[tela prévia]', err); }
 }
 function telaPreviaDeb(){ clearTimeout(_telaT); _telaT = setTimeout(telaAtualizarPrevia, 160); }
@@ -10404,10 +10425,10 @@ function telaForm(e){
   }
   if(e.aba === 'links'){
     return `<h2 class="tela-h">Links</h2><div class="space-y-4">
-      <p class="text-[12px]" style="color:var(--text-dim)">Redes sociais que aparecem como botões abaixo dos planos. Deixe em branco as que não quiser mostrar. Só aceitam endereços começando com https://.</p>
-      <div class="space-y-3">${[['instagram','Instagram','https://www.instagram.com/seu.usuario'],['tiktok','TikTok','https://www.tiktok.com/@seu.usuario'],['x','X','https://x.com/seu_usuario'],['facebook','Facebook','https://www.facebook.com/seu.perfil']].map(([k, r, ph]) => `
-        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${r}</label>
-          <input class="w-full" inputmode="url" value="${esc(c.redes[k])}" placeholder="${ph}" oninput="telaSet('redes.${k}', this.value)" /></div>`).join('')}</div>
+      <p class="text-[12px]" style="color:var(--text-dim)">Digite só o seu usuário em cada rede. Os ícones aparecem logo abaixo do seu @ na página e levam para o perfil. Deixe em branco as que não quiser mostrar.</p>
+      <div class="space-y-3">${[['instagram','Instagram','https://www.instagram.com/'],['tiktok','TikTok','https://www.tiktok.com/@'],['x','X','https://x.com/'],['facebook','Facebook','https://www.facebook.com/']].map(([k, r, pre]) => `
+        <div><label class="mb-1.5 flex items-center gap-2 text-[11px] font-medium" style="color:var(--text-dim)">${TELA_ICONES[k]}${r}</label>
+          <div class="tela-slug"><span>${esc(pre)}</span><input value="${esc(telaHandle(k, c.redes[k]))}" maxlength="120" placeholder="seu.usuario" oninput="telaRede('${k}', this.value)" onchange="render()" /></div></div>`).join('')}</div>
       <p class="text-[12px] pt-2" style="color:var(--text-dim)">Outros links</p>
       <div class="space-y-3">${c.links.map((l, i) => `
         <div class="tela-link-linha"><input value="${esc(l.titulo)}" placeholder="Título" maxlength="60" oninput="telaLinkSet(${i}, 'titulo', this.value)" />
@@ -10551,8 +10572,8 @@ async function telaSalvar(modo){
     }
   }
   for(const k of Object.keys(c.redes)){ c.redes[k] = (c.redes[k] || '').trim(); }
-  const redeRuim = Object.entries(c.redes).find(([, v]) => v && !/^https:\/\//i.test(v));
-  if(redeRuim){ toast('O link do ' + redeRuim[0] + ' precisa começar com https://', 'warn'); telaAba('links'); return; }
+  const redeRuim = Object.entries(c.redes).find(([, v]) => v && !/^[A-Za-z0-9._-]{1,60}$/.test(v));
+  if(redeRuim){ toast('Usuário inválido no ' + redeRuim[0] + ': use só letras, números, ponto, hífen ou sublinhado', 'warn'); telaAba('links'); return; }
   const ruim = c.links.find(l => !/^https:\/\//i.test((l.url || '').trim()) || !(l.titulo || '').trim());
   if(ruim){ toast('Cada link precisa de título e de um endereço começando com https://', 'warn'); telaAba('links'); return; }
   const status = modo === 'despublicar' ? 'draft' : (publicar ? 'published' : (e.status === 'published' ? 'published' : 'draft'));
