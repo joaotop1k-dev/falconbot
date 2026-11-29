@@ -2995,7 +2995,7 @@ async function loadOrders(){
   // aprovar (não têm). Sem este campo o filtro trataria todos como
   // manuais e mostraria "Aprovar" em PIX que ninguém pagou.
   const { data, error } = await sb.from('orders')
-    .select('id,bot_id,lead_id,plan_id,amount,paid_amount,gateway,status,created_at,approved_at,pix_copia_cola,leads(name,username,telegram_id),bot_plans(name,duration_days,vip_group_id)')
+    .select('id,bot_id,lead_id,plan_id,amount,paid_amount,gateway,status,created_at,approved_at,pix_copia_cola,leads(name,username,telegram_id),bot_plans!orders_plan_id_fkey(name,duration_days,vip_group_id)')
     .order('created_at', { ascending:false }).limit(300);
   if(error){ console.error(error); toast('Erro ao carregar pedidos', 'danger'); return; }
   STATE.orders = data || [];
