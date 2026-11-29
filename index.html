@@ -2195,6 +2195,9 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 }
 /* geolocalização (Dashboard) */
 .geo-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+/* Clientes: tabela no computador, cartões no celular */
+.cli-cards{display:none}
+@media (max-width:640px){.cli-tab{display:none}.cli-cards{display:block}}
 /* tooltip animado dos gráficos e do mapa do Dashboard */
 #dash-tip{position:fixed;z-index:300;pointer-events:none;opacity:0;transform:translateY(8px) scale(.94);transition:opacity .16s ease,transform .18s cubic-bezier(.2,.8,.3,1);background:var(--surface-2);border:1px solid var(--border-strong,var(--border));border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:240px}
 #dash-tip.on{opacity:1;transform:none}
@@ -12345,8 +12348,15 @@ function pageClientes(){
       <td class="py-2.5 pr-3 text-[13px] text-right">${moeda(c.ticket)}</td>
       <td class="py-2.5 pr-3 text-[12px]">${data(c.ultima)}</td>
       <td class="py-2.5 text-[12px]">${c.acesso_ativo ? '<span class="tela-pill ok">Ativo</span>' : '<span class="tela-pill">Sem acesso</span>'}</td></tr>`; }).join('');
+  const cartoes = L.map(c => { const pos = C.indexOf(c) + 1; return `<div class="py-3" style="border-top:1px solid rgba(128,128,128,.18)">
+      <div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="text-[13.5px] font-medium truncate">${pos <= 3 ? ['🥇','🥈','🥉'][pos - 1] : '#' + pos} ${esc(c.nome)}</p><p class="text-[11.5px]" style="color:var(--text-faint)">${c.username ? '@' + esc(c.username) : 'sem @'}</p></div>
+        <p class="text-[14px] font-semibold whitespace-nowrap">${moeda(c.total)}</p></div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[11.5px]" style="color:var(--text-dim)">
+        <span>${c.compras} compra${c.compras === 1 ? '' : 's'}</span><span>ticket ${moeda(c.ticket)}</span><span>última ${data(c.ultima)}</span>
+        ${c.acesso_ativo ? '<span class="tela-pill ok">Ativo</span>' : '<span class="tela-pill">Sem acesso</span>'}</div></div>`; }).join('');
   return `<div class="space-y-6 fade-in">${cab}${resumo}${filtros}
-    <div class="surface rounded-xl p-5" style="overflow-x:auto"><table class="w-full" style="min-width:560px;text-align:left">
+    <div class="surface rounded-xl p-5 cli-cards">${cartoes || '<p class="text-[13px] text-center" style="color:var(--text-faint)">Ninguém com esse nome.</p>'}${C.length >= 200 ? '<p class="text-[11.5px] mt-3" style="color:var(--text-faint)">Mostrando os 200 maiores.</p>' : ''}</div>
+    <div class="surface rounded-xl p-5 cli-tab" style="overflow-x:auto"><table class="w-full" style="min-width:560px;text-align:left">
       <thead><tr class="text-[11.5px]" style="color:var(--text-dim)"><th class="pb-2 pr-3">#</th><th class="pb-2 pr-3">Cliente</th><th class="pb-2 pr-3 text-right">Compras</th><th class="pb-2 pr-3 text-right">Total</th><th class="pb-2 pr-3 text-right">Ticket</th><th class="pb-2 pr-3">Última</th><th class="pb-2">Acesso</th></tr></thead>
       <tbody>${linhas || `<tr><td colspan="7" class="py-6 text-center text-[13px]" style="color:var(--text-faint)">Ninguém com esse nome.</td></tr>`}</tbody></table>
       ${C.length >= 200 ? '<p class="text-[11.5px] mt-3" style="color:var(--text-faint)">Mostrando os 200 maiores.</p>' : ''}</div></div>`;
