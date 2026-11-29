@@ -12243,7 +12243,7 @@ function blocoAula(b){
   if(b.t === 'texto') return `<p class="aula-p">${esc(b.v || '').replace(/\n/g, '<br>')}</p>`;
   if(b.t === 'passos') return `<ol class="aula-passos">${(b.itens || []).map((x, i) => `<li><span class="aula-num">${i + 1}</span><span>${esc(x)}</span></li>`).join('')}</ol>`;
   if(b.t === 'dica') return `<div class="aula-dica"><i data-lucide="lightbulb" style="width:18px;height:18px;flex-shrink:0"></i><p>${esc(b.v || '')}</p></div>`;
-  if(b.t === 'imagem' && /^https:\/\//.test(b.url || '')) return `<figure class="aula-fig"><img src="${esc(b.url)}" alt="${esc(b.legenda || '')}" loading="lazy" />${b.legenda ? `<figcaption>${esc(b.legenda)}</figcaption>` : ''}</figure>`;
+  if(b.t === 'imagem' && /^(https:\/\/|\/[a-z0-9])/i.test(b.url || '')) return `<figure class="aula-fig"><img src="${esc(b.url)}" alt="${esc(b.legenda || '')}" loading="lazy" />${b.legenda ? `<figcaption>${esc(b.legenda)}</figcaption>` : ''}</figure>`;
   return '';
 }
 function pageAulas(){
