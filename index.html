@@ -4219,10 +4219,21 @@ function pageFlows(){
             <option value="todos" ${vendoTodos?'selected':''}>Todos os bots</option>
             ${STATE.bots.map(b=>`<option value="${b.id}" ${STATE.flowBotFilter===b.id?'selected':''}>${esc(b.name)}</option>`).join('')}
           </select>
+          <button class="btn btn-ghost" ${STATE.bots.length===0?'disabled':''} onclick="importarFluxoEscolher()">
+            <i data-lucide="upload" style="width:15px;height:15px"></i> Importar
+          </button>
           <button class="btn btn-primary" ${STATE.bots.length===0?'disabled':''} onclick="openModal('addFlow')">
             <i data-lucide="plus" style="width:15px;height:15px"></i> Criar Fluxo
           </button>
         </div>`)}
+      ${STATE.flowImport ? `<div class="surface rounded-xl p-5 space-y-3">
+        <p class="font-display text-[14px] font-semibold">Importar fluxo: ${STATE.flowImport.pacote.nodes.length} nós</p>
+        <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+          <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="imp-nome" class="w-full" maxlength="80" value="${esc(STATE.flowImport.pacote.nome || 'Fluxo importado')}" /></div>
+          <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot de destino</label>
+            <select id="imp-bot" class="w-full">${STATE.bots.map(b => `<option value="${b.id}" ${STATE.flowImport.bot_id === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div></div>
+        <p class="text-[12px]" style="color:var(--text-dim)">Entra pausado. Planos, grupos e estoques ligados ao fluxo original não vêm junto: reconecte no editor.</p>
+        <div class="flex gap-2"><button class="btn btn-primary" onclick="importarFluxoConfirmar()">Importar</button><button class="btn btn-ghost" onclick="STATE.flowImport=null; render()">Cancelar</button></div></div>` : ''}
       ${STATE.bots.length===0 ? `
         <div class="surface rounded-xl p-8 text-center">
           <p class="text-[13px]" style="color:var(--text-faint)">Conecte um bot primeiro para criar fluxos.</p>
@@ -4254,6 +4265,7 @@ function pageFlows(){
             <div class="mt-4 flex flex-wrap items-center gap-2">
               <button class="btn btn-sm btn-ghost" onclick="openFlowEditor('${f.id}')"><i data-lucide="pencil" style="width:12px;height:12px"></i> Editar</button>
               <button class="btn btn-sm btn-ghost" onclick="duplicateFlow('${f.id}')"><i data-lucide="copy" style="width:12px;height:12px"></i> Duplicar</button>
+              <button class="btn btn-sm btn-ghost" onclick="exportarFluxo('${f.id}')"><i data-lucide="download" style="width:12px;height:12px"></i> Exportar</button>
               <button class="btn btn-sm btn-ghost" onclick="testarComoLead('${f.id}')"><i data-lucide="flask-conical" style="width:12px;height:12px"></i> Testar como lead</button>
               <button class="btn btn-sm btn-ghost" onclick="openFlowExecutions('${f.id}')"><i data-lucide="activity" style="width:12px;height:12px"></i> Execuções</button>
               <button class="btn btn-sm btn-ghost" onclick="${f.status==='active' ? `pauseFlow('${f.id}')` : `activateFlow('${f.id}')`}">
@@ -4345,6 +4357,83 @@ async function duplicateFlow(id){
   await sb.from('flows').update({ draft_version_id: newVersion.id, published_version_id: newVersion.id }).eq('id', newFlow.id);
   toast('Fluxo duplicado');
   await loadFlows(STATE.flowBotFilter); render();
+}
+
+/* ---- Exportar / importar fluxo: um arquivo .json com os nós, as ligações e as configurações do funil ---- */
+async function exportarFluxo(id){
+  const { data: f } = await sb.from('flows').select('name,mode,config,published_version_id,draft_version_id').eq('id', id).single();
+  if(!f){ toast('Fluxo não encontrado', 'danger'); return; }
+  const ver = f.published_version_id || f.draft_version_id;
+  const [{ data: nos }, { data: arestas }] = await Promise.all([
+    sb.from('flow_nodes').select('node_key,type,config,sort_order,position_x,position_y').eq('flow_version_id', ver).order('sort_order'),
+    sb.from('flow_edges').select('source_node_key,target_node_key,branch_label').eq('flow_version_id', ver),
+  ]);
+  const pacote = { formato:'falconbot-fluxo', versao:1, exportado_em:new Date().toISOString(), nome:f.name, mode:f.mode, config:f.config || {}, nodes:nos || [], edges:arestas || [] };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(pacote, null, 2)], { type:'application/json' }));
+  a.download = 'fluxo-' + (f.name || 'funil').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Fluxo exportado');
+}
+function importarFluxoEscolher(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => {
+    const arq = inp.files?.[0]; if(!arq) return;
+    if(arq.size > 2 * 1024 * 1024){ toast('Arquivo grande demais (máx. 2 MB)', 'warn'); return; }
+    let j;
+    try{ j = JSON.parse(await arq.text()); }catch(e){ toast('Esse arquivo não é um JSON válido', 'danger'); return; }
+    if(j?.formato !== 'falconbot-fluxo' || !Array.isArray(j.nodes)){ toast('Esse arquivo não é um fluxo exportado do FalconBot', 'danger'); return; }
+    if(j.nodes.length > 300 || (Array.isArray(j.edges) && j.edges.length > 1000)){ toast('Fluxo grande demais para importar', 'warn'); return; }
+    STATE.flowImport = { pacote:j, bot_id: STATE.flowBotFilter !== 'todos' ? STATE.flowBotFilter : (STATE.bots[0]?.id || '') };
+    render();
+  };
+  inp.click();
+}
+// referências a planos, grupos e funis só valem dentro do bot de origem: o que não existir no bot de destino é limpo
+function limparReferencias(cfg, botId, perdidos){
+  const planos = new Set((STATE.plans || []).filter(p => p.bot_id === botId).map(p => p.id));
+  const grupos = new Set((STATE.vipGroups || []).filter(g => g.bot_id === botId).map(g => g.id));
+  const fluxos = new Set((STATE.flows || []).filter(x => x.bot_id === botId).map(x => x.id));
+  const anda = (o, d) => {
+    if(d > 8 || o === null || typeof o !== 'object') return o;
+    if(Array.isArray(o)) return o.map(x => anda(x, d + 1));
+    const r = {};
+    for(const [k, v] of Object.entries(o)){
+      if(k === 'plan_id' && v && !planos.has(v)){ r[k] = null; perdidos.n++; }
+      else if(k === 'plan_ids' && Array.isArray(v)){ r[k] = v.filter(x => planos.has(x)); perdidos.n += v.length - r[k].length; }
+      else if(k === 'vip_group_id' && v && !grupos.has(v)){ r[k] = null; perdidos.n++; }
+      else if(k === 'flow_id' && v && !fluxos.has(v)){ r[k] = null; perdidos.n++; }
+      else if(k === 'estoque_id' && v && !(STATE.estoques || []).some(e => e.id === v && e.bot_id === botId)){ r[k] = null; perdidos.n++; }
+      else r[k] = anda(v, d + 1);
+    }
+    return r;
+  };
+  return anda(cfg, 0);
+}
+async function importarFluxoConfirmar(){
+  const imp = STATE.flowImport; if(!imp) return;
+  const nome = (document.getElementById('imp-nome')?.value || '').trim() || imp.pacote.nome || 'Fluxo importado';
+  const bot_id = document.getElementById('imp-bot')?.value || imp.bot_id;
+  if(!bot_id){ toast('Escolha o bot', 'warn'); return; }
+  const perdidos = { n: 0 };
+  const nodes = imp.pacote.nodes.filter(n => n && typeof n.node_key === 'string' && typeof n.type === 'string').map(n => ({
+    node_key: String(n.node_key).slice(0, 80), type: String(n.type).slice(0, 40), config: limparReferencias(n.config || {}, bot_id, perdidos),
+    sort_order: Number.isFinite(+n.sort_order) ? +n.sort_order : 0, position_x: Number.isFinite(+n.position_x) ? +n.position_x : 40, position_y: Number.isFinite(+n.position_y) ? +n.position_y : 0,
+  }));
+  const edges = (Array.isArray(imp.pacote.edges) ? imp.pacote.edges : []).filter(e => e && e.source_node_key && e.target_node_key).map(e => ({
+    source_node_key: String(e.source_node_key), target_node_key: String(e.target_node_key), branch_label: e.branch_label ? String(e.branch_label).slice(0, 40) : null }));
+  const mode = imp.pacote.mode === 'advanced' ? 'advanced' : 'basic';
+  const { data, error } = await sb.rpc('criar_fluxo', { p_bot_id: bot_id, p_nome: nome.slice(0, 80), p_modo: mode, p_definicao: { nodes, edges } });
+  if(error || !data?.ok){ console.error(error); toast('Erro ao importar: ' + (error?.message || 'falha desconhecida'), 'danger'); return; }
+  const cfg = imp.pacote.config && typeof imp.pacote.config === 'object' && !Array.isArray(imp.pacote.config) ? limparReferencias(imp.pacote.config, bot_id, perdidos) : null;
+  if(cfg && Object.keys(cfg).length) await sb.from('flows').update({ config: cfg }).eq('id', data.flow_id);
+  STATE.flowImport = null;
+  toast(`Fluxo "${nome}" importado (${data.nos} nós), pausado.` + (perdidos.n ? ` ${perdidos.n} ligação(ões) com planos/grupos de outro bot foram limpas: reconecte no editor.` : ''), perdidos.n ? 'warn' : undefined);
+  await registrarLog('bot', `Fluxo "${nome}" importado de arquivo (${data.nos} nós)`);
+  STATE.flowBotFilter = bot_id;
+  await loadFlows(bot_id);
+  await openFlowEditor(data.flow_id);
 }
 
 async function submitTestFlow(form){
