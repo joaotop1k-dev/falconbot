@@ -12011,9 +12011,16 @@ function bandeira(cod){
 }
 async function loadGeo(){
   const dias = { hoje:1, '7d':7, '30d':30 }[STATE.dashPeriodo] || 30;
-  const { data, error } = await sb.rpc('geo_resumo', { p_dias: dias, p_bot: STATE.dashBot || null });
+  const [{ data, error }, { data: cid, error: eCid }] = await Promise.all([
+    sb.rpc('geo_resumo', { p_dias: dias, p_bot: STATE.dashBot || null }),
+    sb.rpc('geo_cidades', { p_dias: dias, p_bot: STATE.dashBot || null }),
+  ]);
   if(error) console.error('[geo_resumo]', error.message);
-  STATE.geo = { rows: (data || []).map(r => ({ ...r, starts:Number(r.starts), vendas:Number(r.vendas), receita:Number(r.receita) })), erro: !!error, aba: STATE.geo?.aba || 'estados' };
+  if(eCid) console.error('[geo_cidades]', eCid.message);
+  // cidades por estado, da que mais tem starts para a que menos tem
+  const cidades = {};
+  (cid || []).forEach(c => { (cidades[c.uf] = cidades[c.uf] || []).push({ cidade:c.cidade, starts:Number(c.starts), vendas:Number(c.vendas), receita:Number(c.receita) }); });
+  STATE.geo = { rows: (data || []).map(r => ({ ...r, starts:Number(r.starts), vendas:Number(r.vendas), receita:Number(r.receita) })), cidades, erro: !!error, aba: STATE.geo?.aba || 'estados' };
 }
 function setGeoAba(a){ STATE.geo = { ...(STATE.geo || { rows:[] }), aba:a }; render(); }
 function blocoGeo(){
@@ -12058,7 +12065,9 @@ function blocoGeo(){
   const mapa = Object.entries(BR_MAPA).map(([uf, d]) => {
     const r = porUf[uf];
     const pct = r ? Math.round(30 + 70 * r.starts / max) : 0;
-    const dica = r ? `${UF_NOME[uf]} (${uf})\n${r.starts} ${r.starts===1?'start':'starts'}\n${r.vendas} ${r.vendas===1?'pessoa comprou':'pessoas compraram'}${r.receita ? '\n' + (STATE.dashOculto ? '•••' : moeda(r.receita)) : ''}` : `${UF_NOME[uf]} (${uf})\nSem dados no período`;
+    const cs = (g?.cidades?.[uf] || []).slice(0, 5);
+    const linhasCid = cs.length ? '\n――――――\n' + cs.map(c => `${c.cidade}: ${c.starts} ${c.starts===1?'start':'starts'}${c.vendas ? ', ' + c.vendas + (c.vendas===1?' comprou':' compraram') : ''}`).join('\n') : '';
+    const dica = r ? `${UF_NOME[uf]} (${uf})\n${r.starts} ${r.starts===1?'start':'starts'}\n${r.vendas} ${r.vendas===1?'pessoa comprou':'pessoas compraram'}${r.receita ? '\n' + (STATE.dashOculto ? '•••' : moeda(r.receita)) : ''}${linhasCid}` : `${UF_NOME[uf]} (${uf})\nSem dados no período`;
     return `<path d="${d}" data-tip="${esc(dica)}" style="${r ? `--c:color-mix(in srgb, var(--signal) ${pct}%, var(--surface-3))` : ''}"></path>`;
   }).join('');
   return `<div class="surface rounded-xl p-5">${cabeca}
