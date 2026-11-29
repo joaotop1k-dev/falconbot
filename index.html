@@ -2208,6 +2208,8 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 .aula-leitor{max-width:760px}
 .aula-capa-grande{display:flex;gap:16px;align-items:flex-start;padding:22px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#f97316,#9a3412)}
 .aula-capa-grande svg{flex-shrink:0;margin-top:4px}
+.aula-capa-grande.com-img{background-size:cover;background-position:center;min-height:190px;align-items:flex-end}
+.aula-capa{background-size:cover;background-position:center}
 .aula-mod{font-size:11.5px;opacity:.85;text-transform:uppercase;letter-spacing:.06em}
 .aula-h1{font-size:22px;font-weight:700;line-height:1.2;margin-top:4px}
 .aula-resumo{font-size:13.5px;opacity:.9;margin-top:6px}
@@ -12210,7 +12212,7 @@ STATE.aulas = undefined; STATE.aulasProg = new Set(); STATE.comunidade = []; STA
 const AULA_ICONES = { 'Primeiros passos':'rocket', 'Vender':'shopping-cart', 'Crescer':'trending-up' };
 async function loadAulas(){
   const [a, p, c, adm] = await Promise.all([
-    sb.from('aulas').select('id,modulo,titulo,resumo,ordem,blocos,publicada').order('ordem'),
+    sb.from('aulas').select('id,modulo,titulo,resumo,ordem,blocos,publicada,capa').order('ordem'),
     sb.from('aulas_progresso').select('aula_id'),
     sb.from('comunidade_links').select('id,titulo,descricao,url,icone,ordem,ativo').order('ordem'),
     STATE.souAdmin === null ? sb.rpc('is_platform_admin') : Promise.resolve({ data: STATE.souAdmin }),
@@ -12254,7 +12256,7 @@ function pageAulas(){
       const feita = STATE.aulasProg.has(a.id), ant = lista[i - 1], prox = lista[i + 1];
       return `<div class="space-y-6 fade-in aula-leitor">
         <button class="btn btn-sm btn-ghost" onclick="aulaFechar()"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Todas as aulas</button>
-        <div class="aula-capa-grande"><i data-lucide="${AULA_ICONES[a.modulo] || 'book-open'}" style="width:26px;height:26px"></i>
+        <div class="aula-capa-grande ${a.capa ? 'com-img' : ''}" ${a.capa ? `style="background-image:linear-gradient(90deg,rgba(7,5,13,.92) 0%,rgba(7,5,13,.55) 55%,rgba(7,5,13,.15) 100%),url('${esc(a.capa)}')"` : ''}>${a.capa ? '' : `<i data-lucide="${AULA_ICONES[a.modulo] || 'book-open'}" style="width:26px;height:26px"></i>`}
           <div><p class="aula-mod">${esc(a.modulo)} · aula ${i + 1} de ${lista.length}</p><h1 class="font-display aula-h1">${esc(a.titulo)}</h1>${a.resumo ? `<p class="aula-resumo">${esc(a.resumo)}</p>` : ''}</div></div>
         <div class="aula-corpo">${(a.blocos || []).map(blocoAula).join('')}</div>
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -12284,7 +12286,7 @@ function pageAulas(){
     ${adm && STATE.comForm ? comAdmin() : ''}</div>` : '';
   const mods = aulaModulos().map(([nome, aulas], mi) => `<div class="space-y-3"><h2 class="font-display text-[15px] font-semibold flex items-center gap-2"><i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:16px;height:16px;color:var(--signal)"></i> ${esc(nome)}</h2>
     <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${aulas.map(a => { const ok = STATE.aulasProg.has(a.id); return `<button type="button" class="aula-card surface rounded-xl" onclick="aulaAbrir('${a.id}')">
-      <div class="aula-capa m${mi % 3}"><i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:22px;height:22px"></i>${ok ? '<span class="aula-ok">✓</span>' : ''}${a.publicada ? '' : '<span class="aula-ok" style="background:var(--warn)">rascunho</span>'}</div>
+      <div class="aula-capa m${mi % 3}" ${a.capa ? `style="background-image:url('${esc(a.capa)}');background-size:cover;background-position:center"` : ''}>${a.capa ? '' : `<i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:22px;height:22px"></i>`}${ok ? '<span class="aula-ok">✓</span>' : ''}${a.publicada ? '' : '<span class="aula-ok" style="background:var(--warn)">rascunho</span>'}</div>
       <div class="p-4 text-left"><p class="text-[13.5px] font-medium">${esc(a.titulo)}</p>${a.resumo ? `<p class="text-[12px] mt-1" style="color:var(--text-dim)">${esc(a.resumo)}</p>` : ''}</div></button>`; }).join('')}</div></div>`).join('');
   return `<div class="space-y-6 fade-in">${cab}${prog}${comBloco}${A.length ? mods : '<div class="surface rounded-xl p-8 text-center"><i data-lucide="graduation-cap" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i><p class="font-display text-[15px] font-semibold">As aulas chegam em breve</p></div>'}</div>`;
 }
@@ -12334,11 +12336,22 @@ async function aulaImagem(i, input){
   if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); return; }
   STATE.aulaEd.blocos[i].url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; render();
 }
+async function aulaCapaUpload(input){
+  const file = input.files?.[0]; if(!file) return;
+  if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); return; }
+  if(file.size > 5 * 1024 * 1024){ toast('A imagem precisa ter até 5 MB', 'danger'); return; }
+  const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
+  const caminho = `${STATE.currentUser?.id || 'adm'}/capa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  toast('Enviando imagem…');
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); return; }
+  STATE.aulaEd.capa = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; render();
+}
 async function aulaSalvar(){
   const e = STATE.aulaEd;
   if(!e.titulo.trim() || !e.modulo.trim()){ toast('Preencha módulo e título', 'warn'); return; }
   const blocos = e.blocos.filter(b => (b.t === 'passos' ? (b.itens || []).length : b.t === 'imagem' ? b.url : String(b.v || '').trim()));
-  const row = { modulo: e.modulo.trim().slice(0, 60), titulo: e.titulo.trim().slice(0, 120), resumo: (e.resumo || '').trim().slice(0, 240) || null, ordem: Number(e.ordem) || 0, blocos, publicada: !!e.publicada };
+  const row = { modulo: e.modulo.trim().slice(0, 60), titulo: e.titulo.trim().slice(0, 120), resumo: (e.resumo || '').trim().slice(0, 240) || null, ordem: Number(e.ordem) || 0, blocos, publicada: !!e.publicada, capa: e.capa || null };
   const { data, error } = e.id ? await sb.from('aulas').update(row).eq('id', e.id).select('id').single() : await sb.from('aulas').insert(row).select('id').single();
   if(error){ console.error(error); toast('Não consegui salvar a aula', 'danger'); return; }
   toast('Aula salva'); STATE.aulaEd = null; STATE.aulaAberta = data.id; await loadAulas(); render();
@@ -12368,6 +12381,9 @@ function aulaEditor(){
         <div>${rot('Ordem')}<input class="w-full" type="number" value="${esc(e.ordem)}" oninput="aulaEdSet('ordem', this.value)" /></div></div>
       <div>${rot('Título')}<input class="w-full" maxlength="120" value="${esc(e.titulo)}" oninput="aulaEdSet('titulo', this.value)" /></div>
       <div>${rot('Resumo (aparece no cartão)')}<input class="w-full" maxlength="240" value="${esc(e.resumo || '')}" oninput="aulaEdSet('resumo', this.value)" /></div>
+      <div>${rot('Imagem de capa (opcional)')}${e.capa ? `<img src="${esc(e.capa)}" alt="" style="max-height:120px;border-radius:10px;margin-bottom:8px" />` : ''}
+        <div class="flex flex-wrap gap-2"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="aulaCapaUpload(this)" /> ${e.capa ? 'Trocar capa' : 'Enviar capa'}</label>${e.capa ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="aulaEdSet('capa', null); render()">Remover</button>` : ''}</div>
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Horizontal funciona melhor (16:9). Até 5 MB. Sem capa, o cartão usa a cor do módulo.</p></div>
       <label class="flex items-center gap-2 text-[12.5px]"><input type="checkbox" class="tgl" ${e.publicada ? 'checked' : ''} onchange="aulaEdSet('publicada', this.checked)" /> Publicada (clientes só veem aulas publicadas)</label></div>
     ${e.blocos.map(bloco).join('')}
     <div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-ghost" onclick="aulaBlocoAdd('texto')">+ Texto</button><button class="btn btn-sm btn-ghost" onclick="aulaBlocoAdd('passos')">+ Passo a passo</button><button class="btn btn-sm btn-ghost" onclick="aulaBlocoAdd('dica')">+ Dica</button><button class="btn btn-sm btn-ghost" onclick="aulaBlocoAdd('imagem')">+ Imagem</button></div>
