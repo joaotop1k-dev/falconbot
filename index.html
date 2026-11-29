@@ -2195,6 +2195,9 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 }
 /* geolocalização (Dashboard) */
 .geo-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+/* campos de filtro e busca com contorno visível */
+.campo{border-color:var(--border-strong,rgba(128,128,128,.4)) !important;background:var(--surface-2)}
+.campo:hover{border-color:var(--signal) !important}
 /* Clientes: tabela no computador, cartões no celular */
 .cli-cards{display:none}
 @media (max-width:640px){.cli-tab{display:none}.cli-cards{display:block}}
@@ -9923,8 +9926,11 @@ function pageVipGroups(){
       </div>
 
       ${STATE.vipGroups.length === 0 ? `
-        <div class="surface rounded-xl p-8 text-center text-[13px]" style="color:var(--text-faint)">
-          Nenhum grupo VIP ainda.
+        <div class="surface rounded-xl p-8 text-center">
+          <i data-lucide="shield" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i>
+          <p class="font-display text-[15px] font-semibold">Nenhum grupo VIP ainda</p>
+          <p class="text-[12.5px] mt-1" style="color:var(--text-dim)">Adicione o bot como administrador do grupo e ele aparece aqui sozinho.</p>
+          ${STATE.bots.length ? `<button class="btn btn-primary mt-4" onclick="openModal('addVipGroup')">Adicionar grupo</button>` : `<button class="btn btn-primary mt-4" onclick="go('bots')">Conectar um bot</button>`}
         </div>` : `
       <div class="grid gap-4 md:grid-cols-2">
         ${STATE.vipGroups.map(g => {
@@ -12250,7 +12256,7 @@ function pageMetas(){
         <span style="color:${bateu ? 'var(--pulse)' : 'var(--text-dim)'}">${bateu ? 'Meta batida!' + (m.premio ? ' Hora do prêmio: ' + esc(m.premio) : '') : 'Faltam ' + moeda(falta)}</span></div></div>`;
   };
   const metas = M === undefined ? '<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p>'
-    : !M.length ? `<div class="surface rounded-xl p-8 text-center"><p class="font-display text-[15px] font-semibold">Nenhuma meta ainda</p><p class="text-[12.5px] mt-1" style="color:var(--text-dim)">Crie uma meta e acompanhe o progresso aqui.</p></div>`
+    : !M.length ? `<div class="surface rounded-xl p-8 text-center"><i data-lucide="target" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i><p class="font-display text-[15px] font-semibold">Nenhuma meta ainda</p><p class="text-[12.5px] mt-1" style="color:var(--text-dim)">Crie uma meta e acompanhe o progresso aqui.</p><button class="btn btn-primary mt-4" onclick="STATE.metaForm = true; render()">Criar primeira meta</button></div>`
     : `<div class="space-y-3">${M.map(card).join('')}</div>`;
   const V = STATE.vendasLog;
   const log = `<div class="surface rounded-xl p-5"><div class="flex items-center justify-between mb-3"><p class="font-display text-[14px] font-semibold flex items-center gap-2"><span style="width:8px;height:8px;border-radius:99px;background:var(--pulse);display:inline-block"></span> Vendas ao vivo</p><span class="text-[11.5px]" style="color:var(--text-faint)">atualiza sozinho</span></div>
@@ -12275,13 +12281,13 @@ function pageFinanceiro(){
   const cab = pageHeader('wallet', 'Financeiro', 'Quanto entrou, de onde veio e quanto dos PIX virou venda.');
   const filtros = `<div class="flex flex-wrap items-center gap-3">
     <div class="seg" role="group" aria-label="Período">${periodos.map(([d, l]) => `<button type="button" class="${STATE.finDias === d ? 'on' : ''}" onclick="setFin('finDias', ${d})">${l}</button>`).join('')}</div>
-    ${STATE.bots.length > 1 ? `<select class="w-auto" onchange="setFin('finBot', this.value)"><option value="">Todos os bots</option>${STATE.bots.map(b => `<option value="${b.id}" ${STATE.finBot === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}</div>`;
+    ${STATE.bots.length > 1 ? `<select class="w-auto campo" onchange="setFin('finBot', this.value)"><option value="">Todos os bots</option>${STATE.bots.map(b => `<option value="${b.id}" ${STATE.finBot === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}</div>`;
   const F = STATE.fin;
   if(F === undefined) return `<div class="space-y-6 fade-in">${cab}${filtros}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
   if(F === null) return `<div class="space-y-6 fade-in">${cab}${filtros}<p class="text-[13px]" style="color:var(--danger)">Não consegui carregar. Tente de novo.</p></div>`;
   const kpi = (r, v, s) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p>${s ? `<p class="text-[11.5px] mt-0.5" style="color:var(--text-faint)">${s}</p>` : ''}</div>`;
   const conv = F.gerados ? Math.round(F.pagos / F.gerados * 100) : 0;
-  const kpis = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+  const kpis = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
     ${kpi('Receita', moeda(F.receita), `${F.pagos} venda${F.pagos === 1 ? '' : 's'} paga${F.pagos === 1 ? '' : 's'}`)}
     ${kpi('Ticket médio', moeda(F.ticket))}
     ${kpi('Clientes', F.clientes)}
@@ -12327,8 +12333,8 @@ function pageClientes(){
     `<button class="btn btn-ghost" onclick="clientesCsv()"><i data-lucide="download" style="width:14px;height:14px"></i> Exportar CSV</button>`);
   const filtros = `<div class="flex flex-wrap items-center gap-3">
     <div class="seg" role="group" aria-label="Período">${periodos.map(([d, l]) => `<button type="button" class="${STATE.clientesDias === d ? 'on' : ''}" onclick="setClientes('clientesDias', ${d})">${l}</button>`).join('')}</div>
-    ${STATE.bots.length > 1 ? `<select class="w-auto" onchange="setClientes('clientesBot', this.value)"><option value="">Todos os bots</option>${STATE.bots.map(b => `<option value="${b.id}" ${STATE.clientesBot === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}
-    <input class="w-auto" style="min-width:200px" placeholder="Buscar nome ou @usuário" value="${esc(STATE.clientesBusca)}" oninput="STATE.clientesBusca=this.value; clearTimeout(window._cb); window._cb=setTimeout(()=>{ const p=this.selectionStart; render(); const i=document.querySelector('input[placeholder^=Buscar]'); if(i){ i.focus(); i.setSelectionRange(p,p); } }, 250)" /></div>`;
+    ${STATE.bots.length > 1 ? `<select class="w-auto campo" onchange="setClientes('clientesBot', this.value)"><option value="">Todos os bots</option>${STATE.bots.map(b => `<option value="${b.id}" ${STATE.clientesBot === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}
+    <input class="w-auto campo" style="min-width:200px" placeholder="Buscar nome ou @usuário" value="${esc(STATE.clientesBusca)}" oninput="STATE.clientesBusca=this.value; clearTimeout(window._cb); window._cb=setTimeout(()=>{ const p=this.selectionStart; render(); const i=document.querySelector('input[placeholder^=Buscar]'); if(i){ i.focus(); i.setSelectionRange(p,p); } }, 250)" /></div>`;
   const C = STATE.clientes;
   if(C === undefined) return `<div class="space-y-6 fade-in">${cab}${filtros}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
   const q = STATE.clientesBusca.trim().toLowerCase().replace(/^@/, '');
@@ -12336,9 +12342,13 @@ function pageClientes(){
   const totalGeral = C.reduce((t, c) => t + c.total, 0);
   const recorrentes = C.filter(c => c.compras > 1).length;
   const kpi = (r, v) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p></div>`;
-  const resumo = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+  const resumo = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
     ${kpi('Clientes que compraram', C.length)}${kpi('Receita deles', moeda(totalGeral))}${kpi('Compraram mais de uma vez', C.length ? `${recorrentes} (${Math.round(recorrentes / C.length * 100)}%)` : '0')}</div>`;
-  if(!C.length) return `<div class="space-y-6 fade-in">${cab}${filtros}<div class="surface rounded-xl p-10 text-center"><p class="font-display text-[16px] font-semibold">Nenhuma compra nesse período</p></div></div>`;
+  if(!C.length) return `<div class="space-y-6 fade-in">${cab}${filtros}<div class="surface rounded-xl p-10 text-center">
+    <i data-lucide="users" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i>
+    <p class="font-display text-[16px] font-semibold">Nenhuma compra nesse período</p>
+    <p class="text-[13px] mt-1.5" style="color:var(--text-dim)">Quando alguém pagar, aparece aqui, do maior comprador para o menor.</p>
+    <div class="flex flex-wrap justify-center gap-2 mt-4"><button class="btn btn-primary" onclick="go('telas')">Criar uma tela de venda</button><button class="btn btn-ghost" onclick="go('plans')">Ver planos</button></div></div></div>`;
   const data = d => d ? new Date(d).toLocaleDateString('pt-BR') : '—';
   const linhas = L.map(c => { const pos = C.indexOf(c) + 1; return `<tr style="border-top:1px solid var(--line, rgba(128,128,128,.18))">
       <td class="py-2.5 pr-3 text-[12px]" style="color:var(--text-faint)">${pos <= 3 ? ['🥇','🥈','🥉'][pos - 1] : pos}</td>
@@ -12437,7 +12447,8 @@ function pageEstoque(){
   if(!L.length && !STATE.estoqueForm) return `<div class="space-y-6 fade-in">${cab}<div class="surface rounded-xl p-10 text-center">
       <i data-lucide="package" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i>
       <p class="font-display text-[16px] font-semibold">Nenhum estoque ainda</p>
-      <p class="text-[13px] mt-1.5" style="color:var(--text-dim)">Crie um estoque, cole os itens e escolha "Estoque" como destino da entrega ao criar um plano.</p></div></div>`;
+      <p class="text-[13px] mt-1.5" style="color:var(--text-dim)">Crie um estoque, cole os itens e escolha "Estoque" como destino da entrega ao criar um plano.</p>
+      <button class="btn btn-primary mt-4" onclick="STATE.estoqueForm = true; render()">Criar primeiro estoque</button></div></div>`;
   const card = (e) => {
     const aberto = STATE.estoqueAberto === e.id;
     const botNome = (STATE.bots.find(b => b.id === e.bot_id) || {}).name || '';
