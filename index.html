@@ -2195,6 +2195,13 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 }
 /* geolocalização (Dashboard) */
 .geo-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+/* tooltip animado dos gráficos e do mapa do Dashboard */
+#dash-tip{position:fixed;z-index:300;pointer-events:none;opacity:0;transform:translateY(8px) scale(.94);transition:opacity .16s ease,transform .18s cubic-bezier(.2,.8,.3,1);background:var(--surface-2);border:1px solid var(--border-strong,var(--border));border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:240px}
+#dash-tip.on{opacity:1;transform:none}
+#dash-tip b{display:block;font-size:12.5px;margin-bottom:2px}
+.pt-linha{opacity:0;transition:opacity .15s}.pt-dot{transition:r .18s cubic-bezier(.2,.8,.3,1),opacity .15s}.pt-dot:not(.tem){opacity:0}
+.pt:hover .pt-linha{opacity:.55}.pt:hover .pt-dot{r:6;opacity:1}
+.geo-map path{transition:filter .15s,stroke-width .15s}.geo-map path:hover{filter:brightness(1.35);stroke-width:1.6}
 .geo-mapa-caixa{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
 .geo-map{width:100%;max-width:340px;height:auto}
 .geo-map path{fill:var(--c,var(--surface-3));stroke:var(--border);stroke-width:.7;stroke-linejoin:round;transition:fill .2s,stroke .15s;cursor:default}
@@ -3525,6 +3532,30 @@ function go(id){
   if(id==='integracoes') loadIntegracoes().then(render);
 }
 
+/* Tooltip único (delegação): qualquer elemento com data-tip mostra um balão animado; a 1ª linha é o título */
+(function(){
+  let tip = null;
+  const get = () => tip || (tip = (() => { const t = document.createElement('div'); t.id = 'dash-tip'; document.body.appendChild(t); return t; })());
+  const mover = (ev) => {
+    const t = get(), w = t.offsetWidth, h = t.offsetHeight;
+    let x = ev.clientX + 14, y = ev.clientY - h - 12;
+    if(x + w > innerWidth - 8) x = ev.clientX - w - 14;
+    if(y < 8) y = ev.clientY + 18;
+    t.style.left = Math.max(8, x) + 'px'; t.style.top = y + 'px';
+  };
+  document.addEventListener('mouseover', ev => {
+    const el = ev.target.closest && ev.target.closest('[data-tip]'); if(!el) return;
+    const t = get(); t.textContent = '';
+    String(el.getAttribute('data-tip')).split('\n').forEach((l, i) => { const n = document.createElement(i === 0 ? 'b' : 'div'); n.textContent = l; t.appendChild(n); });
+    mover(ev); t.classList.add('on');
+  });
+  document.addEventListener('mousemove', ev => { if(tip && tip.classList.contains('on')) mover(ev); });
+  document.addEventListener('mouseout', ev => {
+    const el = ev.target.closest && ev.target.closest('[data-tip]');
+    if(el && tip && !(ev.relatedTarget && el.contains(ev.relatedTarget))) tip.classList.remove('on');
+  });
+})();
+
 function setDashPeriodo(p){ STATE.dashPeriodo = p; render(); loadGeo().then(render); }
 async function setDashBot(id){
   STATE.dashBot = id || '';
@@ -3794,8 +3825,12 @@ function graficoReceita(serie){
   const pts = serie.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`);
   const area = pts.length ? `<polygon points="${L},${y(0).toFixed(1)} ${pts.join(' ')} ${x(n - 1).toFixed(1)},${y(0).toFixed(1)}" fill="url(#gradReceita)"/>` : '';
   const linha = pts.length ? `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--signal)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : '';
-  const bolas = serie.map((p, i) => p.v > 0
-    ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.4" fill="var(--signal)"><title>${p.l}: ${oculto ? '•••' : moeda(p.v)}</title></circle>` : '').join('');
+  // cada ponto vira uma faixa de passagem: ao passar o mouse aparece o valor (com animação), uma guia vertical e o ponto cresce
+  const passoX = n > 1 ? (W - L - R) / (n - 1) : (W - L - R);
+  const bolas = serie.map((p, i) => `<g class="pt">
+      <rect class="pt-hit" x="${(x(i) - passoX / 2).toFixed(1)}" y="${T}" width="${passoX.toFixed(1)}" height="${H - T - B}" fill="transparent" data-tip="${esc(p.l + '\n' + (oculto ? '•••' : moeda(p.v)))}"/>
+      <line class="pt-linha" x1="${x(i).toFixed(1)}" y1="${T}" x2="${x(i).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--signal)" stroke-width="1" stroke-dasharray="3 3"/>
+      <circle class="pt-dot ${p.v > 0 ? 'tem' : ''}" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.4" fill="var(--signal)"/></g>`).join('');
   return `
     <svg viewBox="0 0 ${W} ${H}" class="w-full" style="height:auto;max-height:270px">
       <defs><linearGradient id="gradReceita" x1="0" y1="0" x2="0" y2="1">
@@ -12023,8 +12058,8 @@ function blocoGeo(){
   const mapa = Object.entries(BR_MAPA).map(([uf, d]) => {
     const r = porUf[uf];
     const pct = r ? Math.round(30 + 70 * r.starts / max) : 0;
-    const dica = r ? `${UF_NOME[uf]}: ${r.starts} ${r.starts===1?'start':'starts'}, ${r.vendas} ${r.vendas===1?'venda':'vendas'}` : `${UF_NOME[uf]}: sem dados`;
-    return `<path d="${d}" style="${r ? `--c:color-mix(in srgb, var(--signal) ${pct}%, var(--surface-3))` : ''}"><title>${esc(dica)}</title></path>`;
+    const dica = r ? `${UF_NOME[uf]} (${uf})\n${r.starts} ${r.starts===1?'start':'starts'}\n${r.vendas} ${r.vendas===1?'pessoa comprou':'pessoas compraram'}${r.receita ? '\n' + (STATE.dashOculto ? '•••' : moeda(r.receita)) : ''}` : `${UF_NOME[uf]} (${uf})\nSem dados no período`;
+    return `<path d="${d}" data-tip="${esc(dica)}" style="${r ? `--c:color-mix(in srgb, var(--signal) ${pct}%, var(--surface-3))` : ''}"></path>`;
   }).join('');
   return `<div class="surface rounded-xl p-5">${cabeca}
     <div class="geo-grade">
