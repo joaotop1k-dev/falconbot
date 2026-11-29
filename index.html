@@ -2195,6 +2195,30 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 }
 /* geolocalização (Dashboard) */
 .geo-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+/* Aulas: capas e leitor no tema do painel */
+.aula-card{display:block;overflow:hidden;cursor:pointer;text-align:left;padding:0;transition:transform .18s,box-shadow .18s,border-color .18s}
+.aula-card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.35);border-color:var(--signal)}
+.aula-capa{position:relative;height:92px;display:flex;align-items:center;justify-content:center;color:#fff}
+.aula-capa.m0{background:linear-gradient(135deg,#f97316,#b45309)}
+.aula-capa.m1{background:linear-gradient(135deg,#a855f7,#6d28d9)}
+.aula-capa.m2{background:linear-gradient(135deg,#10b981,#047857)}
+.aula-ok{position:absolute;top:8px;right:8px;background:var(--pulse,#10b981);color:#04130d;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px}
+.aula-com{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.aula-com:hover{border-color:var(--signal);transform:translateY(-2px)}
+.aula-leitor{max-width:760px}
+.aula-capa-grande{display:flex;gap:16px;align-items:flex-start;padding:22px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#f97316,#9a3412)}
+.aula-capa-grande svg{flex-shrink:0;margin-top:4px}
+.aula-mod{font-size:11.5px;opacity:.85;text-transform:uppercase;letter-spacing:.06em}
+.aula-h1{font-size:22px;font-weight:700;line-height:1.2;margin-top:4px}
+.aula-resumo{font-size:13.5px;opacity:.9;margin-top:6px}
+.aula-corpo{display:flex;flex-direction:column;gap:18px}
+.aula-p{font-size:14.5px;line-height:1.7;color:var(--text)}
+.aula-passos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.aula-passos li{display:flex;gap:12px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.55}
+.aula-num{flex-shrink:0;width:26px;height:26px;border-radius:99px;background:var(--signal,#f97316);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.aula-dica{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;background:var(--signal-dim,rgba(249,115,22,.12));border:1px solid var(--signal-border-tint,rgba(249,115,22,.35));color:var(--text);font-size:13.5px;line-height:1.6}
+.aula-dica svg{color:var(--signal);margin-top:2px}
+.aula-fig{margin:0}.aula-fig img{width:100%;border-radius:14px;border:1px solid var(--border);display:block}.aula-fig figcaption{font-size:12px;color:var(--text-faint);margin-top:6px;text-align:center}
 /* campos de filtro e busca com contorno visível */
 .campo{border-color:var(--border-strong,rgba(128,128,128,.4)) !important;background:var(--surface-2)}
 .campo:hover{border-color:var(--signal) !important}
@@ -3369,6 +3393,7 @@ function toast(msg, kind='ok'){
 const NAV = [
   { grupo:'Principal', id:'dashboard',     label:'Dashboard',    icon:'layout-dashboard' },
   { grupo:'Principal', id:'pendencias',    label:'Pendências',   icon:'alert-triangle' },
+  { grupo:'Principal', id:'aulas',         label:'Aulas',        icon:'graduation-cap' },
   { grupo:'Principal', id:'bots',          label:'Bots',         icon:'bot' },
   { grupo:'Principal', id:'clonar',        label:'Clonar bot',   icon:'copy', raro:true },
   { grupo:'Principal', id:'flows',         label:'Automações',   icon:'zap' },
@@ -3525,6 +3550,7 @@ function go(id){
   if(id==='vipgroups'){ STATE.gpostForm = false; loadGrupoPosts().then(render); }
   if(id==='estoque'){ STATE.estoqueForm = false; STATE.estoqueAberto = null; loadEstoques().then(render); }
   if(id==='plans') loadEstoques().then(render);
+  if(id==='aulas'){ STATE.aulaAberta = null; STATE.aulaEd = null; STATE.comForm = false; loadAulas().then(render); }
   if(id==='metas'){ STATE.metaForm = false; Promise.all([loadMetas(), loadVendasLog()]).then(render); metasIniciar(); }
   if(id==='financeiro'){ STATE.fin = undefined; loadFinanceiro().then(render); }
   if(id==='clientes'){ STATE.clientes = undefined; STATE.clientesBusca = ''; loadClientes().then(render); }
@@ -12179,6 +12205,175 @@ function pagePendencias(){
     ${medias.length ? `<div class="space-y-3"><p class="text-[12px] font-medium" style="color:var(--warn)">Para ajustar (${medias.length})</p>${medias.map(card).join('')}</div>` : ''}</div>`;
 }
 
+/* ---- Aulas e comunidade: aulas em texto e imagem no tema do painel, com progresso por usuário. Só o administrador da plataforma edita. ---- */
+STATE.aulas = undefined; STATE.aulasProg = new Set(); STATE.comunidade = []; STATE.aulaAberta = null; STATE.aulaEd = null; STATE.souAdmin = null; STATE.comForm = false;
+const AULA_ICONES = { 'Primeiros passos':'rocket', 'Vender':'shopping-cart', 'Crescer':'trending-up' };
+async function loadAulas(){
+  const [a, p, c, adm] = await Promise.all([
+    sb.from('aulas').select('id,modulo,titulo,resumo,ordem,blocos,publicada').order('ordem'),
+    sb.from('aulas_progresso').select('aula_id'),
+    sb.from('comunidade_links').select('id,titulo,descricao,url,icone,ordem,ativo').order('ordem'),
+    STATE.souAdmin === null ? sb.rpc('is_platform_admin') : Promise.resolve({ data: STATE.souAdmin }),
+  ]);
+  if(a.error) console.error('[aulas]', a.error.message);
+  STATE.aulas = a.data || [];
+  STATE.aulasProg = new Set((p.data || []).map(x => x.aula_id));
+  STATE.comunidade = c.data || [];
+  STATE.souAdmin = adm.data === true;
+}
+function aulaModulos(){
+  const m = new Map();
+  (STATE.aulas || []).forEach(a => { if(!m.has(a.modulo)) m.set(a.modulo, []); m.get(a.modulo).push(a); });
+  return [...m.entries()];
+}
+function aulaAbrir(id){ STATE.aulaAberta = id; STATE.aulaEd = null; render(); window.scrollTo?.(0, 0); document.getElementById('main-scroll')?.scrollTo?.(0, 0); }
+function aulaFechar(){ STATE.aulaAberta = null; STATE.aulaEd = null; render(); }
+async function aulaConcluir(id){
+  const feita = STATE.aulasProg.has(id);
+  const { error } = feita ? await sb.from('aulas_progresso').delete().eq('aula_id', id) : await sb.from('aulas_progresso').insert({ aula_id: id });
+  if(error){ console.error(error); toast('Não consegui salvar o progresso', 'danger'); return; }
+  if(feita) STATE.aulasProg.delete(id); else STATE.aulasProg.add(id);
+  if(!feita){ toast('Aula concluída'); }
+  render();
+}
+function blocoAula(b){
+  if(!b || typeof b !== 'object') return '';
+  if(b.t === 'texto') return `<p class="aula-p">${esc(b.v || '').replace(/\n/g, '<br>')}</p>`;
+  if(b.t === 'passos') return `<ol class="aula-passos">${(b.itens || []).map((x, i) => `<li><span class="aula-num">${i + 1}</span><span>${esc(x)}</span></li>`).join('')}</ol>`;
+  if(b.t === 'dica') return `<div class="aula-dica"><i data-lucide="lightbulb" style="width:18px;height:18px;flex-shrink:0"></i><p>${esc(b.v || '')}</p></div>`;
+  if(b.t === 'imagem' && /^https:\/\//.test(b.url || '')) return `<figure class="aula-fig"><img src="${esc(b.url)}" alt="${esc(b.legenda || '')}" loading="lazy" />${b.legenda ? `<figcaption>${esc(b.legenda)}</figcaption>` : ''}</figure>`;
+  return '';
+}
+function pageAulas(){
+  if(STATE.aulaEd) return aulaEditor();
+  const A = STATE.aulas;
+  const adm = STATE.souAdmin === true;
+  if(STATE.aulaAberta && A){
+    const lista = A, i = lista.findIndex(x => x.id === STATE.aulaAberta), a = lista[i];
+    if(a){
+      const feita = STATE.aulasProg.has(a.id), ant = lista[i - 1], prox = lista[i + 1];
+      return `<div class="space-y-6 fade-in aula-leitor">
+        <button class="btn btn-sm btn-ghost" onclick="aulaFechar()"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Todas as aulas</button>
+        <div class="aula-capa-grande"><i data-lucide="${AULA_ICONES[a.modulo] || 'book-open'}" style="width:26px;height:26px"></i>
+          <div><p class="aula-mod">${esc(a.modulo)} · aula ${i + 1} de ${lista.length}</p><h1 class="font-display aula-h1">${esc(a.titulo)}</h1>${a.resumo ? `<p class="aula-resumo">${esc(a.resumo)}</p>` : ''}</div></div>
+        <div class="aula-corpo">${(a.blocos || []).map(blocoAula).join('')}</div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex gap-2">${ant ? `<button class="btn btn-ghost" onclick="aulaAbrir('${ant.id}')">← ${esc(ant.titulo)}</button>` : ''}</div>
+          <div class="flex flex-wrap gap-2">
+            ${adm ? `<button class="btn btn-ghost" onclick="aulaEditar('${a.id}')">Editar aula</button>` : ''}
+            <button class="btn ${feita ? 'btn-ghost' : 'btn-primary'}" onclick="aulaConcluir('${a.id}')">${feita ? '✓ Concluída (desmarcar)' : 'Marcar como concluída'}</button>
+            ${prox ? `<button class="btn btn-ghost" onclick="aulaAbrir('${prox.id}')">${esc(prox.titulo)} →</button>` : ''}</div></div></div>`;
+    }
+  }
+  const cab = pageHeader('graduation-cap', 'Aulas e comunidade', 'Aprenda a usar a plataforma, passo a passo, e fale com quem também vende.',
+    adm ? `<button class="btn btn-primary" onclick="aulaEditar(null)"><i data-lucide="plus" style="width:14px;height:14px"></i> Nova aula</button>` : '');
+  if(A === undefined) return `<div class="space-y-6 fade-in">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  const total = A.length, feitas = A.filter(a => STATE.aulasProg.has(a.id)).length;
+  const pct = total ? Math.round(feitas / total * 100) : 0;
+  const prog = total ? `<div class="surface rounded-xl p-5"><div class="flex items-center justify-between gap-3 mb-2"><p class="font-display text-[14px] font-semibold">Seu progresso</p><span class="text-[12.5px]" style="color:var(--text-dim)">${feitas} de ${total} aulas</span></div>
+    <div style="height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct === 100 ? 'var(--pulse)' : 'var(--signal, #f97316)'};border-radius:99px;transition:width .4s"></div></div>
+    ${pct === 100 ? '<p class="text-[12px] mt-2" style="color:var(--pulse)">Você concluiu todas as aulas. 🎉</p>' : (() => { const n = A.find(a => !STATE.aulasProg.has(a.id)); return n ? `<button class="btn btn-sm btn-primary mt-3" onclick="aulaAbrir('${n.id}')">${feitas ? 'Continuar' : 'Começar'}: ${esc(n.titulo)}</button>` : ''; })()}</div>` : '';
+  const com = STATE.comunidade || [];
+  const comBloco = (com.length || adm) ? `<div class="space-y-3"><div class="flex items-center justify-between gap-3"><h2 class="font-display text-[15px] font-semibold">Comunidade</h2>
+      ${adm ? `<button class="btn btn-sm btn-ghost" onclick="STATE.comForm = !STATE.comForm; render()">${STATE.comForm ? 'Fechar' : 'Gerenciar links'}</button>` : ''}</div>
+    ${com.length ? `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${com.map(l => `<a class="aula-com surface rounded-xl p-4" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" style="${l.ativo ? '' : 'opacity:.5'}">
+        <i data-lucide="${esc(l.icone || 'users')}" style="width:20px;height:20px;color:var(--signal)"></i>
+        <div class="min-w-0"><p class="text-[13.5px] font-medium">${esc(l.titulo)}</p>${l.descricao ? `<p class="text-[12px]" style="color:var(--text-dim)">${esc(l.descricao)}</p>` : ''}</div>
+        <i data-lucide="external-link" style="width:14px;height:14px;color:var(--text-faint);margin-left:auto;flex-shrink:0"></i></a>`).join('')}</div>`
+      : '<div class="surface rounded-xl p-5 text-[12.5px]" style="color:var(--text-faint)">Nenhum link ainda. Use Gerenciar links para adicionar o grupo da comunidade.</div>'}
+    ${adm && STATE.comForm ? comAdmin() : ''}</div>` : '';
+  const mods = aulaModulos().map(([nome, aulas], mi) => `<div class="space-y-3"><h2 class="font-display text-[15px] font-semibold flex items-center gap-2"><i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:16px;height:16px;color:var(--signal)"></i> ${esc(nome)}</h2>
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${aulas.map(a => { const ok = STATE.aulasProg.has(a.id); return `<button type="button" class="aula-card surface rounded-xl" onclick="aulaAbrir('${a.id}')">
+      <div class="aula-capa m${mi % 3}"><i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:22px;height:22px"></i>${ok ? '<span class="aula-ok">✓</span>' : ''}${a.publicada ? '' : '<span class="aula-ok" style="background:var(--warn)">rascunho</span>'}</div>
+      <div class="p-4 text-left"><p class="text-[13.5px] font-medium">${esc(a.titulo)}</p>${a.resumo ? `<p class="text-[12px] mt-1" style="color:var(--text-dim)">${esc(a.resumo)}</p>` : ''}</div></button>`; }).join('')}</div></div>`).join('');
+  return `<div class="space-y-6 fade-in">${cab}${prog}${comBloco}${A.length ? mods : '<div class="surface rounded-xl p-8 text-center"><i data-lucide="graduation-cap" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i><p class="font-display text-[15px] font-semibold">As aulas chegam em breve</p></div>'}</div>`;
+}
+/* administrador: links da comunidade */
+function comAdmin(){
+  const L = STATE.comunidade || [];
+  return `<div class="surface rounded-xl p-5 space-y-3">
+    ${L.map(l => `<div class="flex items-center justify-between gap-3 text-[12.5px]"><span class="truncate"><b>${esc(l.titulo)}</b> · ${esc(l.url)}</span><button class="btn btn-sm btn-danger-ghost" onclick="comExcluir('${l.id}')"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div>`).join('')}
+    <div class="grid gap-2" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+      <input id="com-t" class="w-full" maxlength="60" placeholder="Título (ex.: Comunidade no Telegram)" />
+      <input id="com-u" class="w-full" inputmode="url" placeholder="https://t.me/..." />
+      <input id="com-d" class="w-full" maxlength="160" placeholder="Descrição (opcional)" /></div>
+    <button class="btn btn-primary" onclick="comAdicionar()">Adicionar link</button></div>`;
+}
+async function comAdicionar(){
+  const titulo = document.getElementById('com-t')?.value.trim(), url = document.getElementById('com-u')?.value.trim(), descricao = document.getElementById('com-d')?.value.trim();
+  if(!titulo || titulo.length < 2){ toast('Dê um título ao link', 'warn'); return; }
+  if(!/^https:\/\//i.test(url || '')){ toast('O link precisa começar com https://', 'warn'); return; }
+  const icone = /t\.me|telegram/i.test(url) ? 'send' : /wa\.me|whatsapp/i.test(url) ? 'message-circle' : /discord/i.test(url) ? 'users' : 'link';
+  const { error } = await sb.from('comunidade_links').insert({ titulo, url, descricao: descricao || null, icone, ordem: (STATE.comunidade || []).length + 1 });
+  if(error){ console.error(error); toast('Não consegui salvar o link', 'danger'); return; }
+  toast('Link adicionado'); await loadAulas(); render();
+}
+async function comExcluir(id){
+  if(!confirm('Remover este link?')) return;
+  await sb.from('comunidade_links').delete().eq('id', id); await loadAulas(); render();
+}
+/* administrador: editor de aula */
+function aulaEditar(id){
+  const a = id ? STATE.aulas.find(x => x.id === id) : null;
+  STATE.aulaEd = a ? JSON.parse(JSON.stringify(a)) : { id:null, modulo: aulaModulos().slice(-1)[0]?.[0] || 'Primeiros passos', titulo:'', resumo:'', ordem:(STATE.aulas || []).length + 1, blocos:[{ t:'texto', v:'' }], publicada:true };
+  render();
+}
+function aulaEdSet(c, v){ STATE.aulaEd[c] = v; }
+function aulaBlocoAdd(t){ STATE.aulaEd.blocos.push(t === 'passos' ? { t, itens:[''] } : t === 'imagem' ? { t, url:'', legenda:'' } : { t, v:'' }); render(); }
+function aulaBlocoDel(i){ STATE.aulaEd.blocos.splice(i, 1); render(); }
+function aulaBlocoMover(i, d){ const b = STATE.aulaEd.blocos, j = i + d; if(j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j], b[i]]; render(); }
+function aulaBlocoSet(i, campo, v){ const b = STATE.aulaEd.blocos[i]; if(campo === 'itens') b.itens = String(v).split('\n').map(s => s.trim()).filter(Boolean); else b[campo] = v; }
+async function aulaImagem(i, input){
+  const file = input.files?.[0]; if(!file) return;
+  if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); return; }
+  if(file.size > 5 * 1024 * 1024){ toast('A imagem precisa ter até 5 MB', 'danger'); return; }
+  const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
+  const caminho = `${STATE.currentUser?.id || 'adm'}/aula-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  toast('Enviando imagem…');
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); return; }
+  STATE.aulaEd.blocos[i].url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; render();
+}
+async function aulaSalvar(){
+  const e = STATE.aulaEd;
+  if(!e.titulo.trim() || !e.modulo.trim()){ toast('Preencha módulo e título', 'warn'); return; }
+  const blocos = e.blocos.filter(b => (b.t === 'passos' ? (b.itens || []).length : b.t === 'imagem' ? b.url : String(b.v || '').trim()));
+  const row = { modulo: e.modulo.trim().slice(0, 60), titulo: e.titulo.trim().slice(0, 120), resumo: (e.resumo || '').trim().slice(0, 240) || null, ordem: Number(e.ordem) || 0, blocos, publicada: !!e.publicada };
+  const { data, error } = e.id ? await sb.from('aulas').update(row).eq('id', e.id).select('id').single() : await sb.from('aulas').insert(row).select('id').single();
+  if(error){ console.error(error); toast('Não consegui salvar a aula', 'danger'); return; }
+  toast('Aula salva'); STATE.aulaEd = null; STATE.aulaAberta = data.id; await loadAulas(); render();
+}
+async function aulaExcluir(){
+  const e = STATE.aulaEd; if(!e?.id) return;
+  if(!confirm('Excluir esta aula? Isso não pode ser desfeito.')) return;
+  const { error } = await sb.from('aulas').delete().eq('id', e.id);
+  if(error){ toast('Não consegui excluir', 'danger'); return; }
+  STATE.aulaEd = null; STATE.aulaAberta = null; await loadAulas(); render();
+}
+function aulaEditor(){
+  const e = STATE.aulaEd;
+  const mods = aulaModulos().map(([n]) => `<option value="${esc(n)}"></option>`).join('');
+  const rot = t => `<label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">${t}</label>`;
+  const bloco = (b, i) => `<div class="surface rounded-xl p-4 space-y-2"><div class="flex items-center justify-between gap-2"><span class="text-[12px] font-medium" style="color:var(--signal)">${{ texto:'Texto', passos:'Passo a passo', dica:'Dica', imagem:'Imagem' }[b.t] || b.t}</span>
+      <div class="flex gap-1"><button class="btn btn-sm btn-ghost" onclick="aulaBlocoMover(${i},-1)">↑</button><button class="btn btn-sm btn-ghost" onclick="aulaBlocoMover(${i},1)">↓</button><button class="btn btn-sm btn-danger-ghost" onclick="aulaBlocoDel(${i})"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div></div>
+    ${b.t === 'passos' ? `<textarea rows="5" class="w-full" placeholder="Um passo por linha" oninput="aulaBlocoSet(${i},'itens',this.value)">${esc((b.itens || []).join('\n'))}</textarea>`
+      : b.t === 'imagem' ? `${b.url ? `<img src="${esc(b.url)}" alt="" style="max-height:180px;border-radius:10px" />` : ''}<label class="btn btn-sm btn-ghost" style="width:fit-content"><input type="file" accept="image/*" style="display:none" onchange="aulaImagem(${i}, this)" /> ${b.url ? 'Trocar imagem' : 'Enviar imagem'}</label>
+        <input class="w-full" maxlength="160" placeholder="Legenda (opcional)" value="${esc(b.legenda || '')}" oninput="aulaBlocoSet(${i},'legenda',this.value)" />`
+      : `<textarea rows="4" class="w-full" placeholder="${b.t === 'dica' ? 'Uma dica curta' : 'Escreva o texto'}" oninput="aulaBlocoSet(${i},'v',this.value)">${esc(b.v || '')}</textarea>`}</div>`;
+  return `<div class="space-y-5 fade-in" style="max-width:760px">
+    <div class="flex items-center justify-between gap-3"><h1 class="font-display text-[20px] font-semibold">${e.id ? 'Editar aula' : 'Nova aula'}</h1><button class="btn btn-sm btn-ghost" onclick="STATE.aulaEd=null; render()">Cancelar</button></div>
+    <div class="surface rounded-xl p-5 space-y-3">
+      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div>${rot('Módulo')}<input class="w-full" list="aula-mods" maxlength="60" value="${esc(e.modulo)}" oninput="aulaEdSet('modulo', this.value)" /><datalist id="aula-mods">${mods}</datalist></div>
+        <div>${rot('Ordem')}<input class="w-full" type="number" value="${esc(e.ordem)}" oninput="aulaEdSet('ordem', this.value)" /></div></div>
+      <div>${rot('Título')}<input class="w-full" maxlength="120" value="${esc(e.titulo)}" oninput="aulaEdSet('titulo', this.value)" /></div>
+      <div>${rot('Resumo (aparece no cartão)')}<input class="w-full" maxlength="240" value="${esc(e.resumo || '')}" oninput="aulaEdSet('resumo', this.value)" /></div>
+      <label class="flex items-center gap-2 text-[12.5px]"><input type="checkbox" class="tgl" ${e.publicada ? 'checked' : ''} onchange="aulaEdSet('publicada', this.checked)" /> Publicada (clientes só veem aulas publicadas)</label></div>
+    ${e.blocos.map(bloco).join('')}
+    <div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-ghost" onclick="aulaBlocoAdd('texto')">+ Texto</button><button class="btn btn-sm btn-ghost" onclick="aulaBlocoAdd('passos')">+ Passo a passo</button><button class="btn btn-sm btn-ghost" onclick="aulaBlocoAdd('dica')">+ Dica</button><button class="btn btn-sm btn-ghost" onclick="aulaBlocoAdd('imagem')">+ Imagem</button></div>
+    <div class="flex flex-wrap justify-between gap-2"><div>${e.id ? '<button class="btn btn-danger-ghost" onclick="aulaExcluir()">Excluir aula</button>' : ''}</div><button class="btn btn-primary" onclick="aulaSalvar()">Salvar aula</button></div></div>`;
+}
+
 /* ---- Metas e prêmios + vendas ao vivo: meta de faturamento por semana/mês/total; o prêmio é um texto seu (o que você se dá ao bater) ---- */
 STATE.metas = undefined; STATE.vendasLog = undefined; STATE.metaForm = false;
 const META_PERIODOS = { semanal:'Esta semana', mensal:'Este mês', total:'Desde a criação' };
@@ -15094,7 +15289,7 @@ const PAGES = {
   conversations: pageConversations, campaigns: pageCampaigns,
   plans: pagePlans, orders: pageOrders, subscriptions: pageSubscriptions,
   rastreio: pageRastreio,
-  vipgroups: pageVipGroups, estoque: pageEstoque, clientes: pageClientes, financeiro: pageFinanceiro, metas: pageMetas, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
+  vipgroups: pageVipGroups, estoque: pageEstoque, clientes: pageClientes, financeiro: pageFinanceiro, metas: pageMetas, aulas: pageAulas, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,
