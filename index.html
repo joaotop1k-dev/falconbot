@@ -2983,7 +2983,7 @@ async function loadTemplates(){
 
 async function loadVipGroups(){
   const { data, error } = await sb.from('vip_groups')
-    .select('id,bot_id,telegram_chat_id,title,kind,bot_is_admin,can_invite,can_restrict,last_checked_at,last_check_error')
+    .select('id,bot_id,telegram_chat_id,title,kind,bot_is_admin,can_invite,can_restrict,last_checked_at,last_check_error,boas_vindas_ativo,boas_vindas_texto')
     .order('created_at');
   if(error){ console.error(error); return; }
   STATE.vipGroups = data || [];
@@ -9949,6 +9949,14 @@ function pageVipGroups(){
             <p class="text-[11px] mt-2" style="color:var(--text-faint)">
               ${planos.length ? planos.length + ' plano(s) liberam este grupo' : 'nenhum plano vinculado ainda'}
             </p>
+            ${g.kind === 'channel' ? '' : `<div class="mt-4 rounded-lg p-3 space-y-2" style="background:var(--surface-3)">
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span class="text-[12.5px] font-medium">Boas-vindas no grupo</span>
+                <input type="checkbox" class="tgl" ${g.boas_vindas_ativo ? 'checked' : ''} onchange="boasVindasLigar('${g.id}', this.checked)" /></label>
+              ${g.boas_vindas_ativo ? `<textarea id="bv-${g.id}" rows="3" maxlength="500" class="w-full text-[12.5px]" placeholder="Bem-vindo(a), {first_name}! Leia as regras fixadas.">${esc(g.boas_vindas_texto || '')}</textarea>
+                <div class="flex items-center justify-between gap-2"><span class="text-[10.5px]" style="color:var(--text-faint)">Variáveis: {nome} {first_name} {grupo}</span>
+                  <button class="btn btn-sm btn-primary" onclick="boasVindasSalvar('${g.id}')">Salvar texto</button></div>` : `<p class="text-[11px]" style="color:var(--text-faint)">O bot escreve no grupo quando alguém novo entra.</p>`}
+            </div>`}
             <div class="mt-4 flex gap-2">
               <button class="btn btn-sm btn-ghost" onclick="verificarGrupo('${g.id}')">
                 <i data-lucide="refresh-cw" style="width:12px;height:12px"></i> Verificar permissões
@@ -9962,6 +9970,27 @@ function pageVipGroups(){
       </div>`}
       ${secaoPostsGrupo()}
     </div>`;
+}
+
+/* ---- Boas-vindas no grupo: o bot escreve quando alguém novo entra (só grupos; canais não avisam entradas) ---- */
+const BV_PADRAO = 'Bem-vindo(a), {first_name}! 👋 Leia as regras fixadas e aproveite o conteúdo.';
+async function boasVindasLigar(id, ligado){
+  const g = STATE.vipGroups.find(x => x.id === id); if(!g) return;
+  const patch = { boas_vindas_ativo: ligado };
+  if(ligado && !String(g.boas_vindas_texto || '').trim()) patch.boas_vindas_texto = BV_PADRAO;
+  const { error } = await sb.from('vip_groups').update(patch).eq('id', id);
+  if(error){ console.error(error); toast('Não consegui salvar', 'danger'); render(); return; }
+  Object.assign(g, patch);
+  toast(ligado ? 'Boas-vindas ligadas' : 'Boas-vindas desligadas');
+  render();
+}
+async function boasVindasSalvar(id){
+  const texto = (document.getElementById('bv-' + id)?.value || '').trim();
+  if(!texto){ toast('Escreva a mensagem de boas-vindas', 'warn'); return; }
+  const { error } = await sb.from('vip_groups').update({ boas_vindas_texto: texto.slice(0, 500) }).eq('id', id);
+  if(error){ console.error(error); toast('Não consegui salvar', 'danger'); return; }
+  const g = STATE.vipGroups.find(x => x.id === id); if(g) g.boas_vindas_texto = texto.slice(0, 500);
+  toast('Mensagem salva');
 }
 
 /* ---- Postagens agendadas nos grupos e canais ----
