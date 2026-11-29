@@ -11596,7 +11596,22 @@ function bioPainel(e){
     <div>${telaCampoTxt('ID do pixel do TikTok', 'pixel.tiktok', c.pixel.tiktok, 'maxlength="30" placeholder="CABC123DEF456"')}${okT ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do TikTok tem só letras e números.</p>'}</div></div>`;
 }
 /* ---- Presell: temas (presente / prévia / telegram), aparência e pixel ---- */
-const PRE_ABAS = [['tema','Tema'],['aparencia','Aparência'],['localizacao','Localização'],['campanha','Campanha'],['pixel','Pixel']];
+const PRE_ABAS = [['tema','Tema'],['aparencia','Aparência'],['localizacao','Localização'],['protecao','Proteção'],['campanha','Campanha'],['pixel','Pixel']];
+/* ---- Proteção: barra tráfego automático (scrapers, scripts, navegadores sem tela) para ele não gastar cliques nem sujar suas métricas.
+   Não esconde a página de ninguém que seja gente nem de plataformas de anúncio e prévias de link (Meta, Google, TikTok, Telegram, WhatsApp...): essas sempre veem a página real. ---- */
+function preProt(){ const pr = STATE.telaEd.config.presell; if(!pr.protecao || typeof pr.protecao !== 'object') pr.protecao = { ativo:false, mensagem:'' }; return pr.protecao; }
+function preProtSet(campo, v, redesenha){ preProt()[campo] = v; STATE.telaEd.sujo = true; if(redesenha) render(); }
+function preProtecao(){
+  const p = preProt();
+  return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Filtre o tráfego que não é gente. Robôs, scripts e ferramentas de raspagem não contam visita e veem uma página de acesso indisponível.</p>
+    ${switchLinha('Bloquear tráfego automático', 'Aplica a esta página de presell', 'pre-prot', !!p.ativo, "preProtSet('ativo', this.checked, true)")}
+    ${p.ativo ? `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Mensagem para quem for bloqueado <span style="color:var(--text-faint)">(opcional)</span></label>
+      <input class="w-full" maxlength="120" value="${esc(p.mensagem || '')}" placeholder="Acesso indisponível" oninput="preProtSet('mensagem', this.value)" /></div>` : ''}
+    <div class="rounded-lg p-3 text-[11.5px] space-y-1" style="background:var(--surface-3);color:var(--text-dim)">
+      <p><b>O que é filtrado:</b> navegadores sem tela, scripts (curl, Python, Node), ferramentas de raspagem e monitoramento, e acessos sem identificação.</p>
+      <p><b>O que nunca é bloqueado:</b> pessoas em navegadores comuns, prévias de link (Telegram, WhatsApp, Discord) e os verificadores das plataformas de anúncio (Meta, Google, TikTok). Eles sempre veem a mesma página que o público.</p>
+      <p>Mesmo sem esta opção, acessos automáticos já não contam como visita.</p></div></div>`;
+}
 /* ---- Campanha: gera os links com a origem do tráfego (utm_*) e códigos de venda; a página repassa tudo ao link rastreado
    e o painel mostra os cliques por origem, campanha e código ---- */
 const PRE_ORIGENS = [['instagram','Instagram'],['tiktok','TikTok'],['youtube','YouTube'],['x','X (Twitter)'],['kwai','Kwai'],['facebook','Facebook'],['whatsapp','WhatsApp'],['telegram','Telegram'],['outro','Outro']];
@@ -11769,6 +11784,7 @@ function prePainel(e){
       ${Object.entries(PRE_TEMAS).map(([k, [r, d]]) => `<button type="button" class="tela-plano ${pr.tema === k ? 'on' : ''}" style="text-align:left;cursor:pointer;width:100%" onclick="preTema('${k}')"><span><b>${r}</b><small style="display:block;margin-top:2px">${d}</small></span></button>`).join('')}</div>`;
   }
   if(a === 'localizacao') return preLocalizacao();
+  if(a === 'protecao') return preProtecao();
   if(a === 'campanha') return preCampanha(e);
   if(a === 'aparencia' && pr.tema === 'personalizado') return prePersonalizado(e);
   if(a === 'aparencia' && pr.tema === 'telegram') return preTelegram(e);
