@@ -5010,11 +5010,11 @@ function secDesenho(e){
     return `
       <path d="${d}" fill="none" stroke="${cor}" stroke-width="2" marker-end="url(#pf)" />
       <path d="${d}" fill="none" stroke="transparent" stroke-width="14" style="cursor:pointer"
-            onclick="apagarAresta('${a.source_node_key}','${a.target_node_key}',${a.branch_label?`'${a.branch_label}'`:'null'})">
+            onclick="apagarAresta('${aspas(a.source_node_key)}','${aspas(a.target_node_key)}',${a.branch_label?`'${aspas(a.branch_label)}'`:'null'})">
         <title>Clique para apagar esta ligação</title>
       </path>
       ${a.branch_label ? `<rect x="${mx-15}" y="${my-9}" width="30" height="16" rx="4" fill="var(--surface-2)" stroke="${cor}"/>
-        <text x="${mx}" y="${my+3}" text-anchor="middle" font-size="9" fill="${cor}">${a.branch_label}</text>` : ''}`;
+        <text x="${mx}" y="${my+3}" text-anchor="middle" font-size="9" fill="${cor}">${esc(a.branch_label)}</text>` : ''}`;
   }).join('');
 
   const caixas = nos.map(n => {
@@ -5025,9 +5025,9 @@ function secDesenho(e){
     const alvoPossivel = lig && lig.node_key !== n.node_key;
     return `
       <g transform="translate(${x},${y})" style="cursor:${alvoPossivel?'crosshair':'grab'};touch-action:none"
-         onmousedown="iniciarArraste(event,'${n.node_key}')"
-         ontouchstart="iniciarArraste(event,'${n.node_key}')"
-         onclick="${alvoPossivel?`concluirLigacao('${n.node_key}')`:''}">
+         onmousedown="iniciarArraste(event,'${aspas(n.node_key)}')"
+         ontouchstart="iniciarArraste(event,'${aspas(n.node_key)}')"
+         onclick="${alvoPossivel?`concluirLigacao('${aspas(n.node_key)}')`:''}">
         <rect width="${NO_W}" height="${NO_H}" rx="10"
               fill="var(--surface-2)"
               stroke="${alvoPossivel?'var(--signal)':meta.color}"
@@ -5040,13 +5040,13 @@ function secDesenho(e){
       </g>
       ${cond ? `
         <circle cx="${x+NO_W}" cy="${y+NO_H*0.32}" r="6" fill="var(--pulse)" style="cursor:crosshair"
-                onclick="iniciarLigacao('${n.node_key}','sim')"><title>Saída "sim"</title></circle>
+                onclick="iniciarLigacao('${aspas(n.node_key)}','sim')"><title>Saída "sim"</title></circle>
         <circle cx="${x+NO_W}" cy="${y+NO_H*0.72}" r="6" fill="var(--danger)" style="cursor:crosshair"
-                onclick="iniciarLigacao('${n.node_key}','nao')"><title>Saída "nao"</title></circle>`
+                onclick="iniciarLigacao('${aspas(n.node_key)}','nao')"><title>Saída "nao"</title></circle>`
       : `
         <circle cx="${x+NO_W}" cy="${y+NO_H/2}" r="6"
                 fill="${selLig?'var(--signal)':'var(--border-strong)'}" style="cursor:crosshair"
-                onclick="iniciarLigacao('${n.node_key}',null)"><title>Arrastar ligação daqui</title></circle>`}`;
+                onclick="iniciarLigacao('${aspas(n.node_key)}',null)"><title>Arrastar ligação daqui</title></circle>`}`;
   }).join('');
 
   const orfaos = nos.filter(n =>
@@ -5073,7 +5073,7 @@ function secDesenho(e){
       </div>
 
       ${lig ? `<div class="rounded-lg p-2.5 text-[12px]" style="background:color-mix(in srgb, var(--signal) 13%, transparent); color:var(--signal)">
-        Ligando de <strong>${esc(lig.node_key)}</strong>${lig.ramo?` (saída "${lig.ramo}")`:''} — clique na etapa de destino.
+        Ligando de <strong>${esc(lig.node_key)}</strong>${lig.ramo?` (saída "${esc(lig.ramo)}")`:''} — clique na etapa de destino.
       </div>` : ''}
 
       ${orfaos.length ? `<div class="rounded-lg p-2.5 text-[12px]" style="background:color-mix(in srgb, var(--warn) 13%, transparent); color:var(--warn)">
@@ -5844,33 +5844,33 @@ function nomeArquivo(url){
 
 function campoHtml(n, c){
   const v = (n.config || {})[c.chave];
-  const id = `cf-${n.node_key}-${c.chave}`;
+  const id = `cf-${esc(n.node_key)}-${c.chave}`;
   const rot = `<label class="block text-[10px] mb-0.5" style="color:var(--text-faint)">${esc(c.rotulo)}</label>`;
 
   if(c.tipo === 'textarea'){
     return `${rot}<textarea id="${id}" rows="2" class="w-full text-[11px]" placeholder="${esc(c.dica||'')}"
-      oninput="salvarCampoNo('${n.node_key}','${c.chave}',this.value)">${esc(v ?? '')}</textarea>`;
+      oninput="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.value)">${esc(v ?? '')}</textarea>`;
   }
   if(c.tipo === 'texto'){
     return `${rot}<input id="${id}" class="w-full text-[11px]" value="${esc(v ?? '')}" placeholder="${esc(c.dica||'')}"
-      oninput="salvarCampoNo('${n.node_key}','${c.chave}',this.value)"/>`;
+      oninput="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.value)"/>`;
   }
   if(c.tipo === 'numero'){
     return `${rot}<input id="${id}" type="number" class="w-full text-[11px]"
       ${c.min!==undefined?`min="${c.min}"`:''} ${c.max!==undefined?`max="${c.max}"`:''} ${c.passo?`step="${c.passo}"`:''}
-      value="${v ?? (c.padrao ?? '')}"
-      oninput="salvarCampoNo('${n.node_key}','${c.chave}',this.value===''?null:Number(this.value))"/>`;
+      value="${esc(v ?? (c.padrao ?? ''))}"
+      oninput="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.value===''?null:Number(this.value))"/>`;
   }
   if(c.tipo === 'select'){
     return `${rot}<select id="${id}" class="w-full text-[11px]"
-      onchange="salvarCampoNo('${n.node_key}','${c.chave}',this.value)">
+      onchange="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.value)">
       ${c.opcoes.map(([val,lab])=>`<option value="${val}" ${String(v)===val?'selected':''}>${esc(lab)}</option>`).join('')}
     </select>`;
   }
   if(c.tipo === 'switch'){
     return `<label class="flex items-center gap-1.5 text-[10px] cursor-pointer" style="color:var(--text-dim)">
       <input type="checkbox" ${v?'checked':''}
-             onchange="salvarCampoNo('${n.node_key}','${c.chave}',this.checked)"/>
+             onchange="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.checked)"/>
       ${esc(c.rotulo)}
     </label>`;
   }
@@ -5891,7 +5891,7 @@ function campoHtml(n, c){
         Nenhum plano cadastrado neste bot.</p>${btnNovo}`;
     }
     return `${rot}<select class="w-full text-[11px]"
-      onchange="salvarCampoNo('${n.node_key}','${c.chave}',this.value||null)">
+      onchange="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.value||null)">
       <option value="">— escolher —</option>
       ${lista.map(pl=>`<option value="${pl.id}" ${String(v)===String(pl.id)?'selected':''}>${esc(pl.name)} · R$ ${Number(pl.price).toFixed(2)}</option>`).join('')}
     </select>${btnNovo}`;
@@ -5918,7 +5918,7 @@ function campoHtml(n, c){
     return `${rot}<div class="space-y-0.5">
       ${lista.map(pl=>`<label class="flex items-center gap-1.5 text-[10px] cursor-pointer">
         <input type="checkbox" ${sel.includes(String(pl.id))?'checked':''}
-               onchange="alternarPlanoNo('${n.node_key}','${c.chave}','${pl.id}',this.checked)"/>
+               onchange="alternarPlanoNo('${aspas(n.node_key)}','${c.chave}','${pl.id}',this.checked)"/>
         <span class="truncate">${esc(pl.name)} · R$ ${Number(pl.price).toFixed(2)}</span>
       </label>`).join('')}
     </div>${btnNovo}`;
@@ -5930,7 +5930,7 @@ function campoHtml(n, c){
         Nenhum grupo VIP. Adicione o bot como admin de um grupo.</p>`;
     }
     return `${rot}<select class="w-full text-[11px]"
-      onchange="salvarCampoNo('${n.node_key}','${c.chave}',this.value||null)">
+      onchange="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.value||null)">
       <option value="">— escolher —</option>
       ${lista.map(g=>`<option value="${g.id}" ${String(v)===String(g.id)?'selected':''}>${esc(g.title || g.telegram_chat_id)}</option>`).join('')}
     </select>`;
@@ -5941,7 +5941,7 @@ function campoHtml(n, c){
       return `${rot}<p class="text-[10px]" style="color:var(--warn)">Não há outro funil para onde mandar.</p>`;
     }
     return `${rot}<select class="w-full text-[11px]"
-      onchange="salvarCampoNo('${n.node_key}','${c.chave}',this.value||null)">
+      onchange="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.value||null)">
       <option value="">— escolher —</option>
       ${lista.map(f=>`<option value="${f.id}" ${String(v)===String(f.id)?'selected':''}>${esc(f.name)}</option>`).join('')}
     </select>`;
@@ -5956,7 +5956,7 @@ function campoHtml(n, c){
           <div class="flex items-center gap-1.5 justify-between">
             <span class="text-[10px] truncate" style="color:var(--text-dim)">${esc(nomeArquivo(atual))}</span>
             <button type="button" class="btn btn-sm btn-danger-ghost" style="padding:1px 5px"
-                    onclick="limparArquivoNo('${n.node_key}','${c.chave}','${c.tipo}')">
+                    onclick="limparArquivoNo('${aspas(n.node_key)}','${c.chave}','${c.tipo}')">
               <i data-lucide="x" style="width:10px;height:10px"></i>
             </button>
           </div>` : `
@@ -5964,7 +5964,7 @@ function campoHtml(n, c){
             <i data-lucide="upload" style="width:14px;height:14px;color:var(--text-faint)"></i>
             <span class="block text-[10px] mt-0.5" style="color:var(--text-faint)">Arraste ou clique</span>
             <input type="file" class="hidden" accept="${c.aceita || 'image/*,video/*'}"
-                   onchange="uploadArquivoNo(event,'${n.node_key}','${c.chave}','${c.tipo}')"/>
+                   onchange="uploadArquivoNo(event,'${aspas(n.node_key)}','${c.chave}','${c.tipo}')"/>
           </label>`}
         <div id="${id}-status" class="text-[9px] mt-0.5" style="color:var(--text-faint)"></div>
       </div>
@@ -6048,20 +6048,20 @@ function htmlNo(n, e){
          style="position:absolute;left:${n.position_x||0}px;top:${n.position_y||0}px;width:${NO_W}px;
                 border:${(alvo||sel)?2:1}px ${pend?'dashed':'solid'} ${alvo?'var(--signal)':sel?'var(--signal)':cor};
                 box-shadow:0 2px 10px rgba(0,0,0,.10)"
-         onmouseup="soltarSobreNo('${n.node_key}')"
-         onclick="cliqueNoCanvas('${n.node_key}')">
+         onmouseup="soltarSobreNo('${aspas(n.node_key)}')"
+         onclick="cliqueNoCanvas('${aspas(n.node_key)}')">
 
       <div class="flex items-center gap-1.5 px-2 py-1.5 no-cabeca"
            style="cursor:grab;touch-action:none;border-bottom:1px solid var(--border);border-left:3px solid ${cor};border-radius:11px 11px 0 0"
-           onmousedown="iniciarArraste(event,'${n.node_key}')"
-           ontouchstart="iniciarArraste(event,'${n.node_key}')">
+           onmousedown="iniciarArraste(event,'${aspas(n.node_key)}')"
+           ontouchstart="iniciarArraste(event,'${aspas(n.node_key)}')">
         <i data-lucide="${meta.icon}" style="width:12px;height:12px;color:${cor};flex-shrink:0"></i>
         <span class="text-[11px] font-medium truncate flex-1">${esc(rotulo)}</span>
         ${pend?`<span class="text-[8px] font-mono" style="color:var(--warn)">PEND</span>`:''}
         ${n.type!=='start'?`
           <button type="button" class="btn btn-sm btn-danger-ghost" style="padding:1px 4px"
                   onmousedown="event.stopPropagation()"
-                  onclick="event.stopPropagation(); apagarNoCanvas('${n.node_key}')">
+                  onclick="event.stopPropagation(); apagarNoCanvas('${aspas(n.node_key)}')">
             <i data-lucide="trash-2" style="width:10px;height:10px"></i>
           </button>`:''}
       </div>
@@ -6095,7 +6095,7 @@ function htmlNo(n, e){
                   background:${alvo?'var(--signal)':'var(--border-strong)'};cursor:${alvo?'crosshair':'default'};
                   border:2px solid var(--surface-2);z-index:4"
            onmousedown="event.stopPropagation()"
-           onclick="event.stopPropagation(); portaClicada('${n.node_key}','entrada',null)"></div>
+           onclick="event.stopPropagation(); portaClicada('${aspas(n.node_key)}','entrada',null)"></div>
 
       ${cond ? `
         <div class="porta" title="Saída ${rotA}"
@@ -6103,13 +6103,13 @@ function htmlNo(n, e){
                     width:12px;height:12px;border-radius:50%;
                     background:var(--pulse);cursor:crosshair;border:2px solid var(--surface-2);z-index:4"
              onmousedown="event.stopPropagation()"
-             onclick="event.stopPropagation(); portaClicada('${n.node_key}','saida','${ramoA}')"></div>
+             onclick="event.stopPropagation(); portaClicada('${aspas(n.node_key)}','saida','${ramoA}')"></div>
         <div class="porta" title="Saída ${rotB}"
              style="position:absolute;bottom:-6px;left:70%;transform:translateX(-50%);
                     width:12px;height:12px;border-radius:50%;
                     background:var(--danger);cursor:crosshair;border:2px solid var(--surface-2);z-index:4"
              onmousedown="event.stopPropagation()"
-             onclick="event.stopPropagation(); portaClicada('${n.node_key}','saida','${ramoB}')"></div>`
+             onclick="event.stopPropagation(); portaClicada('${aspas(n.node_key)}','saida','${ramoB}')"></div>`
       : `
         <div class="porta" title="${ehOferta?'Caminho de quem recusou':'Ligar daqui'}"
              style="position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
@@ -6117,7 +6117,7 @@ function htmlNo(n, e){
                     background:${lig&&lig.node_key===n.node_key?'var(--signal)':(ehOferta?'var(--danger)':'var(--border-strong)')};
                     cursor:crosshair;border:2px solid var(--surface-2);z-index:4"
              onmousedown="event.stopPropagation()"
-             onclick="event.stopPropagation(); portaClicada('${n.node_key}','saida',${ehOferta?"'recusou'":'null'})"></div>`}
+             onclick="event.stopPropagation(); portaClicada('${aspas(n.node_key)}','saida',${ehOferta?"'recusou'":'null'})"></div>`}
     </div>`;
 }
 
@@ -6185,7 +6185,7 @@ async function uploadArquivoNo(ev, chave, campo, tipoCampo){
   if(error){
     console.error(error);
     if(status) status.textContent = '';
-    toast('Erro ao enviar o arquivo', 'danger');
+    toast(/mime type/i.test(error.message || '') ? 'Esse tipo de arquivo não é aceito' : 'Erro ao enviar o arquivo', 'danger');
     return;
   }
   const { data } = sb.storage.from('midias').getPublicUrl(caminho);
@@ -6236,9 +6236,9 @@ function htmlArestas(e){
     const ident = `${a.source_node_key}|${a.target_node_key}|${a.branch_label||''}`;
     return `<path class="aresta${e.status==='active'?' viva':''}" data-lig="${esc(ident)}" d="${d}" fill="none" stroke="${cor}" stroke-width="2" marker-end="url(#pf2)"/>
       <path class="aresta-hit" data-lig="${esc(ident)}" d="${d}" fill="none" stroke="transparent" stroke-width="16" style="cursor:pointer"
-            onclick="apagarAresta('${a.source_node_key}','${a.target_node_key}',${a.branch_label?`'${a.branch_label}'`:'null'})"><title>Clique para apagar</title></path>
+            onclick="apagarAresta('${aspas(a.source_node_key)}','${aspas(a.target_node_key)}',${a.branch_label?`'${aspas(a.branch_label)}'`:'null'})"><title>Clique para apagar</title></path>
       ${a.branch_label?`<g class="aresta-rotulo" data-lig="${esc(ident)}"><rect x="${mx-15}" y="${my-9}" width="30" height="16" rx="4" fill="var(--surface-2)" stroke="${cor}"/>
-        <text x="${mx}" y="${my+3}" text-anchor="middle" font-size="9" fill="${cor}">${a.branch_label}</text></g>`:''}`;
+        <text x="${mx}" y="${my+3}" text-anchor="middle" font-size="9" fill="${cor}">${esc(a.branch_label)}</text></g>`:''}`;
   }).join('');
 }
 
@@ -6272,7 +6272,7 @@ function htmlPainelNo(e){
       <i data-lucide="sliders-horizontal" style="width:12px;height:12px"></i> Configurar nas seções
     </button>
     ${noSel.type!=='start'?`
-      <button class="btn btn-sm btn-danger-ghost w-full mt-2" onclick="apagarNoCanvas('${noSel.node_key}')">
+      <button class="btn btn-sm btn-danger-ghost w-full mt-2" onclick="apagarNoCanvas('${aspas(noSel.node_key)}')">
         <i data-lucide="trash-2" style="width:12px;height:12px"></i> Apagar etapa
       </button>`:''}`;
 }
@@ -6374,7 +6374,7 @@ function marcarModoLigacao(){
   const aviso = document.getElementById('aviso-lig');
   if(aviso){
     if(e.ligando){
-      aviso.innerHTML = `Ligando de <strong>${esc(e.ligando.node_key)}</strong>${e.ligando.ramo?` (${e.ligando.ramo})`:''} — clique no destino
+      aviso.innerHTML = `Ligando de <strong>${esc(e.ligando.node_key)}</strong>${e.ligando.ramo?` (${esc(e.ligando.ramo)})`:''} — clique no destino
         <button class="ml-2 underline" onclick="cancelarLigacao()">cancelar</button>`;
       aviso.style.display = 'block';
     } else {
@@ -9541,7 +9541,7 @@ function renderFlowExecutions(){
       <div class="flex items-center gap-3">
         <button class="btn btn-ghost btn-sm" onclick="closeFlowExecutions()"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Voltar</button>
         <div>
-          <h1 class="font-display text-2xl font-semibold">${view.flowName} — Execuções</h1>
+          <h1 class="font-display text-2xl font-semibold">${esc(view.flowName)} — Execuções</h1>
           <p class="text-[13px] mt-0.5" style="color:var(--text-dim)">Últimas ${view.executions.length} execuções</p>
         </div>
       </div>
@@ -9595,7 +9595,7 @@ function renderFlowExecutions(){
                       ${(view.nodeExecutionsCache[e.id]||[]).map(ne => `
                         <div class="flex items-center gap-2 text-[12px]">
                           <i data-lucide="${ne.status==='completed'?'check-circle':ne.status==='failed'?'x-circle':'circle'}" style="width:13px;height:13px;color:${ne.status==='completed'?'#34D399':ne.status==='failed'?'#FF6B6B':'var(--text-faint)'}"></i>
-                          <span class="font-mono" style="color:var(--text-dim)">${ne.node_key}</span>
+                          <span class="font-mono" style="color:var(--text-dim)">${esc(ne.node_key)}</span>
                           <span style="color:var(--text-faint)">${new Date(ne.started_at).toLocaleTimeString('pt-BR')}</span>
                           ${ne.error ? `<span style="color:#FF6B6B">— ${esc(ne.error)}</span>` : ''}
                         </div>`).join('') || `<p class="text-[12px]" style="color:var(--text-faint)">Carregando jornada...</p>`}
@@ -9628,7 +9628,7 @@ function pageLeads(){
         </div>
         <select onchange="STATE.leadFilter.tagId=this.value; render()">
           <option value="">Todas as tags</option>
-          ${STATE.tags.map(t=>`<option value="${t.id}" ${f.tagId===t.id?'selected':''}>${t.name}</option>`).join('')}
+          ${STATE.tags.map(t=>`<option value="${t.id}" ${f.tagId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}
         </select>
         <button class="btn btn-ghost ml-auto" onclick="exportarLeadsCSV()"><i data-lucide="download" style="width:14px;height:14px"></i> Exportar CSV</button>
       </div>
@@ -9642,7 +9642,7 @@ function pageLeads(){
                 <td class="font-medium">${esc(l.name)}</td>
                 <td style="color:var(--text-dim)">${l.username ? '@'+esc(l.username) : '-'}</td>
                 <td class="font-mono text-[12px]" style="color:var(--text-faint)">${esc(l.tgid)}</td>
-                <td>${l.tagIds.map(tid=>{const t=STATE.tags.find(x=>x.id===tid); return t?`<span class="badge" style="background:color-mix(in srgb, ${t.color} 13%, transparent);color:${t.color}">${esc(t.name)}</span>`:'';}).join(' ')}</td>
+                <td>${l.tagIds.map(tid=>{const t=STATE.tags.find(x=>x.id===tid); return t?`<span class="badge" style="background:color-mix(in srgb, ${esc(t.color)} 13%, transparent);color:${esc(t.color)}">${esc(t.name)}</span>`:'';}).join(' ')}</td>
                 <td style="color:var(--text-dim)">${esc(l.last)}</td>
                 <td>${statusBadge(l.status)}</td>
               </tr>`).join('')}
@@ -9749,7 +9749,7 @@ function pageConversations(){
               <p class="text-[11px] font-mono" style="color:var(--text-faint)">${active.username ? '@'+esc(active.username)+' · ' : ''}${esc(active.tgid)}</p>
             </div>
             <div class="flex gap-1.5">
-              ${active.tagIds.map(tid=>{const t=STATE.tags.find(x=>x.id===tid); return t?`<span class="badge" style="background:color-mix(in srgb, ${t.color} 13%, transparent);color:${t.color}">${esc(t.name)}</span>`:'';}).join('')}
+              ${active.tagIds.map(tid=>{const t=STATE.tags.find(x=>x.id===tid); return t?`<span class="badge" style="background:color-mix(in srgb, ${esc(t.color)} 13%, transparent);color:${esc(t.color)}">${esc(t.name)}</span>`:'';}).join('')}
             </div>
           </div>
           <div class="flex-1 space-y-2 overflow-y-auto p-4" id="chat-scroll">
@@ -9779,6 +9779,11 @@ function escaparHtml(t){
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 function esc(t){ return escaparHtml(t); }
+// Para valor dentro de texto JS num atributo on*="f('...')". Só esc() não basta:
+// o navegador desfaz o &#39; antes de rodar o código, e a aspa fecha o texto.
+function aspas(t){
+  return escaparHtml(String(t ?? '').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r/g,'\\r').replace(/\n/g,'\\n'));
+}
 
 async function sendMsg(){
   const input = document.getElementById('chat-input');
@@ -10483,11 +10488,11 @@ function secaoTaxaPlataforma(){
                 ? 'Formato confirmado — falta cadastrar a conta que recebe'
                 : (t.habilitado ? `Ativa — R$ ${Number(t.valor_fixo||0.5).toFixed(2)} por venda aprovada` : 'Conta cadastrada, desligada')}</div>
         </div>
-        ${(pronto && !bloqueado) ? `<button class="btn btn-sm btn-ghost" onclick="abrirDestinoTaxa('${p.slug}')">
+        ${(pronto && !bloqueado) ? `<button class="btn btn-sm btn-ghost" onclick="abrirDestinoTaxa('${aspas(p.slug)}')">
           <i data-lucide="settings" style="width:13px;height:13px"></i> ${temDestino?'Editar':'Configurar'}</button>` : ''}
         <label class="taxa-toggle" title="${bloqueado?'Este gateway não suporta':(pronto&&temDestino?'':'Configure a conta de destino antes de ligar')}">
           <input type="checkbox" ${t.habilitado?'checked':''} ${(pronto&&temDestino&&!bloqueado)?'':'disabled'}
-            onchange="alternarTaxaPlataforma('${p.slug}', this.checked)" />
+            onchange="alternarTaxaPlataforma('${aspas(p.slug)}', this.checked)" />
           <span></span>
         </label>
       </div>`;
@@ -10558,8 +10563,8 @@ function integWebhooks(){
         <span class="integ-pill${w.status==='ACTIVE' ? ' on' : ''}">${w.status==='ACTIVE' ? 'Ativo' : 'Desligado'}</span>
       </div>
       <div class="integ-tags">
-        <span class="camp-tag">${nomeBot(w.bot_id)}</span>
-        ${(w.eventos||[]).map(e=>`<span class="camp-tag">${e}</span>`).join('')}
+        <span class="camp-tag">${esc(nomeBot(w.bot_id))}</span>
+        ${(w.eventos||[]).map(e=>`<span class="camp-tag">${esc(e)}</span>`).join('')}
       </div>
       <div class="integ-sub" style="margin-top:10px">
         ${w.total_enviados} entregue${w.total_enviados===1?'':'s'}${w.falhas ? ` · ${w.falhas} falha${w.falhas===1?'':'s'} seguida${w.falhas===1?'':'s'}` : ''}
@@ -10598,13 +10603,13 @@ function integTracking(){
       <div class="integ-card-topo">
         <div style="min-width:0">
           <div class="integ-nome">${esc(p.nome)}</div>
-          <div class="integ-sub">${nomeBot(p.bot_id)}</div>
+          <div class="integ-sub">${esc(nomeBot(p.bot_id))}</div>
         </div>
         <span class="integ-pill${(p.plataformas||[]).length ? ' on' : ''}">${(p.plataformas||[]).length || 'nenhuma'}</span>
       </div>
       <div class="integ-tags">
         ${(p.plataformas||[]).length
-          ? p.plataformas.map(x=>`<span class="camp-tag">${x}</span>`).join('')
+          ? p.plataformas.map(x=>`<span class="camp-tag">${esc(x)}</span>`).join('')
           : '<span class="camp-tag" style="color:var(--warn)">sem token — não dispara</span>'}
       </div>
       <div class="integ-sub" style="margin-top:10px">${p.total_eventos} evento${p.total_eventos===1?'':'s'} enviado${p.total_eventos===1?'':'s'}</div>
@@ -11011,8 +11016,8 @@ function pageTags(){
         ${STATE.tags.map(t => `
           <div class="flex items-center justify-between surface rounded-xl p-4">
             <div class="flex items-center gap-2.5">
-              <span class="h-3 w-3 rounded-full" style="background:${t.color}"></span>
-              <div><p class="font-medium text-[13.5px]">${t.name}</p><p class="text-[11px]" style="color:var(--text-faint)">${t.count} lead(s) · ${STATE.bots.find(b=>b.id===t.botId)?.name || '-'}</p></div>
+              <span class="h-3 w-3 rounded-full" style="background:${esc(t.color)}"></span>
+              <div><p class="font-medium text-[13.5px]">${esc(t.name)}</p><p class="text-[11px]" style="color:var(--text-faint)">${t.count} lead(s) · ${esc(STATE.bots.find(b=>b.id===t.botId)?.name || '-')}</p></div>
             </div>
             <button onclick="removeTag('${t.id}')" style="color:var(--text-faint)" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--text-faint)'">
               <i data-lucide="trash-2" style="width:15px;height:15px"></i>
@@ -11208,8 +11213,8 @@ function pageEquipes(){
             <td>${esc(m.email)}</td>
             <td><select class="text-[12px]" onchange="equipePapel('${m.id}', this.value)">${Object.entries(EQUIPE_PAPEL).map(([k, v]) => `<option value="${k}" ${m.papel === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
             <td><span class="tela-pill ${st[1]}">${st[0]}</span></td>
-            <td><div class="flex gap-2 justify-end">${m.status !== 'ativo' ? `<button class="btn btn-sm btn-ghost" onclick="equipeReconvidar('${esc(m.email)}','${m.papel}')">Novo link</button>` : ''}
-              <button class="btn btn-sm btn-danger-ghost" onclick="equipeRevogar('${m.id}', '${esc(m.email)}')" title="Remover acesso"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div></td>
+            <td><div class="flex gap-2 justify-end">${m.status !== 'ativo' ? `<button class="btn btn-sm btn-ghost" onclick="equipeReconvidar('${aspas(m.email)}','${aspas(m.papel)}')">Novo link</button>` : ''}
+              <button class="btn btn-sm btn-danger-ghost" onclick="equipeRevogar('${m.id}', '${aspas(m.email)}')" title="Remover acesso"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div></td>
           </tr>`; }).join('')}</tbody>
       </table>
     </div>`);
@@ -11333,7 +11338,7 @@ function pageTelas(modo){
           <div class="tela-mini"><span class="tela-mini-av" style="${foto ? `background-image:url('${esc(foto)}')` : ''}">${foto ? '' : '<i data-lucide="monitor" style="width:14px;height:14px"></i>'}</span>
             <div><b>@${esc(t.config?.perfil?.usuario || t.slug)}</b><small>${esc(resumo)}</small></div></div>
           <div class="tela-link-box"><span>${esc(telaUrl(t.slug))}</span>
-            <button class="btn btn-sm btn-ghost" onclick="telaCopiar('${esc(t.slug)}')" aria-label="Copiar link"><i data-lucide="copy" style="width:13px;height:13px"></i></button>
+            <button class="btn btn-sm btn-ghost" onclick="telaCopiar('${aspas(t.slug)}')" aria-label="Copiar link"><i data-lucide="copy" style="width:13px;height:13px"></i></button>
             ${pub ? `<a class="btn btn-sm btn-ghost" href="${esc(telaUrl(t.slug))}" target="_blank" rel="noopener" aria-label="Abrir"><i data-lucide="external-link" style="width:13px;height:13px"></i></a>` : ''}</div>
           <div class="tela-nums">
             <div><span>Visitas</span><b>${t.visitas}</b></div>
@@ -12246,7 +12251,7 @@ function pagePendencias(){
       <p class="font-display text-[14.5px] font-semibold">${esc(p.titulo)}</p>
       <p class="text-[12.5px] mt-1" style="color:var(--text-dim)">${esc(p.detalhe)}</p>
       <p class="text-[12px] mt-2" style="color:var(--text-faint)"><b style="color:var(--text-dim)">Como resolver:</b> ${esc(p.como)}</p></div>
-    <button class="btn btn-primary" onclick="go('${esc(p.destino)}')">Resolver em ${esc(NOMES[p.destino] || p.destino)}</button></div>`;
+    <button class="btn btn-primary" onclick="go('${aspas(p.destino)}')">Resolver em ${esc(NOMES[p.destino] || p.destino)}</button></div>`;
   const altas = L.filter(p => p.gravidade === 'alta'), medias = L.filter(p => p.gravidade !== 'alta');
   return `<div class="space-y-6 fade-in">${cab}
     ${altas.length ? `<div class="space-y-3"><p class="text-[12px] font-medium" style="color:var(--danger)">Perdendo vendas agora (${altas.length})</p>${altas.map(card).join('')}</div>` : ''}
@@ -12969,16 +12974,16 @@ function pagePlans(){
       <div class="surface rounded-xl p-8 text-center text-[13px]" style="color:var(--text-faint)">Conecte um bot primeiro pra poder criar planos.</div>
       ` : botsComPlano.map(({bot, planos}) => `
         <div class="surface rounded-xl p-5">
-          <h2 class="font-display text-[15px] font-semibold mb-3 flex items-center gap-2"><i data-lucide="bot" style="width:15px;height:15px;color:var(--signal)"></i> ${bot.name}</h2>
+          <h2 class="font-display text-[15px] font-semibold mb-3 flex items-center gap-2"><i data-lucide="bot" style="width:15px;height:15px;color:var(--signal)"></i> ${esc(bot.name)}</h2>
           ${planos.length ? `
           <div class="grid gap-3 md:grid-cols-3">
             ${planos.map(p => `
               <div class="rounded-lg p-4" style="background:var(--surface-2); border:1px solid var(--border)">
                 <div class="flex items-start justify-between mb-1.5">
-                  <span class="font-medium text-[14px]">${p.name}</span>
+                  <span class="font-medium text-[14px]">${esc(p.name)}</span>
                   <button onclick="removePlan('${p.id}')" style="color:var(--text-faint)"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button>
                 </div>
-                <p class="font-display text-xl font-semibold" style="color:var(--signal)">R$ ${Number(p.price).toFixed(2)} <span class="text-[11px] font-normal" style="color:var(--text-faint)">/ ${p.interval}</span></p>
+                <p class="font-display text-xl font-semibold" style="color:var(--signal)">R$ ${Number(p.price).toFixed(2)} <span class="text-[11px] font-normal" style="color:var(--text-faint)">/ ${esc(p.interval)}</span></p>
                 <p class="text-[11px] mt-1" style="color:var(--text-faint)">libera ${p.durationDays} dia(s) de acesso</p>
                 ${(() => {
                   const ent = ENTREGAS.find(x=>x[0]===p.deliveryType) || ENTREGAS[0];
@@ -12991,7 +12996,7 @@ function pagePlans(){
                   const pronto = g.bot_is_admin && g.can_invite && g.can_restrict;
                   return `<p class="text-[11px] mt-1.5" style="color:${pronto?'var(--pulse)':'var(--warn)'}">${pronto?'✓':'⚠'} ${ent[1]}: ${esc(g.title || g.telegram_chat_id)}</p>`;
                 })()}
-                ${p.description ? `<p class="text-[12px] mt-2" style="color:var(--text-dim)">${p.description}</p>` : ''}
+                ${p.description ? `<p class="text-[12px] mt-2" style="color:var(--text-dim)">${esc(p.description)}</p>` : ''}
               </div>`).join('')}
           </div>` : `<p class="text-[12px]" style="color:var(--text-faint)">Nenhum plano criado ainda para este bot.</p>`}
         </div>
@@ -13372,7 +13377,7 @@ function pageIndicacoes(){
             <input readonly value="${esc(link || '')}" class="font-mono"
                    style="font-size:12px; flex:1 1 auto; min-width:0"
                    onclick="this.select()" />
-            <button class="btn btn-primary" style="flex-shrink:0" onclick="copiarTexto('${esc(link || '')}')">
+            <button class="btn btn-primary" style="flex-shrink:0" onclick="copiarTexto('${aspas(link || '')}')">
               <i data-lucide="copy" style="width:13px;height:13px"></i> Copiar
             </button>
           </div>
@@ -14014,7 +14019,7 @@ function renderModal(){
     const t = STATE.integ.taxas.find(x => x.provider === modal.provider) || {};
     return `
       <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
-        <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" data-provider="${modal.provider}"
+        <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" data-provider="${esc(modal.provider)}"
               onsubmit="event.preventDefault(); salvarDestinoTaxa(this)">
           <h2 class="font-display text-[16px] font-semibold">Taxa da plataforma · ${esc(p.nome)}</h2>
           <div class="modal-rola space-y-4">
@@ -14076,10 +14081,10 @@ function renderModal(){
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Provedor</label>
             <select name="provider" class="w-full" required ${g?'disabled':''} onchange="ajudaProvedor(this.value)">
               ${opcoes.length
-                ? opcoes.map(p=>`<option value="${p.slug}" ${g?.provider===p.slug?'selected':''}>${esc(p.nome)}${p.criado_por?' (seu)':''}</option>`).join('')
+                ? opcoes.map(p=>`<option value="${esc(p.slug)}" ${g?.provider===p.slug?'selected':''}>${esc(p.nome)}${p.criado_por?' (seu)':''}</option>`).join('')
                 : '<option value="">Este bot já tem todos os provedores</option>'}
             </select>
-            ${g ? `<input type="hidden" name="provider_fixo" value="${g.provider}" />
+            ${g ? `<input type="hidden" name="provider_fixo" value="${esc(g.provider)}" />
                    <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">O provedor não muda: trocar significaria outra credencial e outra URL de callback. Remova e adicione de novo.</p>`
                 : `<button type="button" class="btn btn-sm btn-ghost" style="margin-top:8px"
                      onclick="closeModal(); abrirNovoProvedor('${botAtual}')">
@@ -14177,7 +14182,7 @@ function renderModal(){
           <h2 class="font-display text-[16px] font-semibold">URL de callback deste gateway</h2>
           <p class="text-[13px]" style="color:var(--text-dim)">Isso é só pra consulta — o FalconBot já manda essa URL sozinho em toda cobrança que gera. Só cole no painel do provedor manualmente se você também criar cobranças fora do FalconBot e quiser que elas caiam aqui também.</p>
           <div class="integ-copiar"><code>${esc(modal.url)}</code></div>
-          <button class="btn btn-primary w-full" onclick="copiarTexto('${modal.url}', this)">Copiar URL</button>
+          <button class="btn btn-primary w-full" onclick="copiarTexto('${aspas(modal.url)}', this)">Copiar URL</button>
           <p class="text-[11px]" style="color:var(--warn)">A URL contém um segredo. Só cole no painel do provedor.</p>
           <div class="flex justify-end"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>
         </div>
@@ -14191,7 +14196,7 @@ function renderModal(){
           <h2 class="font-display text-[16px] font-semibold">Guarde este segredo agora</h2>
           <p class="text-[13px]" style="color:var(--text-dim)">É com ele que o seu servidor confere a assinatura <code>X-FalconBot-Signature</code>. Esta é a única vez que ele aparece.</p>
           <div class="integ-copiar"><code>${esc(modal.secret)}</code></div>
-          <button class="btn btn-primary w-full" onclick="copiarTexto('${modal.secret}', this)">Copiar segredo</button>
+          <button class="btn btn-primary w-full" onclick="copiarTexto('${aspas(modal.secret)}', this)">Copiar segredo</button>
           <div class="flex justify-end"><button class="btn btn-ghost" onclick="closeModal()">Já guardei</button></div>
         </div>
       </div>`;
@@ -15169,7 +15174,7 @@ function pageRastreio(){
       <div class="flex items-center gap-2 mb-4">
         <input readonly value="${esc(url)}" class="flex-1 text-[11.5px] font-mono"
                onclick="this.select()" style="cursor:text" />
-        <button class="btn btn-sm btn-primary shrink-0" onclick="copiarTexto('${esc(url)}')">
+        <button class="btn btn-sm btn-primary shrink-0" onclick="copiarTexto('${aspas(url)}')">
           <i data-lucide="copy" style="width:12px;height:12px"></i> Copiar</button>
       </div>
 
@@ -15758,20 +15763,30 @@ async function init(){
   render();
 }
 
+// O sino só toca na hora da aprovação. Com RLS, o Realtime manda em
+// `payload.old` só a chave do pedido (sem o status antigo), então qualquer
+// UPDATE posterior de um pedido pago pareceria venda nova. Quem decide é a
+// idade do `approved_at` (relógio do servidor, não o do aparelho) e a lista
+// de pedidos já avisados.
+const VENDA_JANELA_MS = 2 * 60 * 1000;
+const vendasAvisadas = new Set();
+function ehVendaNova(payload){
+  const pedido = payload.new;
+  if(payload.eventType !== 'UPDATE' || pedido?.status !== 'approved') return false;
+  if(payload.old?.status === 'approved' || vendasAvisadas.has(pedido.id)) return false;
+  if(pedido.approved_at &&
+     Date.parse(payload.commit_timestamp) - Date.parse(pedido.approved_at) > VENDA_JANELA_MS) return false;
+  vendasAvisadas.add(pedido.id);
+  return true;
+}
+
 // Pedido novo tem que aparecer sem o dono ficar apertando F5
 let canalPedidos = null;
 function escutarPedidos(){
   if(canalPedidos) return;
   canalPedidos = sb.channel('pedidos')
     .on('postgres_changes', { event:'*', schema:'public', table:'orders' }, async (payload) => {
-      // Só dispara notificação de VENDA quando o status muda PARA
-      // approved. `event:'*'` também entrega INSERT de pedido pendente e
-      // qualquer outro UPDATE (ex.: dashboard editando algo do pedido);
-      // sem essa checagem, cada clique geraria um "ding" falso.
-      const antes = payload.old?.status, agora = payload.new?.status;
-      if(payload.eventType === 'UPDATE' && agora === 'approved' && antes !== 'approved'){
-        notificarVenda(payload.new);
-      }
+      if(ehVendaNova(payload)) notificarVenda(payload.new);
       // O aviso da venda já saiu acima. Atualizar as listas é só conforto
       // visual, então uma falha aqui (rede oscilando) não pode derrubar o
       // callback e, com ele, o aviso das PRÓXIMAS vendas.
