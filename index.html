@@ -13968,13 +13968,15 @@ function renderModal(){
 
     return `
       <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
-        <form class="w-full max-w-lg space-y-4 surface-2 rounded-xl p-6 max-h-[90vh] overflow-y-auto"
+        <form class="w-full max-w-lg space-y-4 surface-2 rounded-xl p-6"
               onsubmit="event.preventDefault(); submitEditarBot(this)">
           <h2 class="font-display text-[16px] font-semibold flex items-center gap-2">
             <i data-lucide="square-pen" style="width:16px;height:16px"></i>
             Editar Bot${modal.nomeBot ? ' — '+esc(modal.nomeBot) : ''}
           </h2>
+          <div class="modal-rola space-y-4">
           ${corpo}
+          </div>
         </form>
       </div>`;
   }
