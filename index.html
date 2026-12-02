@@ -9870,8 +9870,10 @@ function pageOrders(){
                 </td>
                 <td>
                   ${o.status === 'pending' ? `
-                    <div class="flex gap-1.5 justify-end">
-                      <button class="btn btn-sm btn-primary" onclick="aprovarPedido('${o.id}')">Aprovar</button>
+                    <div class="flex gap-1.5 justify-end items-center">
+                      ${o.pix_copia_cola
+                        ? `<span class="text-[11px]" style="color:var(--text-faint)" title="O gateway libera o acesso sozinho quando o cliente pagar">aguardando PIX</span>`
+                        : `<button class="btn btn-sm btn-primary" onclick="aprovarPedido('${o.id}')">Aprovar</button>`}
                       <button class="btn btn-sm btn-danger-ghost" onclick="recusarPedido('${o.id}')">Recusar</button>
                     </div>` : `
                     <span class="text-[11px]" style="color:var(--text-faint)">${o.approved_at ? new Date(o.approved_at).toLocaleString('pt-BR') : ''}</span>`}
