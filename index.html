@@ -6634,7 +6634,7 @@ async function loadContasTelegram(){
 async function loadClones(){
   const { data, error } = await sb.from('bot_clones')
     .select('id,alvo_username,status,resultado,flow_id,erro,created_at')
-    .order('created_at', { ascending:false }).limit(20);
+    .order('created_at', { ascending:false }).limit(60);
   if(error){ console.error(error); STATE.clones = []; return; }
   STATE.clones = data || [];
 }
@@ -6951,11 +6951,19 @@ function pageClonar(){
         </div>`;})() : ''}
 
       ${contas.length === 0 ? `
-        <div class="surface rounded-xl p-8 text-center">
-          <p class="text-[13px]" style="color:var(--text-faint)">
-            Conecte uma conta acima para começar. Bot não conversa com bot —
-            quem dá o /start no bot alvo tem que ser uma conta de pessoa.
-          </p>
+        <div class="surface rounded-xl p-5">
+          <p class="font-medium text-[14px] mb-3">Como funciona</p>
+          <div class="grid gap-3 sm:grid-cols-3">
+            ${[['1','Conectar','Conecte uma conta de pessoa do Telegram (use um chip separado, nunca o seu pessoal). Bot não conversa com bot.'],
+               ['2','Analisar','Informe o @ do bot de origem. A conta dá /start e captura copy, botões e planos.'],
+               ['3','Salvar','Salve como funil pausado, reescreva textos e preços e só então ative.']]
+              .map(([n,t,d])=>`
+              <div class="rounded-lg p-3" style="background:var(--surface-2)">
+                <p class="flex items-center gap-2 text-[13px] font-medium mb-1">
+                  <span class="flex h-5 w-5 items-center justify-center shrink-0 text-[11px] font-semibold" style="background:var(--signal);color:#fff">${n}</span>${t}</p>
+                <p class="text-[11px] leading-relaxed" style="color:var(--text-dim)">${d}</p>
+              </div>`).join('')}
+          </div>
         </div>` : `
       <div class="grid gap-4 lg:grid-cols-5">
         <form class="surface rounded-xl p-5 space-y-3 lg:col-span-2" onsubmit="event.preventDefault(); analisarBot(this)">
@@ -7028,6 +7036,14 @@ function pageClonar(){
               </div>
 
               ${res.resumo ? `
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  ${[['/start',res.resumo.entrada],['Escolhe plano',res.resumo.apos_escolher_plano],['Recusa → downsell',res.resumo.apos_recusar],['Upsell (só após pagar)',null]]
+                    .map(([rot,n],i,a)=>`
+                    <span class="badge" style="background:${n===null?'transparent':n?'var(--signal-dim)':'var(--surface-3)'};
+                      color:${n===null?'var(--text-faint)':n?'var(--signal)':'var(--text-faint)'};
+                      ${n===null?'border:1px dashed var(--border)':''}">${rot}${n===null?'':' · '+(n||0)}</span>
+                    ${i<a.length-1?'<span style="color:var(--text-faint)">→</span>':''}`).join('')}
+                </div>
                 <div class="grid grid-cols-3 gap-2 text-center">
                   ${[['entrada','no /start'],['apos_escolher_plano','após escolher plano'],['apos_recusar','após recusar']]
                     .map(([k,rot])=>`
@@ -7090,6 +7106,11 @@ function pageClonar(){
                   <i data-lucide="download" style="width:14px;height:14px"></i> Salvar como funil
                 </button>
               </form>
+              ${STATE.cloneSalvo ? `
+                <div class="rounded-lg p-3 flex flex-wrap items-center gap-2 text-[12px]" style="background:var(--surface-2)">
+                  <span class="flex-1 min-w-[180px]">Funil salvo (pausado). O upsell não é capturado: crie o seu em Automações, depois reescreva textos e preços.</span>
+                  <button class="btn btn-sm btn-primary" onclick="STATE.cloneSalvo=false; go('flows')">Abrir Automações</button>
+                </div>` : ''}
             </div>`}
         </div>
       </div>`}
@@ -7101,16 +7122,21 @@ function pageClonar(){
           <p class="font-medium text-[14px]">Análises anteriores</p>
         </div>
         <div class="space-y-1.5">
-          ${clones.slice(0,8).map(c=>`
-            <div class="flex items-center gap-2 text-[12px]">
+          ${clones.slice(0, STATE.clonesVer || 8).map(c=>`
+            <div class="flex flex-wrap items-center gap-2 text-[12px]">
               <span class="font-mono" style="color:var(--text-faint)">${new Date(c.created_at).toLocaleString('pt-BR')}</span>
               <span class="flex-1 truncate">@${esc(c.alvo_username)}</span>
               <span style="color:${c.status==='done'?'var(--pulse)':c.status==='error'?'var(--danger)':'var(--warn)'}">
                 ${c.status==='done' ? (c.resultado?.total_mensagens ?? 0)+' msg' : c.status==='error' ? esc(String(c.erro||'erro').slice(0,40)) : c.status}
               </span>
               ${c.status==='done' ? `<button class="btn btn-sm btn-ghost" onclick="verClone('${c.id}')">ver</button>` : ''}
+              ${contas.length ? `<button class="btn btn-sm btn-ghost" title="Analisar de novo" onclick="reanalisarClone('${c.id}')">reanalisar</button>` : ''}
+              <button class="btn btn-sm btn-ghost" title="Apagar" onclick="apagarClone('${c.id}')" style="color:var(--danger)">apagar</button>
             </div>`).join('')}
         </div>
+        ${clones.length > (STATE.clonesVer || 8) ? `
+          <button class="btn btn-sm btn-ghost mt-3" onclick="STATE.clonesVer=(STATE.clonesVer||8)+10; render()">
+            ver mais (${clones.length - (STATE.clonesVer || 8)})</button>` : ''}
       </div>` : ''}
     </div>`;
 }
@@ -7178,6 +7204,23 @@ async function analisarBot(form){
   loadClones().then(render);   // histórico atualiza em segundo plano
 }
 
+async function apagarClone(id){
+  if(!confirm('Apagar esta análise? O funil já salvo a partir dela não é apagado.')) return;
+  const { error } = await sb.from('bot_clones').delete().eq('id', id);
+  if(error){ toast('Não foi possível apagar', 'danger'); return; }
+  if(STATE.cloneAtual?.id === id) STATE.cloneAtual = null;
+  await loadClones(); render(); toast('Análise apagada');
+}
+
+// Refaz a análise com o mesmo bot de origem, usando a primeira conta conectada.
+function reanalisarClone(id){
+  const c = (STATE.clones||[]).find(x => x.id === id);
+  const conta = (STATE.contasTg||[]).find(x => x.conectada && x.status === 'active');
+  if(!c || !conta){ toast('Conecte uma conta primeiro', 'danger'); return; }
+  const navegar = document.querySelector('form [name=navegar]')?.checked ?? false;
+  analisarBot({ alvo:{ value:c.alvo_username }, account_id:{ value:conta.id }, navegar:{ checked:navegar } });
+}
+
 function verClone(id){
   STATE.cloneAtual = (STATE.clones||[]).find(c => c.id === id) || null;
   render();
@@ -7198,6 +7241,7 @@ async function salvarClone(form){
 
   toast(data.aviso || 'Funil criado (pausado)', 'warn');
   await Promise.all([loadClones(), loadFlows(STATE.flowBotFilter)]);
+  STATE.cloneSalvo = true;
   render();
 }
 
