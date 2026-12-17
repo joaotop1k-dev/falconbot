@@ -100,9 +100,9 @@ function form(){var reaplica,atRes;
     c.appendChild(el('h3','ck-h','Aproveite também'));
     var mkCard=function(x){
       var lb=el('label','ck-bump');var cb=el('input');cb.type='checkbox';cb.onchange=function(){st.ex[x.tipo]=cb.checked;if(st.cupom){reaplica();}else{preco.textContent=brl(total());atRes();}};
-      var tb=el('span');var tt=el('b',null,'Adicionar '+x.nome+' por ');
-      if(x.desc>0&&x.original>x.preco){var rs=el('s','ck-de',brl(x.original));tt.appendChild(rs);tt.appendChild(document.createTextNode(' '));}
-      tt.appendChild(document.createTextNode(brl(x.preco)));tb.appendChild(tt);
+      var tb=el('span');var tt=el('b',null,'Adicionar '+x.nome+' por ');var pv=el('span','ck-pv');
+      if(x.desc>0&&x.original>x.preco){var rs=el('s','ck-de',brl(x.original));pv.appendChild(rs);pv.appendChild(document.createTextNode(' '));}
+      pv.appendChild(document.createTextNode(brl(x.preco)));tt.appendChild(pv);tb.appendChild(tt);
       if(x.selo)lb.appendChild(el('i','ck-tg',x.selo));
       if(x.desc>0)lb.appendChild(el('i','ck-tg ck-of',x.desc+'% OFF'));
       if(x.texto)tb.appendChild(el('small',null,x.texto));
@@ -232,7 +232,7 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-bump input{margin-top:3px;width:18px;height:18px;accent-color:var(--ac);flex:0 0 auto}
 .ck-bump{position:relative}.ck-tg{position:absolute;top:-10px;right:12px;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--ac);padding:2px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.3px}.ck-tg.ck-of{right:auto;left:12px;background:#22a55a}
 .ck-bump+.ck-bump{margin-top:22px}
-.ck-de{opacity:.6;font-weight:400}
+.ck-de{opacity:.6;font-weight:400}.ck-bump .ck-pv{display:inline;white-space:nowrap}
 .ck-bump span{display:flex;flex-direction:column;gap:3px;font-size:14px}.ck-bump small{color:var(--mut);font-size:12.5px}
 .ck-cupom{display:flex;gap:8px;margin-top:14px}
 .ck-cupom input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--bor);border-radius:10px;font:inherit;font-size:15px;color:var(--txt);background:var(--card);text-transform:uppercase}
@@ -301,7 +301,7 @@ ${links ? `<div class="lista">${links}</div>` : ''}${redesHtml ? `<div class="re
   const css = `*{box-sizing:border-box}html,body{margin:0}
 body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:Poppins,Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .pag{max-width:480px;margin:0 auto;padding:0 18px 40px}
-.barra{height:56px;display:grid;place-items:center;font-weight:600;font-size:18px;letter-spacing:-.3px;margin:0 -18px;border-bottom:1px solid var(--bor);background:var(--card);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra{height:56px;line-height:56px;text-align:center;font-weight:600;font-size:18px;letter-spacing:-.3px;margin:0 -18px;border-bottom:1px solid var(--bor);background:var(--card);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo{max-height:34px;max-width:70%;object-fit:contain;display:block}
 .bio-topo{text-align:center;padding-top:30px}
 .av{width:88px;height:88px;border-radius:50%;margin:0 auto;background:var(--soft);display:grid;place-items:center;font-size:34px;overflow:hidden;border:3px solid var(--card)}.av img{width:100%;height:100%;object-fit:cover;display:block}
@@ -721,7 +721,7 @@ body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:Po
 .pag{max-width:480px;margin:0 auto;padding:0 0 40px}
 .redes{display:flex;gap:10px;margin:12px 0 0;flex-wrap:wrap}.redes a{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--txt);text-decoration:none;transition:transform .15s}.redes a:hover{transform:translateY(-1px)}
 .logo{max-height:34px;max-width:70%;object-fit:contain;display:block}
-.barra{height:56px;display:grid;place-items:center;font-weight:600;font-size:19px;letter-spacing:-.3px;border-bottom:1px solid var(--bor);background:var(--card);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra{height:56px;line-height:56px;text-align:center;font-weight:600;font-size:19px;letter-spacing:-.3px;border-bottom:1px solid var(--bor);background:var(--card);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartao{position:relative;margin:14px 14px 0;background:var(--card);border:1px solid var(--bor);border-radius:24px;overflow:hidden;padding-bottom:18px}
 .ban{height:76px;background:${banner ? `url("${esc(banner)}") center/cover` : 'var(--soft)'}}
 .corpo{padding:0 16px}
