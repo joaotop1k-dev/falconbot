@@ -533,8 +533,14 @@ const CSS_EXTRAS = `.sec{margin:14px 14px 0;background:var(--card);border:1px so
 #mf0:checked~.mfs [for=mf0],#mf1:checked~.mfs [for=mf1],#mf2:checked~.mfs [for=mf2],#mf3:checked~.mfs [for=mf3]{background:var(--ac);color:#fff}
 #mf1:checked~.mg .mi:not([data-t=foto]),#mf2:checked~.mg .mi:not([data-t=video]),#mf3:checked~.mg .mi:not([data-v="1"]){display:none}
 .mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.mi{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--soft);display:block;color:#fff;text-decoration:none}
-.mi img{width:100%;height:100%;object-fit:cover;display:block}
+.mi{position:relative;border:0;padding:0;font:inherit;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--soft);display:block;color:#fff;text-decoration:none}
+.mi img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+div.mi{cursor:default;-webkit-user-select:none;user-select:none}
+button.mi,a.mi{cursor:pointer}
+.vm[hidden]{display:none}.vm{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.82);display:grid;place-items:center;padding:16px}
+.vm-c{position:relative;width:100%;max-width:420px;display:grid;gap:12px}
+.vm-c video{width:100%;max-height:70vh;border-radius:16px;background:#000;display:block}
+.vm-x{position:absolute;top:-14px;right:-6px;z-index:1;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;line-height:1;cursor:pointer}
 .mi[data-v="1"] img{filter:blur(14px) brightness(.8);transform:scale(1.15)}
 .mi .tg{position:absolute;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.6)}
 .mi .tg.vip{top:6px;left:6px;background:var(--ac)}
@@ -560,18 +566,24 @@ function extrasHtml(c, d, href) {
     const itens = (Array.isArray(m.itens) ? m.itens : []).map((it) => ({
       url: https(it && it.url), tipo: it && it.tipo === 'video' ? 'video' : 'foto',
       duracao: String((it && it.duracao) || '').replace(/[^0-9:]/g, '').slice(0, 8), vip: !!(it && it.vip),
+      clipe: it && it.tipo === 'video' ? https(it.clipe) : '',
     })).filter((it) => it.url).slice(0, 12);
     if (itens.length) {
       const alvo = alvoDe(m.plano_id);
       const alvoAttr = alvo ? ` data-plano="${esc(alvo.id)}"` : '';
       const temV = itens.some((i) => i.tipo === 'video'), temF = itens.some((i) => i.tipo === 'foto'), temP = itens.some((i) => i.vip);
+      // Vídeo com clipe de prévia: toque abre o player. Vídeo VIP sem clipe: abre o pagamento. Foto e o resto: não clicam.
       const tile = (it) => {
-        const tag = it.vip ? 'a' : 'div';
-        const attrs = it.vip ? ` data-cta${alvoAttr} href="${esc(href)}"` : '';
+        const toca = it.tipo === 'video' && it.clipe;
+        const pago = !toca && it.tipo === 'video' && it.vip;
+        const tag = toca ? 'button' : pago ? 'a' : 'div';
+        const attrs = toca ? ` type="button" data-play="${esc(it.clipe)}" aria-label="Ver prévia"` : pago ? ` data-cta${alvoAttr} href="${esc(href)}"` : '';
         return `<${tag} class="mi" data-t="${it.tipo}" data-v="${it.vip ? 1 : 0}"${attrs}><img src="${esc(it.url)}" alt="" loading="lazy">${it.vip ? '<span class="tg vip">VIP</span>' : ''}${it.tipo === 'video' ? `<span class="pl"><svg viewBox="0 0 24 24" width="12" height="12" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>${it.duracao ? `<span class="tg du">${esc(it.duracao)}</span>` : ''}` : ''}</${tag}>`;
       };
+      const temClipe = itens.some((i) => i.tipo === 'video' && i.clipe);
+      const player = temClipe ? `<div class="vm" id="vm" hidden><div class="vm-c"><button type="button" class="vm-x" aria-label="Fechar">&times;</button><video id="vm-v" controls playsinline controlslist="nodownload noplaybackrate" disablepictureinpicture></video><a class="plano dest" data-cta${alvoAttr} href="${esc(href)}">${esc(String(c.botao || 'Quero entrar').slice(0, 40))}</a></div></div><script>(function(){var m=document.getElementById('vm');if(!m)return;var v=document.getElementById('vm-v');function f(){m.hidden=true;try{v.pause();}catch(e){}v.removeAttribute('src');v.load();}document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-play]');if(b){v.src=b.getAttribute('data-play');m.hidden=false;var p=v.play();if(p&&p.catch)p.catch(function(){});return;}if(e.target===m||(e.target.closest&&e.target.closest('.vm-x'))||(e.target.closest&&e.target.closest('#vm [data-cta]')))f();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)f();});})();</script>` : '';
       const filtros = `<input class="mf" type="radio" name="mf" id="mf0" checked><input class="mf" type="radio" name="mf" id="mf1"><input class="mf" type="radio" name="mf" id="mf2"><input class="mf" type="radio" name="mf" id="mf3"><div class="mfs"><label for="mf0">Todos</label>${temF ? '<label for="mf1">Fotos</label>' : ''}${temV ? '<label for="mf2">Vídeos</label>' : ''}${temP ? '<label for="mf3">Pagos</label>' : ''}</div>`;
-      midias = `<div class="sec" id="sec-midias"><h2>${esc(String(m.titulo || 'Conteúdo').slice(0, 40))}</h2>${filtros}<div class="mg">${itens.map(tile).join('')}</div></div>`;
+      midias = `<div class="sec" id="sec-midias"><h2>${esc(String(m.titulo || 'Conteúdo').slice(0, 40))}</h2>${filtros}<div class="mg">${itens.map(tile).join('')}</div>${player}</div>`;
     }
   }
 

@@ -11559,6 +11559,19 @@ async function telaVideoUpload(input){
   e.config.postVideo.url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
   e.config.postVideo.ativo = true; e.sujo = true; render();
 }
+async function telaMidiaClipe(i, input){
+  const e = STATE.telaEd; const it = e?.config.midias.itens[i]; const file = input.files?.[0]; if(!it || !file) return;
+  if(!/^video\/(mp4|webm|quicktime)$/.test(file.type)){ toast('Envie um vídeo MP4, WebM ou MOV', 'danger'); input.value = ''; return; }
+  if(file.size > 30 * 1024 * 1024){ toast('O clipe precisa ter até 30 MB. Use um trecho curto de prévia', 'danger'); input.value = ''; return; }
+  const uid = STATE.currentUser?.id || 'anon';
+  const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4';
+  const caminho = `${uid}/tela-c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  toast('Enviando clipe…');
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  input.value = '';
+  if(error){ console.error(error); toast('Erro ao enviar o clipe', 'danger'); return; }
+  it.clipe = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; e.sujo = true; render();
+}
 function telaMidiaSet(i, campo, v){ const it = STATE.telaEd.config.midias.itens[i]; if(!it) return; it[campo] = v; STATE.telaEd.sujo = true; telaPreviaDeb(); }
 function telaMidiaDel(i){ STATE.telaEd.config.midias.itens.splice(i, 1); STATE.telaEd.sujo = true; render(); }
 function telaComboItens(v){ STATE.telaEd.config.combo.itens = String(v).split('\n').map(x => x.trim()).filter(Boolean).slice(0, 8); STATE.telaEd.sujo = true; telaPreviaDeb(); }
@@ -11723,11 +11736,13 @@ function telaForm(e){
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><img src="${esc(it.url)}" alt="" style="width:44px;height:58px;object-fit:cover;border-radius:8px;flex:0 0 auto" />
           <select onchange="telaMidiaSet(${i}, 'tipo', this.value); render()"><option value="foto" ${it.tipo !== 'video' ? 'selected' : ''}>Foto</option><option value="video" ${it.tipo === 'video' ? 'selected' : ''}>Vídeo</option></select>
           ${it.tipo === 'video' ? `<input value="${esc(it.duracao || '')}" placeholder="0:38" maxlength="8" style="max-width:80px" oninput="telaMidiaSet(${i}, 'duracao', this.value)" />` : ''}
+          ${it.tipo === 'video' ? `<div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><input style="flex:1 1 180px;min-width:0" value="${esc(it.clipe || '')}" placeholder="Vídeo de prévia (https…) — opcional" oninput="telaMidiaSet(${i}, 'clipe', this.value)" />
+            <label class="btn btn-sm btn-ghost" style="cursor:pointer">${it.clipe ? 'Trocar clipe' : 'Enviar clipe'}<input type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="telaMidiaClipe(${i}, this)" /></label></div>` : ''}
           <label class="flex items-center gap-1.5 text-[12px]"><input type="checkbox" class="tgl" ${it.vip ? 'checked' : ''} onchange="telaMidiaSet(${i}, 'vip', this.checked)" /> VIP</label>
           <button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaMidiaDel(${i})" aria-label="Remover"><i data-lucide="x" style="width:12px;height:12px"></i></button></div>`).join('')}</div>
       <label class="btn btn-sm btn-ghost" style="cursor:pointer"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar imagens (${m.itens.length}/12)
         <input type="file" accept="image/*" multiple hidden onchange="telaMidiaUpload(this)" /></label>
-      <p class="text-[10.5px]" style="color:var(--text-faint)">Para vídeo, envie a imagem de capa e escreva a duração real. Imagens de até 5 MB.</p>` : ''}
+      <p class="text-[10.5px]" style="color:var(--text-faint)">Para vídeo, envie a imagem de capa e escreva a duração real. Se quiser que o toque no vídeo abra um player, adicione um clipe de prévia (até 30 MB, fica público). Fotos não são clicáveis. Imagens de até 5 MB.</p>` : ''}
     </div>`;
   }
   if(e.aba === 'combo'){
