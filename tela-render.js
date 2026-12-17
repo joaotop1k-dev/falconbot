@@ -709,6 +709,11 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
 .trava{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px;background:var(--tela);color:var(--mut);text-decoration:none}
 .trava .ct{font-size:12px}
 .trava-ct{display:flex;gap:10px}
+.trava.tv{position:relative;display:block;min-height:0;aspect-ratio:4/5;max-height:460px;background:#0b0a10;overflow:hidden;color:#fff}
+.trava.tv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.trava.tv.bl video{filter:blur(14px);transform:scale(1.12)}
+.trava.tv .tv-fim{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:36px 12px 14px;background:linear-gradient(to top,rgba(0,0,0,.65),rgba(0,0,0,0));color:#fff}
+.trava.tv .tv-fim .trava-ct{color:#fff}
 .by{margin:18px 0 0;text-align:center;color:var(--mut);opacity:.6;font-size:11px}`;
   const beneficios = (Array.isArray(c.beneficios) && c.beneficios.length ? c.beneficios : BENEFICIOS_PADRAO).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 6);
   const dadosCk = {
@@ -720,7 +725,13 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
     ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>`
     : '';
   const ex = extrasHtml(c, d, href);
-  const FOCOS = { links: 'sec-links', planos: 'sec-planos', contadores: 'sec-abas', midias: 'sec-midias', combo: 'sec-combo', faq: 'sec-faq' };
+  // Vídeo de prévia no lugar do cadeado: c.postVideo {ativo, url (https), borrar}. Toque abre o pagamento.
+  const pv = c.postVideo || {};
+  const pvUrl = pv.ativo === true ? https(pv.url) : '';
+  const travaHtml = pvUrl
+    ? `<a class="trava tv${pv.borrar === true ? ' bl' : ''}" data-cta href="${esc(href)}"><video src="${esc(pvUrl)}#t=0.1" muted loop playsinline autoplay preload="metadata" disablepictureinpicture aria-hidden="true"></video><span class="tv-fim"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></span></a>`
+    : `<a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a>`;
+  const FOCOS = { links: 'sec-links', planos: 'sec-planos', contadores: 'sec-abas', midias: 'sec-midias', video: 'sec-post', combo: 'sec-combo', faq: 'sec-faq' };
   const focoCk = preview && FOCOS[op.foco] ? `<script>(function(){var e=document.getElementById(${JSON.stringify(FOCOS[op.foco])});if(e)e.scrollIntoView({block:'center'});})();</script>` : '';
   const titulo = esc(nome);
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
@@ -734,8 +745,8 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
 ${links ? `<h2 id="sec-links">${esc(c.textos?.links || 'Links')}</h2>${links}` : ''}
 ${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}</div></div>
 ${cont.mostrar ? `<div class="abas" id="sec-abas"><div class="aba on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 19h4"/></svg>${inteiro(cont.fotos)} Postagens</div><div class="aba"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="m3 9 18-3M7.5 4.8 9 8M13 3.8 14.5 7"/><path d="m10.5 13 4.5 2.5-4.5 2.5z"/></svg>${inteiro(cont.videos)} Mídias</div></div>
-<div class="post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
-<a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a></div>` : ''}
+<div class="post" id="sec-post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
+${travaHtml}</div>` : ''}
 ${ex.midias}${ex.combo}${ex.faq}
 <p class="by">Feito com FalconBot</p></div>${modalCk}${popupHtml(c, d, op)}${focoCk}${scripts}</body></html>`;
 }
