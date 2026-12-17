@@ -255,7 +255,7 @@ function renderOutro(d, op) {
     ? '--bg:#f8f5f0;--card:#ffffff;--txt:#1a2233;--mut:#6b7385;--bor:rgba(26,34,51,.10);--soft:#efe8dd;--tela:#f3ede3'
     : '--bg:#07050d;--card:#100c1a;--txt:#ffffff;--mut:#a79fb8;--bor:rgba(255,255,255,.12);--soft:rgba(255,255,255,.06);--tela:#171126';
 
-  const planos = !bio && pr.destino === 'planos' ? (d.planos || []) : [];
+  const planos = !bio && pr.destino === 'planos' ? (d.planos || []).filter((x) => !x.oculto) : [];
   const btnCta = (txt) => `<a class="plano dest" data-cta href="${esc(href)}"><span class="pl-nome">${esc(txt)}</span><b>→</b></a>`;
   const planosHtml = planos.map((pl) => `<a class="plano${pl.destaque ? ' dest' : ''}" data-cta data-plano="${esc(pl.id)}" href="${esc(href)}">${pl.destaque ? '<span class="sel">Mais escolhido</span>' : ''}<span class="pl-nome">${esc(pl.rotulo || pl.name)}</span><b>${esc(brl(pl.price))}</b></a>`).join('');
   const bullets = (Array.isArray(c.beneficios) ? c.beneficios : []).map((x) => String(x).trim().slice(0, 90)).filter(Boolean).slice(0, 6)
@@ -503,7 +503,7 @@ const CSS_POPUP = `.pp{position:fixed;inset:0;z-index:60;display:none;align-item
 function popupHtml(c, d, op) {
   const pp = c.popup;
   if (!pp || pp.ativo !== true) return '';
-  const planos = d.planos || [];
+  const planos = (d.planos || []).filter((x) => !x.oculto);
   if (!planos.length) return '';
   const alvo = planos.find((x) => x.id === pp.plano_id) || planos.find((x) => x.destaque) || planos[0];
   const titulo = String(pp.titulo || 'Espera um minuto!').slice(0, 80);
@@ -557,7 +557,8 @@ button.mi,a.mi{cursor:pointer}
 .fq p{margin:8px 0 0;color:var(--mut);font-size:14px;line-height:1.55;white-space:pre-line}`;
 
 function extrasHtml(c, d, href) {
-  const planos = d.planos || [];
+  const planos = (d.planos || []).filter((x) => !x.oculto);
+  const todos = d.planos || [];
   const alvoDe = (id) => planos.find((x) => x.id === id) || planos.find((x) => x.destaque) || planos[0] || null;
   let midias = '', combo = '', faq = '';
 
@@ -588,11 +589,16 @@ function extrasHtml(c, d, href) {
   }
 
   const cb = c.combo;
-  if (cb && cb.ativo === true && planos.length) {
-    const alvo = alvoDe(cb.plano_id);
+  if (cb && cb.ativo === true && todos.length) {
     const itens = (Array.isArray(cb.itens) ? cb.itens : []).map((x) => String(x).trim().slice(0, 90)).filter(Boolean).slice(0, 8);
     const rot = String(cb.botao || 'Quero este pacote').slice(0, 40);
-    combo = `<div class="sec cb" id="sec-combo"><h2>${esc(String(cb.titulo || 'Pacote completo').slice(0, 50))}</h2>${itens.length ? `<ul>${itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<a class="plano dest" data-cta data-plano="${esc(alvo.id)}" href="${esc(href)}"><span class="pl-nome">${esc(rot)}</span><b>${esc(brl(alvo.price))}</b></a></div>`;
+    const ids = Array.isArray(cb.plano_ids) ? cb.plano_ids : [];
+    const escolhidos = ids.map((id) => todos.find((x) => x.id === id)).filter(Boolean).slice(0, 4);
+    const lista = (escolhidos.length ? escolhidos : [alvoDe(cb.plano_id)]).filter(Boolean);
+    const botoes = !lista.length ? '' : lista.length === 1
+      ? `<a class="plano dest" data-cta data-plano="${esc(lista[0].id)}" href="${esc(href)}"><span class="pl-nome">${esc(rot)}</span><b>${esc(brl(lista[0].price))}</b></a>`
+      : lista.map((pl, i) => `<a class="plano${i === 0 ? ' dest' : ''}" data-cta data-plano="${esc(pl.id)}" href="${esc(href)}"><span class="pl-nome">${esc(pl.rotulo || pl.name)}</span><b>${esc(brl(pl.price))}</b></a>`).join('');
+    combo = `<div class="sec cb" id="sec-combo"><h2>${esc(String(cb.titulo || 'Pacote completo').slice(0, 50))}</h2>${itens.length ? `<ul>${itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${botoes}</div>`;
   }
 
   const fq = c.faq;
@@ -641,7 +647,7 @@ export function renderTela(d, op = {}) {
         <span class="pl-nome">${esc(pl.rotulo || pl.name)}</span>
         <b>${esc(brl(pl.price))}</b>
       </a>`;
-  const listaPl = d.planos || [];
+  const listaPl = (d.planos || []).filter((x) => !x.oculto);
   // O dono escolhe plano a plano quem vai para "Promoções" (pl.promo). Sem nenhuma escolha salva:
   // c.promoDesde (número) ou, se também não existir, o automático (1º plano fora, os demais dentro).
   const tituloPromo = esc(String(c.textos?.promocoes || 'Promoções').slice(0, 40));

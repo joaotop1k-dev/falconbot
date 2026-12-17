@@ -11306,7 +11306,7 @@ function telaPadrao(){
       perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'', marca:'', logo:'' },
       contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
       ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, entregavel:{ ativo:false, mensagem:'', link:'' } },
-      pixel:{ meta:'', tiktok:'' }, popup:{ ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 }, midias:{ ativo:false, titulo:'Conteúdo', plano_id:'', itens:[] }, postVideo:{ ativo:false, url:'', borrar:false }, combo:{ ativo:false, titulo:'Pacote completo', itens:[], botao:'Quero este pacote', plano_id:'' }, faq:{ ativo:false, titulo:'Perguntas frequentes', itens:[] }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
+      pixel:{ meta:'', tiktok:'' }, popup:{ ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 }, midias:{ ativo:false, titulo:'Conteúdo', plano_id:'', itens:[] }, postVideo:{ ativo:false, url:'', borrar:false }, combo:{ ativo:false, titulo:'Pacote completo', itens:[], botao:'Quero este pacote', plano_id:'', plano_ids:[] }, faq:{ ativo:false, titulo:'Perguntas frequentes', itens:[] }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
 }
 async function loadTelas(){
   const [t, r] = await Promise.all([
@@ -11440,7 +11440,7 @@ function editarTela(id){
   const base = telaPadrao().config;
   const c = JSON.parse(JSON.stringify(t.config || {}));
   const config = { ...base, ...c, tipo: TELA_TIPOS[c.tipo] ? c.tipo : 'venda', presell:{ ...base.presell, ...(c.presell||{}) }, perfil:{ ...base.perfil, ...(c.perfil||{}) }, contadores:{ ...base.contadores, ...(c.contadores||{}) },
-    pixel:{ ...base.pixel, ...(c.pixel||{}) }, popup:{ ...base.popup, ...(c.popup||{}) }, midias:{ ...base.midias, ...(c.midias||{}), itens:[...((c.midias&&c.midias.itens)||[])] }, postVideo:{ ...base.postVideo, ...(c.postVideo||{}) }, combo:{ ...base.combo, ...(c.combo||{}), itens:[...((c.combo&&c.combo.itens)||[])] }, faq:{ ...base.faq, ...(c.faq||{}), itens:[...((c.faq&&c.faq.itens)||[])] }, estilo:{ ...base.estilo, ...(c.estilo||{}) }, textos:{ ...base.textos, ...(c.textos||{}) },
+    pixel:{ ...base.pixel, ...(c.pixel||{}) }, popup:{ ...base.popup, ...(c.popup||{}) }, midias:{ ...base.midias, ...(c.midias||{}), itens:[...((c.midias&&c.midias.itens)||[])] }, postVideo:{ ...base.postVideo, ...(c.postVideo||{}) }, combo:{ ...base.combo, ...(c.combo||{}), itens:[...((c.combo&&c.combo.itens)||[])], plano_ids:[...((c.combo&&c.combo.plano_ids)||[])] }, faq:{ ...base.faq, ...(c.faq||{}), itens:[...((c.faq&&c.faq.itens)||[])] }, estilo:{ ...base.estilo, ...(c.estilo||{}) }, textos:{ ...base.textos, ...(c.textos||{}) },
     planos:Array.isArray(c.planos) ? c.planos : [], links:Array.isArray(c.links) ? c.links : [], redes:{ ...base.redes, ...(c.redes||{}) },
     ofertas:{ bump:{ ...base.ofertas.bump, ...(c.ofertas?.bump||{}) }, upsell:{ ...base.ofertas.upsell, ...(c.ofertas?.upsell||{}) }, downsell:{ ...base.ofertas.downsell, ...(c.ofertas?.downsell||{}) }, entregavel:{ ...base.ofertas.entregavel, ...(c.ofertas?.entregavel||{}) } } };
   if(config.tipo === 'bio'){
@@ -11483,16 +11483,41 @@ function telaBotSet(id){ const e = STATE.telaEd; e.bot_id = id; e.config.planos 
 function telaPlanoToggle(id, on){
   const e = STATE.telaEd; const l = e.config.planos;
   const i = l.findIndex(p => p.plan_id === id);
-  if(on && i < 0 && l.length < 8) l.push({ plan_id:id, rotulo:'', destaque:false });
-  if(!on && i >= 0) l.splice(i, 1);
+  if(on){
+    if(i < 0){ if(l.length < 8) l.push({ plan_id:id, rotulo:'', destaque:false }); }
+    else if(l[i].oculto) l[i].oculto = false;
+  } else if(i >= 0){
+    // plano que também está no Combo continua valendo para o pagamento, só some da lista de Assinaturas
+    if((e.config.combo.plano_ids || []).includes(id)) l[i].oculto = true; else l.splice(i, 1);
+  }
+  e.sujo = true; render();
+}
+/* Combo: o dono escolhe até 4 planos. Um plano só do combo fica na lista da página como "oculto" (o pagamento só aceita planos dessa lista) */
+function telaComboPlano(id, on){
+  const e = STATE.telaEd; const cb = e.config.combo; const l = e.config.planos;
+  cb.plano_ids = Array.isArray(cb.plano_ids) ? cb.plano_ids : [];
+  const i = cb.plano_ids.indexOf(id);
+  if(on){
+    if(i >= 0) return;
+    if(cb.plano_ids.length >= 4){ toast('O combo aceita até 4 planos', 'warn'); render(); return; }
+    if(!l.some(x => x.plan_id === id)){
+      if(l.length >= 8){ toast('A página aceita até 8 planos no total', 'warn'); render(); return; }
+      l.push({ plan_id:id, rotulo:'', destaque:false, oculto:true });
+    }
+    cb.plano_ids.push(id);
+  } else {
+    if(i >= 0) cb.plano_ids.splice(i, 1);
+    const k = l.findIndex(x => x.plan_id === id && x.oculto); if(k >= 0) l.splice(k, 1);
+  }
   e.sujo = true; render();
 }
 function telaPlanoRotulo(id, v){ const p = STATE.telaEd.config.planos.find(x => x.plan_id === id); if(p){ p.rotulo = String(v).slice(0, 60); STATE.telaEd.sujo = true; telaPreviaDeb(); } }
 function telaPlanoDestaque(id){ const l = STATE.telaEd.config.planos; l.forEach(p => p.destaque = (p.plan_id === id) ? !p.destaque : false); STATE.telaEd.sujo = true; render(); }
 /* Promoções: cada plano escolhido pode ir para o grupo "Promoções". Sem nenhuma escolha salva, vale o automático (1º fora, demais dentro). */
 function telaPromoEf(l){
-  const explicito = l.some(x => typeof x.promo === 'boolean');
-  return l.map((x, i) => explicito ? x.promo === true : i >= 1);
+  const explicito = l.some(x => !x.oculto && typeof x.promo === 'boolean');
+  let v = -1;
+  return l.map(x => { if(x.oculto) return false; v++; return explicito ? x.promo === true : v >= 1; });
 }
 function telaPlanoPromo(id){
   const l = STATE.telaEd.config.planos; const ef = telaPromoEf(l);
@@ -11501,7 +11526,8 @@ function telaPlanoPromo(id){
   l[i].promo = !l[i].promo; STATE.telaEd.sujo = true; render();
 }
 function telaPlanoMover(id, dir){
-  const l = STATE.telaEd.config.planos; const i = l.findIndex(p => p.plan_id === id); const j = i + dir;
+  const l = STATE.telaEd.config.planos; const i = l.findIndex(p => p.plan_id === id); let j = i + dir;
+  while(l[j] && l[j].oculto) j += dir;
   if(i < 0 || j < 0 || j >= l.length) return;
   [l[i], l[j]] = [l[j], l[i]]; STATE.telaEd.sujo = true; render();
 }
@@ -11590,7 +11616,7 @@ function telaDados(){
   const e = STATE.telaEd;
   const planos = (e.config.planos || []).map(x => {
     const p = (STATE.plans || []).find(q => q.id === x.plan_id && q.status === 'active');
-    return p ? { id:p.id, name:p.name, price:p.price, duration_days:p.durationDays, rotulo:x.rotulo, destaque:x.destaque, promo:(typeof x.promo === 'boolean' ? x.promo : null) } : null;
+    return p ? { id:p.id, name:p.name, price:p.price, duration_days:p.durationDays, rotulo:x.rotulo, destaque:x.destaque, promo:(typeof x.promo === 'boolean' ? x.promo : null), oculto:x.oculto === true } : null;
   }).filter(Boolean);
   const ob = e.config.ofertas?.bump;
   const bp = ob?.ativo ? (STATE.plans || []).find(q => q.id === ob.plan_id && q.status === 'active') : null;
@@ -11668,18 +11694,20 @@ function telaForm(e){
   if(e.aba === 'planos'){
     const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
     const escolhidos = c.planos;
+    const visiveis = escolhidos.filter(x => !x.oculto);
     const promoEf = telaPromoEf(escolhidos);
     const linhas = lista.map(p => {
-      const sel = escolhidos.find(x => x.plan_id === p.id);
+      const sel = escolhidos.find(x => x.plan_id === p.id && !x.oculto);
       const pos = escolhidos.findIndex(x => x.plan_id === p.id);
+      const posV = visiveis.findIndex(x => x.plan_id === p.id);
       return `<div class="tela-plano ${sel ? 'on' : ''}">
         <label class="tela-plano-topo"><input type="checkbox" class="tgl" ${sel ? 'checked' : ''} onchange="telaPlanoToggle('${p.id}', this.checked)" />
           <span><b>${esc(p.name)}</b><small>${esc(moeda(p.price))} · ${p.durationDays ? p.durationDays + ' dias' : 'vitalício'}</small></span></label>
         ${sel ? `<div class="tela-plano-ops"><input value="${esc(sel.rotulo)}" placeholder="Nome no botão (opcional)" maxlength="60" oninput="telaPlanoRotulo('${p.id}', this.value)" />
           <button type="button" class="btn btn-sm ${sel.destaque ? 'btn-primary' : 'btn-ghost'}" onclick="telaPlanoDestaque('${p.id}')">Mais escolhido</button>
           <button type="button" class="btn btn-sm ${promoEf[pos] ? 'btn-primary' : 'btn-ghost'}" onclick="telaPlanoPromo('${p.id}')" title="Põe este plano dentro do grupo Promoções">${promoEf[pos] ? 'Em Promoções ✓' : 'Em Promoções'}</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', -1)" ${pos === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', 1)" ${pos === escolhidos.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button></div>` : ''}
+          <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', -1)" ${posV === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', 1)" ${posV === visiveis.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button></div>` : ''}
       </div>`;
     }).join('');
     return `<h2 class="tela-h">Planos</h2><div class="space-y-4">
@@ -11722,7 +11750,7 @@ function telaForm(e){
   }
   if(e.aba === 'midias'){
     const m = c.midias;
-    const planosSel = (c.planos || []).map(x => (STATE.plans || []).find(q => q.id === x.plan_id)).filter(Boolean);
+    const planosSel = (c.planos || []).filter(x => !x.oculto).map(x => (STATE.plans || []).find(q => q.id === x.plan_id)).filter(Boolean);
     return `<h2 class="tela-h">Mídias</h2><div class="space-y-4">
       <p class="text-[12px]" style="color:var(--text-dim)">Uma grade de prévias com filtros (Todos, Fotos, Vídeos, Pagos). Itens marcados como VIP aparecem borrados e, ao tocar, abrem o pagamento.</p>
       <p class="text-[11.5px]" style="color:var(--warn)">Atenção: toda imagem enviada aqui fica pública no endereço da página. Para itens VIP, envie só uma prévia (pode ser a foto já borrada), nunca o conteúdo pago de verdade.</p>
@@ -11747,19 +11775,22 @@ function telaForm(e){
   }
   if(e.aba === 'combo'){
     const cb = c.combo;
-    const planosSel = (c.planos || []).map(x => (STATE.plans || []).find(q => q.id === x.plan_id)).filter(Boolean);
+    const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
+    const ids = cb.plano_ids || [];
     return `<h2 class="tela-h">Combo</h2><div class="space-y-4">
-      <p class="text-[12px]" style="color:var(--text-dim)">Um bloco no fim da página com a lista do que está incluído e um botão que abre o pagamento do plano escolhido. O preço vem do cadastro de Planos.</p>
-      ${switchLinha('Mostrar combo', 'Só aparece se a página tiver ao menos um plano', 'tela-cb', !!cb.ativo, "telaSet('combo.ativo', this.checked); render()")}
+      <p class="text-[12px]" style="color:var(--text-dim)">Um bloco no fim da página com a lista do que está incluído e botões que abrem o pagamento dos planos que você escolher. O preço vem do cadastro de Planos.</p>
+      ${switchLinha('Mostrar combo', 'Só aparece se o bot tiver ao menos um plano ativo', 'tela-cb', !!cb.ativo, "telaSet('combo.ativo', this.checked); render()")}
       ${cb.ativo ? `
       ${telaCampoTxt('Título', 'combo.titulo', cb.titulo, 'maxlength="50"')}
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">O que está incluído (um por linha, até 8)</label>
         <textarea class="w-full" rows="5" maxlength="700" oninput="telaComboItens(this.value)" placeholder="Escreva só o que você realmente entrega">${esc((cb.itens || []).join('\n'))}</textarea></div>
-      <div class="grid gap-4 sm:grid-cols-2">${telaCampoTxt('Texto do botão', 'combo.botao', cb.botao, 'maxlength="40"')}
-        <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Plano do combo</label>
-          <select class="w-full" onchange="telaSet('combo.plano_id', this.value)"><option value="">Automático (o “mais escolhido” ou o primeiro)</option>
-            ${planosSel.map(p => `<option value="${p.id}" ${p.id === cb.plano_id ? 'selected' : ''}>${esc(p.name)} · ${esc(moeda(p.price))}</option>`).join('')}</select></div></div>
-      ${planosSel.length ? '' : '<p class="text-[11px]" style="color:var(--warn)">Escolha os planos na etapa Planos.</p>'}` : ''}
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Planos que aparecem no combo (até 4)</label>
+        <div class="space-y-2">${lista.map(p => `<label class="tela-plano ${ids.includes(p.id) ? 'on' : ''}" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" class="tgl" ${ids.includes(p.id) ? 'checked' : ''} onchange="telaComboPlano('${p.id}', this.checked)" />
+          <span><b>${esc(p.name)}</b> <small>${esc(moeda(p.price))} · ${p.durationDays ? p.durationDays + ' dias' : 'vitalício'}</small></span></label>`).join('')}</div>
+        ${lista.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Este bot ainda não tem plano ativo.</p>'}
+        <button type="button" class="btn btn-sm btn-ghost mt-2" onclick="openModal('addPlan', { botId:'${e.bot_id || ''}' })"><i data-lucide="plus" style="width:12px;height:12px"></i> Criar novo plano</button>
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Qualquer plano ativo deste bot serve, mesmo que ele não esteja na lista de Assinaturas da página. Com um plano só, o botão usa o texto abaixo; com vários, cada botão mostra o nome do plano. Sem nenhum marcado, vale o “mais escolhido” ou o primeiro.</p></div>
+      ${telaCampoTxt('Texto do botão (quando há um plano só)', 'combo.botao', cb.botao, 'maxlength="40"')}` : ''}
     </div>`;
   }
   if(e.aba === 'faq'){
@@ -11779,7 +11810,7 @@ function telaForm(e){
   }
   if(e.aba === 'popup'){
     const pp = c.popup || (c.popup = { ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 });
-    const escolhidos = (c.planos || []).map(x => (STATE.plans || []).find(q => q.id === x.plan_id)).filter(Boolean);
+    const escolhidos = (c.planos || []).filter(x => !x.oculto).map(x => (STATE.plans || []).find(q => q.id === x.plan_id)).filter(Boolean);
     return `<h2 class="tela-h">Popup de saída</h2><div class="space-y-4">
       <p class="text-[12px]" style="color:var(--text-dim)">Uma janela que aparece uma vez por visita quando a pessoa vai sair da página (no computador) ou depois de alguns segundos (no celular). O botão escolhe um plano e abre o pagamento.</p>
       ${switchLinha('Ativar popup', 'Só aparece se a página tiver ao menos um plano', 'tela-popup', !!pp.ativo, "telaSet('popup.ativo', this.checked); render()")}
@@ -11852,7 +11883,7 @@ function telaForm(e){
     </div>`;
   }
   if(e.aba === 'publicar'){
-    const ps = c.planos.map(x => (STATE.plans || []).find(p => p.id === x.plan_id)).filter(Boolean);
+    const ps = c.planos.filter(x => !x.oculto).map(x => (STATE.plans || []).find(p => p.id === x.plan_id)).filter(Boolean);
     const okSlug = /^[a-z0-9-]{3,40}$/.test(e.slug);
     const item = (ok, txt, aba) => `<button type="button" class="tela-chk ${ok ? 'ok' : ''}" onclick="telaAba('${aba}')"><span>${ok ? '✓' : '!'}</span>${txt}</button>`;
     return `<h2 class="tela-h">Publicar</h2><div class="space-y-4">
