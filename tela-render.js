@@ -314,7 +314,7 @@ h1.gr{font-size:28px;line-height:1.15;margin-top:26px;letter-spacing:-.8px}
 .bl{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}.bl li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4}.bl svg{flex:0 0 auto;color:var(--ac);margin-top:2px}
 .acao{margin-top:26px}
 .plano{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 22px;margin:0 0 12px;border-radius:999px;background:var(--ac);color:#fff;text-decoration:none;font-weight:500;font-size:16px;transition:transform .15s,filter .15s}.plano:hover{transform:translateY(-1px);filter:brightness(1.06)}
-.plano.dest{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}.pl-nome{display:flex;flex-direction:column;line-height:1.2}.plano b{font-weight:600;white-space:nowrap}
+.plano.dest{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}.pl-nome{display:flex;flex-direction:column;line-height:1.2;font-weight:700;font-size:18px;letter-spacing:-.2px}.plano b{font-weight:600;white-space:nowrap}
 .sel{position:absolute;top:-9px;left:18px;background:#fff;color:#111;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 9px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .lista{margin-top:22px;display:grid;gap:10px}
 .lk{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;border:1px solid var(--bor);background:var(--card);border-radius:16px;color:var(--txt);text-decoration:none;font-size:15px;font-weight:500;transition:transform .15s,border-color .15s}.lk:hover{transform:translateY(-1px);border-color:var(--ac)}.lk i{font-style:normal;color:var(--mut)}
@@ -333,7 +333,7 @@ h1.gr{font-size:28px;line-height:1.15;margin-top:26px;letter-spacing:-.8px}
   const tit = esc(bio ? nome : (String(pr.titulo || nome).slice(0, 80)));
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${tit}</title><meta property="og:title" content="${tit}"><meta property="og:description" content="${desc}">${og}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_CK}</style></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_CK}</style></head>
 <body><div class="pag"><div class="barra">${logo ? `<img class="logo" src="${esc(logo)}" alt="${titulo}">` : esc(String(p.marca || '').trim().slice(0, 40) || nome)}</div>
 ${corpo}
 ${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}<p class="by">Feito com FalconBot</p></div>${modalCk}${scripts}</body></html>`;
@@ -648,7 +648,7 @@ const CSS_BASE_EXTRA = `.vf{display:inline-grid;place-items:center;vertical-alig
 .lm:checked~.bio.cl{display:block;-webkit-line-clamp:unset}
 .lm-b{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:var(--ac);cursor:pointer}
 .lm:checked~.lm-b{display:none}`;
-const CSS_DEGRADE = `.plano{background:linear-gradient(45deg,var(--ac) 0%,color-mix(in srgb,var(--ac) 88%,#fff) 15%,color-mix(in srgb,var(--ac) 72%,#fff) 40%,color-mix(in srgb,var(--ac) 58%,#fff) 60%,color-mix(in srgb,var(--ac) 75%,#f3a0a0) 100%);color:#111;box-shadow:0 3px 10px color-mix(in srgb,var(--ac) 20%,transparent);height:48px;padding:0 16px 0 20px}
+const CSS_DEGRADE = `.plano{background:linear-gradient(45deg,var(--ac) 0%,color-mix(in srgb,var(--ac) 88%,#fff) 15%,color-mix(in srgb,var(--ac) 72%,#fff) 40%,color-mix(in srgb,var(--ac) 58%,#fff) 60%,color-mix(in srgb,var(--ac) 75%,#f3a0a0) 100%);color:#111;box-shadow:0 3px 10px color-mix(in srgb,var(--ac) 20%,transparent);min-height:48px;padding:6px 16px 6px 20px}
 .plano b{background:rgba(255,255,255,.4);border-radius:99px;padding:3px 10px;font-weight:800;color:#111}
 .plano.dest{box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent),0 3px 10px color-mix(in srgb,var(--ac) 20%,transparent)}`;
 
@@ -737,7 +737,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
 .plano{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;margin-bottom:10px;border-radius:999px;background:var(--ac);color:#fff;text-decoration:none;font-weight:500;font-size:15px;transition:transform .15s,filter .15s}
 .plano:hover{transform:translateY(-1px);filter:brightness(1.06)}
 .plano.dest{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}
-.pl-nome{display:flex;flex-direction:column;line-height:1.2}
+.pl-nome{display:flex;flex-direction:column;line-height:1.2;font-weight:700;font-size:18px;letter-spacing:-.2px}
 .pl-nome small{font-weight:500;font-size:11px;opacity:.85;margin-top:2px}
 .plano b{font-weight:600;font-size:15px;white-space:nowrap}
 .sel{position:absolute;top:-9px;left:18px;background:#fff;color:#111;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 9px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
@@ -756,8 +756,8 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
 .trava{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px;background:var(--tela);color:var(--mut);text-decoration:none}
 .trava .ct{font-size:12px}
 .trava-ct{display:flex;gap:10px}
-.trava.tv{position:relative;display:block;min-height:0;aspect-ratio:4/5;max-height:460px;background:#0b0a10;overflow:hidden;color:#fff}
-.trava.tv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.trava.tv{position:relative;display:block;width:100%;background:#0b0a10;overflow:hidden;color:#fff}
+.trava.tv video{display:block;width:100%;height:auto;aspect-ratio:auto 4/5;max-height:85vh;object-fit:contain;background:#0b0a10}
 .trava.tv.bl video{filter:blur(14px);transform:scale(1.12)}
 .trava.tv .tv-fim{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:36px 12px 14px;background:linear-gradient(to top,rgba(0,0,0,.65),rgba(0,0,0,0));color:#fff}
 .trava.tv .tv-fim .trava-ct{color:#fff}
@@ -786,7 +786,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${titulo}</title><meta property="og:title" content="${titulo}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_BASE_EXTRA}${est.degrade === true ? CSS_DEGRADE : ''}${CSS_CK}${ex.css}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_BASE_EXTRA}${est.degrade === true ? CSS_DEGRADE : ''}${CSS_CK}${ex.css}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
 <body><div class="pag"><div class="barra">${logo ? `<img class="logo" src="${esc(logo)}" alt="${titulo}">` : esc(String(p.marca || '').trim().slice(0, 40) || nome)}</div>
 <div class="cartao"><div class="ban"></div><div class="corpo"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
 <h1>${titulo}${p.verificado !== false ? '<span class="vf" title="Verificado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 1.8 3-.1 1 2.8 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-1 2.8-3-.1L12 22l-2.4-1.8-3 .1-1-2.8-2.4-1.8.9-2.9-.9-2.9 2.4-1.8 1-2.8 3 .1z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? (est.degrade === true && String(p.bio).length > 120 ? `<input class="lm" type="checkbox" id="lm"><p class="bio cl">${esc(p.bio)}</p><label class="lm-b" for="lm">Ler mais</label>` : `<p class="bio">${esc(p.bio)}</p>`) : ''}
