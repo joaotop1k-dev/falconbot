@@ -75,7 +75,11 @@ function form(){var reaplica;
   var preco=el('p','ck-preco',brl(total()));preco.id='ck-preco';c.appendChild(preco);
   if(D.bump){
     var lb=el('label','ck-bump');var cb=el('input');cb.type='checkbox';cb.onchange=function(){st.bump=cb.checked;if(st.cupom){reaplica();}else{preco.textContent=brl(total());}};
-    var tb=el('span');tb.appendChild(el('b',null,'Adicionar '+D.bump.nome+' por '+brl(D.bump.preco)));
+    var tb=el('span');var tt=el('b',null,'Adicionar '+D.bump.nome+' por ');
+    if(D.bump.desc>0&&D.bump.original>D.bump.preco){var rs=el('s','ck-de',brl(D.bump.original));tt.appendChild(rs);tt.appendChild(document.createTextNode(' '));}
+    tt.appendChild(document.createTextNode(brl(D.bump.preco)));tb.appendChild(tt);
+    if(D.bump.selo)lb.appendChild(el('i','ck-tg',D.bump.selo));
+    if(D.bump.desc>0)lb.appendChild(el('i','ck-tg ck-of',D.bump.desc+'% OFF'));
     if(D.bump.texto)tb.appendChild(el('small',null,D.bump.texto));
     lb.appendChild(cb);lb.appendChild(tb);c.appendChild(lb);
   }
@@ -96,6 +100,13 @@ function form(){var reaplica;
   var btC=el('button',null,'Aplicar');btC.type='button';btC.onclick=function(){var v=inC.value.trim().toUpperCase();if(v)aplica(v);};
   inC.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();btC.click();}};
   linhaC.appendChild(inC);linhaC.appendChild(btC);c.appendChild(linhaC);c.appendChild(msgC);
+  var res=el('div','ck-res');
+  var r1=el('div','ck-rl');r1.appendChild(el('span',null,'Plano selecionado:'));var r1v=el('b',null,brl(st.plano.price));r1.appendChild(r1v);res.appendChild(r1);
+  var r2=el('div','ck-rl');r2.style.display='none';var r2n=el('span',null,D.bump?D.bump.nome+':':'');var r2v=el('b',null,D.bump?brl(D.bump.preco):'');r2.appendChild(r2n);r2.appendChild(r2v);res.appendChild(r2);
+  var r3=el('div','ck-rl ck-rt');r3.appendChild(el('span',null,'Total a pagar via PIX:'));var r3v=el('b',null,brl(total()));r3.appendChild(r3v);res.appendChild(r3);
+  function atRes(){r2.style.display=st.bump&&D.bump?'flex':'none';r3v.textContent=brl(total());}
+  try{new MutationObserver(atRes).observe(preco,{childList:true,characterData:true,subtree:true});}catch(x){}
+  c.appendChild(res);
   c.appendChild(el('h3','ck-h','Formas de pagamento'));
   c.appendChild(el('h2','ck-pix','Pagamento com Pix'));
   var f=el('form','ck-f');f.noValidate=true;
@@ -185,9 +196,15 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-ben li:before{content:"\2713";position:absolute;left:2px;color:var(--ac);font-weight:700}
 .ck-plano{margin:16px 0 0;font-size:14px;color:var(--mut)}
 .ck-preco{margin:2px 0 0;font-size:30px;font-weight:600}
+.ck-c .ck-preco#ck-preco{display:none}
+.ck-res{margin-top:14px;padding:14px 16px;border:1px solid var(--bor);border-radius:14px;background:var(--card)}
+.ck-rl{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mut);padding:3px 0}.ck-rl b{color:var(--txt);font-weight:600}
+.ck-rt{margin-top:8px;padding-top:10px;border-top:1px dashed var(--bor);font-size:17px;font-weight:700;color:var(--txt)}.ck-rt b{color:var(--ac);font-size:20px;font-weight:700}
 .ck-pix{margin:22px 0 10px;font-size:23px;font-weight:600}
 .ck-bump{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px;border:1.5px dashed var(--ac);border-radius:14px;background:color-mix(in srgb,var(--ac) 8%,transparent);cursor:pointer}
 .ck-bump input{margin-top:3px;width:18px;height:18px;accent-color:var(--ac);flex:0 0 auto}
+.ck-bump{position:relative}.ck-tg{position:absolute;top:-10px;right:12px;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--ac);padding:2px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.3px}.ck-tg.ck-of{right:auto;left:12px;background:#22a55a}
+.ck-de{opacity:.6;font-weight:400}
 .ck-bump span{display:flex;flex-direction:column;gap:3px;font-size:14px}.ck-bump small{color:var(--mut);font-size:12.5px}
 .ck-cupom{display:flex;gap:8px;margin-top:14px}
 .ck-cupom input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--bor);border-radius:10px;font:inherit;font-size:15px;color:var(--txt);background:var(--card);text-transform:uppercase}
@@ -280,7 +297,7 @@ h1.gr{font-size:28px;line-height:1.15;margin-top:26px;letter-spacing:-.8px}
     slug: d.slug, api: API_CHECKOUT, preview, nome, usuario, inicial: (nome.trim()[0] || 'N').toUpperCase(), foto, banner: https(p.banner),
     beneficios: (Array.isArray(c.beneficios) && c.beneficios.length ? c.beneficios : BENEFICIOS_PADRAO).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 6),
     planos: planos.map((pl) => ({ id: pl.id, name: pl.name, rotulo: pl.rotulo || '', price: Number(pl.price) })),
-    bump: d.bump ? { plan_id: d.bump.plan_id, nome: String(d.bump.nome || ''), preco: Number(d.bump.preco), texto: String(d.bump.texto || '') } : null,
+    bump: d.bump ? { plan_id: d.bump.plan_id, nome: String(d.bump.nome || ''), preco: Number(d.bump.preco), texto: String(d.bump.texto || ''), original: Number(d.bump.preco_original) || 0, desc: Math.min(90, Math.max(0, parseInt(d.bump.desconto, 10) || 0)), selo: String(d.bump.selo || '').slice(0, 20) } : null,
   };
   const modalCk = dadosCk.planos.length ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>` : '';
   const desc = esc(String(bio ? (p.bio || '') : (pr.subtitulo || '')).slice(0, 140));
@@ -497,7 +514,7 @@ function popupHtml(c, d, op) {
   const aberto = !!op.preview && op.foco === 'popup';
   const html = `<div class="pp${aberto ? ' on' : ''}" id="pp" role="dialog" aria-modal="true" aria-labelledby="pp-t"><div class="pp-c"><div class="pp-i" aria-hidden="true">⚠️</div><h2 class="pp-t" id="pp-t">${esc(titulo)}</h2>${texto ? `<p class="pp-p">${esc(texto)}</p>` : ''}<a class="pp-b" id="pp-ok" data-cta data-plano="${esc(alvo.id)}" href="#">${esc(botao)}</a><button type="button" class="pp-x" id="pp-no">${esc(dispensar)}</button></div></div>`;
   if (op.preview) return html;
-  const js = `(function(){var b=document.getElementById('pp');if(!b)return;var k='fb_pp_'+${JSON.stringify(String(d.slug || ''))};try{if(sessionStorage.getItem(k))return;}catch(e){}
+  const js = `(function(){var b=document.getElementById('pp');if(!b)return;var k='fb_pp_'+${JSON.stringify(String(d.slug || ''))};${pp.sempre === true ? '' : 'try{if(sessionStorage.getItem(k))return;}catch(e){}'}
 var ok=false;function abre(){if(ok)return;ok=true;try{sessionStorage.setItem(k,'1');}catch(e){}b.classList.add('on');}
 function fecha(){b.classList.remove('on');}
 document.getElementById('pp-no').onclick=fecha;document.getElementById('pp-ok').addEventListener('click',fecha);
@@ -613,7 +630,8 @@ export function renderTela(d, op = {}) {
         <b>${esc(brl(pl.price))}</b>
       </a>`;
   const listaPl = d.planos || [];
-  const corte = Math.floor(Number(c.promoDesde)) || 0;
+  // sem valor salvo = automático: o 1º plano fica em Assinaturas e os demais vão para "Promoções"; 0 = sem separação
+  const corte = (c.promoDesde === undefined || c.promoDesde === null || c.promoDesde === '') ? 1 : (Math.floor(Number(c.promoDesde)) || 0);
   const planos = (corte > 0 && corte < listaPl.length)
     ? listaPl.slice(0, corte).map(planoHtml).join('') + `<details class="promo" open><summary>${esc(String(c.textos?.promocoes || 'Promoções').slice(0, 40))}</summary>${listaPl.slice(corte).map(planoHtml).join('')}</details>`
     : listaPl.map(planoHtml).join('');
@@ -689,7 +707,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   const dadosCk = {
     slug: d.slug, api: API_CHECKOUT, preview, nome, usuario, inicial: (nome.trim()[0] || 'N').toUpperCase(), foto, banner, beneficios,
     planos: (d.planos || []).map((pl) => ({ id: pl.id, name: pl.name, rotulo: pl.rotulo || '', price: Number(pl.price) })),
-    bump: d.bump ? { plan_id: d.bump.plan_id, nome: String(d.bump.nome || ''), preco: Number(d.bump.preco), texto: String(d.bump.texto || '') } : null,
+    bump: d.bump ? { plan_id: d.bump.plan_id, nome: String(d.bump.nome || ''), preco: Number(d.bump.preco), texto: String(d.bump.texto || ''), original: Number(d.bump.preco_original) || 0, desc: Math.min(90, Math.max(0, parseInt(d.bump.desconto, 10) || 0)), selo: String(d.bump.selo || '').slice(0, 20) } : null,
   };
   const modalCk = dadosCk.planos.length
     ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>`
@@ -704,7 +722,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_BASE_EXTRA}${est.degrade === true ? CSS_DEGRADE : ''}${CSS_CK}${ex.css}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
 <body><div class="pag"><div class="barra">${logo ? `<img class="logo" src="${esc(logo)}" alt="${titulo}">` : esc(String(p.marca || '').trim().slice(0, 40) || nome)}</div>
 <div class="cartao"><div class="ban"></div><div class="corpo"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
-<h1>${titulo}${p.verificado === true ? '<span class="vf" title="Verificado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 1.8 3-.1 1 2.8 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-1 2.8-3-.1L12 22l-2.4-1.8-3 .1-1-2.8-2.4-1.8.9-2.9-.9-2.9 2.4-1.8 1-2.8 3 .1z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? (est.degrade === true && String(p.bio).length > 120 ? `<input class="lm" type="checkbox" id="lm"><p class="bio cl">${esc(p.bio)}</p><label class="lm-b" for="lm">Ler mais</label>` : `<p class="bio">${esc(p.bio)}</p>`) : ''}
+<h1>${titulo}${p.verificado !== false ? '<span class="vf" title="Verificado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 1.8 3-.1 1 2.8 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-1 2.8-3-.1L12 22l-2.4-1.8-3 .1-1-2.8-2.4-1.8.9-2.9-.9-2.9 2.4-1.8 1-2.8 3 .1z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? (est.degrade === true && String(p.bio).length > 120 ? `<input class="lm" type="checkbox" id="lm"><p class="bio cl">${esc(p.bio)}</p><label class="lm-b" for="lm">Ler mais</label>` : `<p class="bio">${esc(p.bio)}</p>`) : ''}
 <h2 id="sec-planos">${esc(c.textos?.planos || 'Assinaturas')}</h2>${planos}${semPlanos}
 ${links ? `<h2 id="sec-links">${esc(c.textos?.links || 'Links')}</h2>${links}` : ''}
 ${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}</div></div>
