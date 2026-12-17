@@ -507,6 +507,87 @@ ${seg ? `setTimeout(abre,${seg * 1000});` : ''}})();`;
   return html + `<script>${js}</script>`;
 }
 
+/* ---- Seções extras da página de venda: grade de mídia, combo e FAQ. Tudo vem do que o dono cadastrou; desligado por padrão. ---- */
+const CSS_EXTRAS = `.sec{margin:14px 14px 0;background:var(--card);border:1px solid var(--bor);border-radius:20px;padding:16px}
+.sec h2{margin:0 0 12px}
+.mf{position:absolute;opacity:0;pointer-events:none}
+.mfs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.mfs label{padding:7px 14px;border-radius:99px;background:var(--soft);color:var(--mut);font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent}
+#mf0:checked~.mfs [for=mf0],#mf1:checked~.mfs [for=mf1],#mf2:checked~.mfs [for=mf2],#mf3:checked~.mfs [for=mf3]{background:var(--ac);color:#fff}
+#mf1:checked~.mg .mi:not([data-t=foto]),#mf2:checked~.mg .mi:not([data-t=video]),#mf3:checked~.mg .mi:not([data-v="1"]){display:none}
+.mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mi{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--soft);display:block;color:#fff;text-decoration:none}
+.mi img{width:100%;height:100%;object-fit:cover;display:block}
+.mi[data-v="1"] img{filter:blur(14px) brightness(.8);transform:scale(1.15)}
+.mi .tg{position:absolute;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.6)}
+.mi .tg.vip{top:6px;left:6px;background:var(--ac)}
+.mi .tg.du{bottom:6px;right:6px}
+.mi .pl{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center}
+.cb{border:2px solid var(--ac)}
+.cb ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px;font-size:14px}
+.cb li{display:flex;gap:8px;align-items:flex-start}.cb li:before{content:"✓";color:var(--ac);font-weight:700}
+.cb .plano{margin:0}
+.fq details{border-top:1px solid var(--bor);padding:12px 0}.fq details:first-of-type{border-top:0;padding-top:0}
+.fq summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.fq summary::-webkit-details-marker{display:none}.fq summary:after{content:"+";color:var(--mut);font-size:18px;line-height:1}
+.fq details[open] summary:after{content:"–"}
+.fq p{margin:8px 0 0;color:var(--mut);font-size:14px;line-height:1.55;white-space:pre-line}`;
+
+function extrasHtml(c, d, href) {
+  const planos = d.planos || [];
+  const alvoDe = (id) => planos.find((x) => x.id === id) || planos.find((x) => x.destaque) || planos[0] || null;
+  let midias = '', combo = '', faq = '';
+
+  const m = c.midias;
+  if (m && m.ativo === true) {
+    const itens = (Array.isArray(m.itens) ? m.itens : []).map((it) => ({
+      url: https(it && it.url), tipo: it && it.tipo === 'video' ? 'video' : 'foto',
+      duracao: String((it && it.duracao) || '').replace(/[^0-9:]/g, '').slice(0, 8), vip: !!(it && it.vip),
+    })).filter((it) => it.url).slice(0, 12);
+    if (itens.length) {
+      const alvo = alvoDe(m.plano_id);
+      const alvoAttr = alvo ? ` data-plano="${esc(alvo.id)}"` : '';
+      const temV = itens.some((i) => i.tipo === 'video'), temF = itens.some((i) => i.tipo === 'foto'), temP = itens.some((i) => i.vip);
+      const tile = (it) => {
+        const tag = it.vip ? 'a' : 'div';
+        const attrs = it.vip ? ` data-cta${alvoAttr} href="${esc(href)}"` : '';
+        return `<${tag} class="mi" data-t="${it.tipo}" data-v="${it.vip ? 1 : 0}"${attrs}><img src="${esc(it.url)}" alt="" loading="lazy">${it.vip ? '<span class="tg vip">VIP</span>' : ''}${it.tipo === 'video' ? `<span class="pl"><svg viewBox="0 0 24 24" width="12" height="12" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>${it.duracao ? `<span class="tg du">${esc(it.duracao)}</span>` : ''}` : ''}</${tag}>`;
+      };
+      const filtros = `<input class="mf" type="radio" name="mf" id="mf0" checked><input class="mf" type="radio" name="mf" id="mf1"><input class="mf" type="radio" name="mf" id="mf2"><input class="mf" type="radio" name="mf" id="mf3"><div class="mfs"><label for="mf0">Todos</label>${temF ? '<label for="mf1">Fotos</label>' : ''}${temV ? '<label for="mf2">Vídeos</label>' : ''}${temP ? '<label for="mf3">Pagos</label>' : ''}</div>`;
+      midias = `<div class="sec" id="sec-midias"><h2>${esc(String(m.titulo || 'Conteúdo').slice(0, 40))}</h2>${filtros}<div class="mg">${itens.map(tile).join('')}</div></div>`;
+    }
+  }
+
+  const cb = c.combo;
+  if (cb && cb.ativo === true && planos.length) {
+    const alvo = alvoDe(cb.plano_id);
+    const itens = (Array.isArray(cb.itens) ? cb.itens : []).map((x) => String(x).trim().slice(0, 90)).filter(Boolean).slice(0, 8);
+    const rot = String(cb.botao || 'Quero este pacote').slice(0, 40);
+    combo = `<div class="sec cb" id="sec-combo"><h2>${esc(String(cb.titulo || 'Pacote completo').slice(0, 50))}</h2>${itens.length ? `<ul>${itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<a class="plano dest" data-cta data-plano="${esc(alvo.id)}" href="${esc(href)}"><span class="pl-nome">${esc(rot)}</span><b>${esc(brl(alvo.price))}</b></a></div>`;
+  }
+
+  const fq = c.faq;
+  if (fq && fq.ativo === true) {
+    const itens = (Array.isArray(fq.itens) ? fq.itens : []).map((x) => ({ p: String((x && x.p) || '').trim().slice(0, 120), r: String((x && x.r) || '').trim().slice(0, 500) })).filter((x) => x.p && x.r).slice(0, 8);
+    if (itens.length) faq = `<div class="sec fq" id="sec-faq"><h2>${esc(String(fq.titulo || 'Perguntas frequentes').slice(0, 50))}</h2>${itens.map((x) => `<details><summary>${esc(x.p)}</summary><p>${esc(x.r)}</p></details>`).join('')}</div>`;
+  }
+  return { css: (midias || combo || faq) ? CSS_EXTRAS : '', midias, combo, faq };
+}
+
+/* Visual claro com degradê (opcional: estilo.degrade) e extras de perfil */
+const CSS_BASE_EXTRA = `.vf{display:inline-grid;place-items:center;vertical-align:middle;margin-left:6px;color:var(--ac)}
+.promo{margin:0}.promo summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px;font-size:15px;font-weight:700}
+.promo summary::-webkit-details-marker{display:none}.promo summary:after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+.promo[open] summary:after{transform:rotate(-135deg)}
+.lm{position:absolute;opacity:0;pointer-events:none}
+.bio.cl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lm:checked~.bio.cl{display:block;-webkit-line-clamp:unset}
+.lm-b{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:var(--ac);cursor:pointer}
+.lm:checked~.lm-b{display:none}`;
+const CSS_DEGRADE = `.plano{background:linear-gradient(45deg,var(--ac) 0%,color-mix(in srgb,var(--ac) 88%,#fff) 15%,color-mix(in srgb,var(--ac) 72%,#fff) 40%,color-mix(in srgb,var(--ac) 58%,#fff) 60%,color-mix(in srgb,var(--ac) 75%,#f3a0a0) 100%);color:#111;box-shadow:0 3px 10px color-mix(in srgb,var(--ac) 20%,transparent);height:48px;padding:0 16px 0 20px}
+.plano b{background:rgba(255,255,255,.4);border-radius:99px;padding:3px 10px;font-weight:800;color:#111}
+.plano.dest{box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent),0 3px 10px color-mix(in srgb,var(--ac) 20%,transparent)}`;
+
 export function renderTela(d, op = {}) {
   const c = d.config || {};
   if (c.tipo === 'bio') return renderBio(d, op);
@@ -525,12 +606,17 @@ export function renderTela(d, op = {}) {
   const usuario = String(p.usuario || '').replace(/^@+/, '').slice(0, 40);
   const inicial = esc((nome.trim()[0] || 'N').toUpperCase());
 
-  const planos = (d.planos || []).map((pl, i) => `
+  const planoHtml = (pl) => `
       <a class="plano${pl.destaque ? ' dest' : ''}" data-cta data-plano="${esc(pl.id)}" href="${esc(href)}">
         ${pl.destaque ? '<span class="sel">Mais escolhido</span>' : ''}
         <span class="pl-nome">${esc(pl.rotulo || pl.name)}</span>
         <b>${esc(brl(pl.price))}</b>
-      </a>`).join('');
+      </a>`;
+  const listaPl = d.planos || [];
+  const corte = Math.floor(Number(c.promoDesde)) || 0;
+  const planos = (corte > 0 && corte < listaPl.length)
+    ? listaPl.slice(0, corte).map(planoHtml).join('') + `<details class="promo" open><summary>${esc(String(c.textos?.promocoes || 'Promoções').slice(0, 40))}</summary>${listaPl.slice(corte).map(planoHtml).join('')}</details>`
+    : listaPl.map(planoHtml).join('');
   const semPlanos = !planos ? `<a class="plano dest" data-cta href="${esc(href)}"><span class="pl-nome">${esc(c.botao || 'Quero entrar')}</span><b>→</b></a>` : '';
 
 
@@ -608,21 +694,23 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   const modalCk = dadosCk.planos.length
     ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>`
     : '';
-  const FOCOS = { links: 'sec-links', planos: 'sec-planos', contadores: 'sec-abas' };
+  const ex = extrasHtml(c, d, href);
+  const FOCOS = { links: 'sec-links', planos: 'sec-planos', contadores: 'sec-abas', midias: 'sec-midias', combo: 'sec-combo', faq: 'sec-faq' };
   const focoCk = preview && FOCOS[op.foco] ? `<script>(function(){var e=document.getElementById(${JSON.stringify(FOCOS[op.foco])});if(e)e.scrollIntoView({block:'center'});})();</script>` : '';
   const titulo = esc(nome);
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${titulo}</title><meta property="og:title" content="${titulo}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_CK}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_BASE_EXTRA}${est.degrade === true ? CSS_DEGRADE : ''}${CSS_CK}${ex.css}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
 <body><div class="pag"><div class="barra">${logo ? `<img class="logo" src="${esc(logo)}" alt="${titulo}">` : esc(String(p.marca || '').trim().slice(0, 40) || nome)}</div>
 <div class="cartao"><div class="ban"></div><div class="corpo"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
-<h1>${titulo}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
+<h1>${titulo}${p.verificado === true ? '<span class="vf" title="Verificado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 1.8 3-.1 1 2.8 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-1 2.8-3-.1L12 22l-2.4-1.8-3 .1-1-2.8-2.4-1.8.9-2.9-.9-2.9 2.4-1.8 1-2.8 3 .1z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? (est.degrade === true && String(p.bio).length > 120 ? `<input class="lm" type="checkbox" id="lm"><p class="bio cl">${esc(p.bio)}</p><label class="lm-b" for="lm">Ler mais</label>` : `<p class="bio">${esc(p.bio)}</p>`) : ''}
 <h2 id="sec-planos">${esc(c.textos?.planos || 'Assinaturas')}</h2>${planos}${semPlanos}
 ${links ? `<h2 id="sec-links">${esc(c.textos?.links || 'Links')}</h2>${links}` : ''}
 ${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}</div></div>
 ${cont.mostrar ? `<div class="abas" id="sec-abas"><div class="aba on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 19h4"/></svg>${inteiro(cont.fotos)} Postagens</div><div class="aba"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="m3 9 18-3M7.5 4.8 9 8M13 3.8 14.5 7"/><path d="m10.5 13 4.5 2.5-4.5 2.5z"/></svg>${inteiro(cont.videos)} Mídias</div></div>
 <div class="post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
 <a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a></div>` : ''}
+${ex.midias}${ex.combo}${ex.faq}
 <p class="by">Feito com FalconBot</p></div>${modalCk}${popupHtml(c, d, op)}${focoCk}${scripts}</body></html>`;
 }
