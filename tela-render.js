@@ -42,19 +42,41 @@ const SCRIPT_META = (id) => `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=fu
 const SCRIPT_TIKTOK = (id) => `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};ttq.load('${id}');ttq.page();}(window,document,'ttq');`;
 const SCRIPT_CLIQUE = `document.addEventListener('click',function(e){var a=e.target.closest('[data-cta]');if(!a||a.hasAttribute('data-plano'))return;e.preventDefault();var u=a.href;try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton')}catch(x){}setTimeout(function(){location.href=u},220)});`;
 
+// extras do pagamento (order bump e, se o dono ligou "na página", upsell e downsell); valor cobrado é recalculado no servidor
+function listaExtras(d) {
+  const arr = Array.isArray(d.extras) && d.extras.length ? d.extras : (d.bump ? [{ ...d.bump, tipo: 'bump' }] : []);
+  const vistos = new Set();
+  const out = [];
+  for (const x of arr) {
+    if (!x || typeof x.plan_id !== 'string') continue;
+    const tipo = ['bump', 'upsell', 'downsell'].includes(x.tipo) ? x.tipo : 'bump';
+    if (vistos.has(tipo)) continue;
+    vistos.add(tipo);
+    out.push({
+      tipo, plan_id: x.plan_id, nome: String(x.nome || ''), preco: Number(x.preco), texto: String(x.texto || '').slice(0, 300),
+      original: Number(x.preco_original) || 0, desc: Math.min(90, Math.max(0, parseInt(x.desconto, 10) || 0)), selo: String(x.selo || '').slice(0, 20),
+    });
+  }
+  return out.slice(0, 3);
+}
+
 const SCRIPT_CK = String.raw`(function(){
 var D=window.__T;if(!D||!D.planos||!D.planos.length)return;
 var ov=document.getElementById('ck'),bd=document.getElementById('ck-body');
-var st={plano:null,bump:false,pix:null,timer:null,busy:false,cupom:'',totalCupom:null};
+var EX=(D.extras&&D.extras.length)?D.extras:[];
+var st={plano:null,ex:{},pix:null,timer:null,busy:false,cupom:'',totalCupom:null};
 function brl(n){return 'R$ '+Number(n).toFixed(2).replace('.',',');}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function pixel(){try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton');}catch(x){}}
-function total(){var t=Number(st.plano.price);if(st.bump&&D.bump)t+=Number(D.bump.preco);t=Math.round(t*100)/100;if(st.cupom&&st.totalCupom!=null)return st.totalCupom;return t;}
+function exVis(){var r=[];for(var i=0;i<EX.length;i++){if(EX[i].plan_id!==st.plano.id)r.push(EX[i]);}return r;}
+function exSel(){var r=[],v=exVis();for(var i=0;i<v.length;i++){if(st.ex[v[i].tipo])r.push(v[i]);}return r;}
+function exTipos(){var r=[],s=exSel();for(var i=0;i<s.length;i++)r.push(s[i].tipo);return r;}
+function total(){var t=Number(st.plano.price),s=exSel();for(var i=0;i<s.length;i++)t+=Number(s[i].preco);t=Math.round(t*100)/100;if(st.cupom&&st.totalCupom!=null)return st.totalCupom;return t;}
 function limpa(){if(st.timer){clearInterval(st.timer);st.timer=null;}}
 function fecha(){limpa();ov.classList.remove('on');document.body.style.overflow='';}
 function abre(id){
   var p=null;for(var i=0;i<D.planos.length;i++){if(D.planos[i].id===id)p=D.planos[i];}
-  if(!p)return;st.plano=p;st.bump=false;st.pix=null;st.cupom='';st.totalCupom=null;limpa();form();
+  if(!p)return;st.plano=p;st.ex={};st.pix=null;st.cupom='';st.totalCupom=null;limpa();form();
   ov.classList.add('on');document.body.style.overflow='hidden';ov.scrollTop=0;
 }
 function topo(){
@@ -66,28 +88,33 @@ function topo(){
   var tx=el('div','ck-nm');tx.appendChild(el('b',null,D.nome));if(D.usuario)tx.appendChild(el('span',null,'@'+D.usuario));
   l.appendChild(av);l.appendChild(tx);w.appendChild(b);w.appendChild(l);return w;
 }
-function form(){var reaplica;
+function form(){var reaplica,atRes;
   bd.innerHTML='';bd.appendChild(topo());
   var c=el('div','ck-c');
   c.appendChild(el('h3','ck-h','Benefícios exclusivos'));
   var ul=el('ul','ck-ben');for(var i=0;i<D.beneficios.length;i++){ul.appendChild(el('li',null,D.beneficios[i]));}c.appendChild(ul);
   var nomeP=el('p','ck-plano',st.plano.rotulo||st.plano.name);c.appendChild(nomeP);
   var preco=el('p','ck-preco',brl(total()));preco.id='ck-preco';c.appendChild(preco);
-  if(D.bump){
-    var lb=el('label','ck-bump');var cb=el('input');cb.type='checkbox';cb.onchange=function(){st.bump=cb.checked;if(st.cupom){reaplica();}else{preco.textContent=brl(total());}};
-    var tb=el('span');var tt=el('b',null,'Adicionar '+D.bump.nome+' por ');
-    if(D.bump.desc>0&&D.bump.original>D.bump.preco){var rs=el('s','ck-de',brl(D.bump.original));tt.appendChild(rs);tt.appendChild(document.createTextNode(' '));}
-    tt.appendChild(document.createTextNode(brl(D.bump.preco)));tb.appendChild(tt);
-    if(D.bump.selo)lb.appendChild(el('i','ck-tg',D.bump.selo));
-    if(D.bump.desc>0)lb.appendChild(el('i','ck-tg ck-of',D.bump.desc+'% OFF'));
-    if(D.bump.texto)tb.appendChild(el('small',null,D.bump.texto));
-    lb.appendChild(cb);lb.appendChild(tb);c.appendChild(lb);
+  var vis=exVis();
+  if(vis.length){
+    c.appendChild(el('h3','ck-h','Aproveite também'));
+    var mkCard=function(x){
+      var lb=el('label','ck-bump');var cb=el('input');cb.type='checkbox';cb.onchange=function(){st.ex[x.tipo]=cb.checked;if(st.cupom){reaplica();}else{preco.textContent=brl(total());atRes();}};
+      var tb=el('span');var tt=el('b',null,'Adicionar '+x.nome+' por ');
+      if(x.desc>0&&x.original>x.preco){var rs=el('s','ck-de',brl(x.original));tt.appendChild(rs);tt.appendChild(document.createTextNode(' '));}
+      tt.appendChild(document.createTextNode(brl(x.preco)));tb.appendChild(tt);
+      if(x.selo)lb.appendChild(el('i','ck-tg',x.selo));
+      if(x.desc>0)lb.appendChild(el('i','ck-tg ck-of',x.desc+'% OFF'));
+      if(x.texto)tb.appendChild(el('small',null,x.texto));
+      lb.appendChild(cb);lb.appendChild(tb);c.appendChild(lb);
+    };
+    for(var vi=0;vi<vis.length;vi++)mkCard(vis[vi]);
   }
   var msgC=el('p','ck-cm');
   function aplica(cod){
     if(D.preview){msgC.className='ck-cm err';msgC.textContent='Pr\u00e9via: cupons s\u00f3 funcionam na p\u00e1gina publicada.';return;}
     msgC.className='ck-cm';msgC.textContent='Conferindo...';
-    fetch(D.api+'?action=checkout-cupom',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,bump:!!st.bump,cupom:cod})})
+    fetch(D.api+'?action=checkout-cupom',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,extras:exTipos(),cupom:cod})})
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
     .then(function(x){
       if(!x.ok||!x.j.ok){st.cupom='';st.totalCupom=null;preco.textContent=brl(total());msgC.className='ck-cm err';msgC.textContent=(x.j&&x.j.error)||'Cupom inv\u00e1lido';return;}
@@ -102,9 +129,9 @@ function form(){var reaplica;
   linhaC.appendChild(inC);linhaC.appendChild(btC);c.appendChild(linhaC);c.appendChild(msgC);
   var res=el('div','ck-res');
   var r1=el('div','ck-rl');r1.appendChild(el('span',null,'Plano selecionado:'));var r1v=el('b',null,brl(st.plano.price));r1.appendChild(r1v);res.appendChild(r1);
-  var r2=el('div','ck-rl');r2.style.display='none';var r2n=el('span',null,D.bump?D.bump.nome+':':'');var r2v=el('b',null,D.bump?brl(D.bump.preco):'');r2.appendChild(r2n);r2.appendChild(r2v);res.appendChild(r2);
+  var rx=el('div');res.appendChild(rx);
   var r3=el('div','ck-rl ck-rt');r3.appendChild(el('span',null,'Total a pagar via PIX:'));var r3v=el('b',null,brl(total()));r3.appendChild(r3v);res.appendChild(r3);
-  function atRes(){r2.style.display=st.bump&&D.bump?'flex':'none';r3v.textContent=brl(total());}
+  atRes=function(){while(rx.firstChild)rx.removeChild(rx.firstChild);var sl=exSel();for(var k=0;k<sl.length;k++){var rr=el('div','ck-rl');rr.appendChild(el('span',null,sl[k].nome+':'));rr.appendChild(el('b',null,brl(sl[k].preco)));rx.appendChild(rr);}r3v.textContent=brl(total());};
   try{new MutationObserver(atRes).observe(preco,{childList:true,characterData:true,subtree:true});}catch(x){}
   c.appendChild(res);
   c.appendChild(el('h3','ck-h','Formas de pagamento'));
@@ -126,7 +153,7 @@ function envia(nome,email,er,bt){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){er.textContent='Informe um e-mail válido.';return;}
   if(D.preview){er.textContent='Prévia: o PIX só é gerado na página publicada.';return;}
   st.busy=true;bt.disabled=true;bt.textContent='Gerando PIX...';
-  fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:nome,email:email,bump:!!st.bump,cupom:st.cupom||''})})
+  fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:nome,email:email,extras:exTipos(),cupom:st.cupom||''})})
   .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
   .then(function(x){st.busy=false;if(!x.ok||!x.j.ok){bt.disabled=false;bt.textContent='Gerar PIX';er.textContent=(x.j&&x.j.error)||'Não consegui gerar o PIX. Tente de novo.';return;}st.pix=x.j;pix();})
   .catch(function(){st.busy=false;bt.disabled=false;bt.textContent='Gerar PIX';er.textContent='Sem conexão. Tente de novo.';});
@@ -204,6 +231,7 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-bump{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px;border:1.5px dashed var(--ac);border-radius:14px;background:color-mix(in srgb,var(--ac) 8%,transparent);cursor:pointer}
 .ck-bump input{margin-top:3px;width:18px;height:18px;accent-color:var(--ac);flex:0 0 auto}
 .ck-bump{position:relative}.ck-tg{position:absolute;top:-10px;right:12px;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--ac);padding:2px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.3px}.ck-tg.ck-of{right:auto;left:12px;background:#22a55a}
+.ck-bump+.ck-bump{margin-top:22px}
 .ck-de{opacity:.6;font-weight:400}
 .ck-bump span{display:flex;flex-direction:column;gap:3px;font-size:14px}.ck-bump small{color:var(--mut);font-size:12.5px}
 .ck-cupom{display:flex;gap:8px;margin-top:14px}
@@ -297,7 +325,7 @@ h1.gr{font-size:28px;line-height:1.15;margin-top:26px;letter-spacing:-.8px}
     slug: d.slug, api: API_CHECKOUT, preview, nome, usuario, inicial: (nome.trim()[0] || 'N').toUpperCase(), foto, banner: https(p.banner),
     beneficios: (Array.isArray(c.beneficios) && c.beneficios.length ? c.beneficios : BENEFICIOS_PADRAO).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 6),
     planos: planos.map((pl) => ({ id: pl.id, name: pl.name, rotulo: pl.rotulo || '', price: Number(pl.price) })),
-    bump: d.bump ? { plan_id: d.bump.plan_id, nome: String(d.bump.nome || ''), preco: Number(d.bump.preco), texto: String(d.bump.texto || ''), original: Number(d.bump.preco_original) || 0, desc: Math.min(90, Math.max(0, parseInt(d.bump.desconto, 10) || 0)), selo: String(d.bump.selo || '').slice(0, 20) } : null,
+    extras: listaExtras(d),
   };
   const modalCk = dadosCk.planos.length ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>` : '';
   const desc = esc(String(bio ? (p.bio || '') : (pr.subtitulo || '')).slice(0, 140));
@@ -737,7 +765,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   const dadosCk = {
     slug: d.slug, api: API_CHECKOUT, preview, nome, usuario, inicial: (nome.trim()[0] || 'N').toUpperCase(), foto, banner, beneficios,
     planos: (d.planos || []).map((pl) => ({ id: pl.id, name: pl.name, rotulo: pl.rotulo || '', price: Number(pl.price) })),
-    bump: d.bump ? { plan_id: d.bump.plan_id, nome: String(d.bump.nome || ''), preco: Number(d.bump.preco), texto: String(d.bump.texto || ''), original: Number(d.bump.preco_original) || 0, desc: Math.min(90, Math.max(0, parseInt(d.bump.desconto, 10) || 0)), selo: String(d.bump.selo || '').slice(0, 20) } : null,
+    extras: listaExtras(d),
   };
   const modalCk = dadosCk.planos.length
     ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>`
@@ -750,6 +778,8 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
     ? `<a class="trava tv${pv.borrar === true ? ' bl' : ''}" data-cta href="${esc(href)}"><video src="${esc(pvUrl)}#t=0.1" muted loop playsinline autoplay preload="metadata" disablepictureinpicture aria-hidden="true"></video><span class="tv-fim"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></span></a>`
     : `<a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a>`;
   const FOCOS = { links: 'sec-links', planos: 'sec-planos', contadores: 'sec-abas', midias: 'sec-midias', video: 'sec-post', combo: 'sec-combo', faq: 'sec-faq' };
+  // nas abas de oferta, a prévia abre o pagamento sozinha para mostrar os cartões de extras
+  const abreOferta = preview && ['bump', 'upsell', 'downsell'].includes(op.foco) ? `<script>window.addEventListener('load',function(){var a=document.querySelector('[data-plano]');if(a)a.click();});</script>` : '';
   const focoCk = preview && FOCOS[op.foco] ? `<script>(function(){var e=document.getElementById(${JSON.stringify(FOCOS[op.foco])});if(e)e.scrollIntoView({block:'center'});})();</script>` : '';
   const titulo = esc(nome);
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
@@ -766,5 +796,5 @@ ${cont.mostrar ? `<div class="abas" id="sec-abas"><div class="aba on"><svg viewB
 <div class="post" id="sec-post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
 ${travaHtml}</div>` : ''}
 ${ex.midias}${ex.combo}${ex.faq}
-<p class="by">Feito com FalconBot</p></div>${modalCk}${popupHtml(c, d, op)}${focoCk}${scripts}</body></html>`;
+<p class="by">Feito com FalconBot</p></div>${modalCk}${popupHtml(c, d, op)}${focoCk}${abreOferta}${scripts}</body></html>`;
 }

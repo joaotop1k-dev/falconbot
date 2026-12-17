@@ -11305,7 +11305,7 @@ function telaPadrao(){
     config:{ tipo:'venda', bioCta:false, bioVerificado:false, bioBotoes:[{ texto:'Entrar no Telegram', destino:'bot', url:'', estilo:'discreto', icone:'telegram' }], presell:{ tema:'presente', titulo:'Tem algo te esperando aqui...', descricao:'', imagem:'', cta:'Abrir presente' },
       perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'', marca:'', logo:'' },
       contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
-      ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, entregavel:{ ativo:false, mensagem:'', link:'' } },
+      ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'', naPagina:false }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'', naPagina:false }, entregavel:{ ativo:false, mensagem:'', link:'' } },
       pixel:{ meta:'', tiktok:'' }, popup:{ ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 }, midias:{ ativo:false, titulo:'Conteúdo', plano_id:'', itens:[] }, postVideo:{ ativo:false, url:'', borrar:false }, combo:{ ativo:false, titulo:'Pacote completo', itens:[], botao:'Quero este pacote', plano_id:'', plano_ids:[] }, faq:{ ativo:false, titulo:'Perguntas frequentes', itens:[] }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
 }
 async function loadTelas(){
@@ -11618,10 +11618,17 @@ function telaDados(){
     const p = (STATE.plans || []).find(q => q.id === x.plan_id && q.status === 'active');
     return p ? { id:p.id, name:p.name, price:p.price, duration_days:p.durationDays, rotulo:x.rotulo, destaque:x.destaque, promo:(typeof x.promo === 'boolean' ? x.promo : null), oculto:x.oculto === true } : null;
   }).filter(Boolean);
-  const ob = e.config.ofertas?.bump;
-  const bp = ob?.ativo ? (STATE.plans || []).find(q => q.id === ob.plan_id && q.status === 'active') : null;
-  const bump = bp ? { plan_id:bp.id, nome:bp.name, preco:Math.max(0.01, Math.round(Number(bp.price) * (1 - (Number(ob.desconto) || 0) / 100) * 100) / 100), texto:ob.texto || '', preco_original:Number(bp.price), desconto:Number(ob.desconto) || 0, selo:String(ob.selo || '').slice(0, 20) } : null;
-  return { slug:e.slug, nome:e.nome, config:e.config, bump, bot:{ username:(STATE.bots||[]).find(b => b.id === e.bot_id)?.username }, planos, cta:'tela-' + e.slug };
+  // extras do pagamento: order bump sempre; upsell e downsell só se o dono ligou "mostrar no pagamento da página"
+  const extras = [];
+  for(const tipo of ['bump','upsell','downsell']){
+    const ob = e.config.ofertas?.[tipo];
+    if(!ob?.ativo || (tipo !== 'bump' && ob.naPagina !== true)) continue;
+    const bp = (STATE.plans || []).find(q => q.id === ob.plan_id && q.status === 'active');
+    if(!bp || extras.some(x => x.plan_id === bp.id)) continue;
+    extras.push({ tipo, plan_id:bp.id, nome:bp.name, preco:Math.max(0.01, Math.round(Number(bp.price) * (1 - (Number(ob.desconto) || 0) / 100) * 100) / 100), texto:ob.texto || '', preco_original:Number(bp.price), desconto:Number(ob.desconto) || 0, selo:String(ob.selo || '').slice(0, 20) });
+  }
+  const bump = extras.find(x => x.tipo === 'bump') || null;
+  return { slug:e.slug, nome:e.nome, config:e.config, bump, extras, bot:{ username:(STATE.bots||[]).find(b => b.id === e.bot_id)?.username }, planos, cta:'tela-' + e.slug };
 }
 async function telaAtualizarPrevia(){
   const fr = document.getElementById('tela-previa'); if(!fr || !STATE.telaEd) return;
@@ -11843,8 +11850,8 @@ function telaForm(e){
     const k = e.aba, o = c.ofertas[k];
     const info = {
       bump:     ['Order bump', 'Quando o lead escolhe um plano, o bot oferece um extra por um preço especial antes de gerar o PIX. Se ele aceitar, paga um PIX só com os dois e recebe os dois acessos.', 'Aproveite: adicione {plano} por apenas {valor}.'],
-      upsell:   ['Upsell', 'Logo depois que o pagamento é confirmado, o bot oferece outro plano por um preço especial.', 'Oferta especial só para você: {plano} por apenas {valor}.'],
-      downsell: ['Downsell', 'Só aparece se o lead recusar o upsell: uma segunda chance, normalmente mais barata. Precisa do upsell ativo.', 'Última chance: {plano} por apenas {valor}.'],
+      upsell:   ['Upsell', 'Logo depois que o pagamento é confirmado, o bot oferece outro plano por um preço especial no Telegram. Se quiser, ele também aparece como cartão marcável no pagamento da página.', 'Oferta especial só para você: {plano} por apenas {valor}.'],
+      downsell: ['Downsell', 'No Telegram, só aparece se o lead recusar o upsell: uma segunda chance, normalmente mais barata (precisa do upsell ativo). Se quiser, também aparece como cartão marcável no pagamento da página, sem depender do upsell.', 'Última chance: {plano} por apenas {valor}.'],
     }[k];
     const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
     const sel = lista.find(p => p.id === o.plan_id);
@@ -11862,9 +11869,10 @@ function telaForm(e){
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Desconto (%)</label>
         <input class="w-full" inputmode="numeric" value="${esc(o.desconto)}" oninput="telaOf('${k}','desconto',this.value)" onchange="render()" placeholder="0" />
         ${final !== null ? `<p class="text-[11px] mt-1" style="color:var(--text-faint)">O lead paga ${esc(moeda(final))}${Number(o.desconto) > 0 ? ` (de ${esc(moeda(sel.price))})` : ''}. Gateways têm valor mínimo por PIX.</p>` : ''}</div>
-      ${k === 'bump' ? `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Selo na página (opcional)</label>
-        <input class="w-full" maxlength="20" value="${esc(o.selo || '')}" oninput="telaOf('bump','selo',this.value)" placeholder="Ex.: Mais popular" />
-        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Aparece no cartão do bump. Com desconto maior que 0, a página também mostra “X% OFF” e o preço antigo riscado, calculados do desconto real.</p></div>` : ''}
+      ${k !== 'bump' ? switchLinha('Mostrar também no pagamento da página', 'Vira um cartão marcável ao lado do plano (como o order bump). Quem marcar paga tudo num PIX só e recebe os acessos. O Telegram continua oferecendo, menos o que já foi comprado.', 'tela-of-np-' + k, !!o.naPagina, `telaOf('${k}','naPagina',this.checked); render()`) : ''}
+      ${k === 'bump' || o.naPagina ? `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Selo na página (opcional)</label>
+        <input class="w-full" maxlength="20" value="${esc(o.selo || '')}" oninput="telaOf('${k}','selo',this.value)" placeholder="Ex.: Mais popular" />
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Aparece no cartão do pagamento. Com desconto maior que 0, a página também mostra “X% OFF” e o preço antigo riscado, calculados do desconto real.</p></div>` : ''}
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Mensagem</label>
         <textarea class="w-full" rows="4" maxlength="600" oninput="telaOf('${k}','texto',this.value)" placeholder="${esc(info[2])}">${esc(o.texto)}</textarea>
         <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Use {plano} e {valor}. Em branco, vale o texto padrão acima.</p></div>` : ''}
@@ -12303,7 +12311,7 @@ async function telaSalvar(modo){
       const o = c.ofertas[k];
       if(o.ativo && !planosBot.some(p => p.id === o.plan_id)){ toast(rot + ': escolha o plano oferecido', 'warn'); telaAba(k); return; }
     }
-    if(c.ofertas.downsell.ativo && !c.ofertas.upsell.ativo){ toast('O downsell só aparece depois do upsell: ative o upsell', 'warn'); telaAba('upsell'); return; }
+    if(c.ofertas.downsell.ativo && !c.ofertas.upsell.ativo && c.ofertas.downsell.naPagina !== true){ toast('No Telegram o downsell só aparece depois do upsell: ative o upsell ou mostre o downsell no pagamento da página', 'warn'); telaAba('upsell'); return; }
     const ent = c.ofertas.entregavel;
     if(ent.ativo){
       ent.link = (ent.link || '').trim();
