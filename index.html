@@ -11865,7 +11865,17 @@ function telaForm(e){
           <option value="">Escolha um plano</option>
           ${lista.map(p => `<option value="${p.id}" ${p.id === o.plan_id ? 'selected' : ''}>${esc(p.name)} · ${esc(moeda(p.price))}</option>`).join('')}
         </select>
-        ${lista.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Este bot não tem plano ativo. Crie um em Planos.</p>'}</div>
+        ${lista.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Este bot não tem plano ativo. Crie um em Planos.</p>'}
+        ${(() => {
+          if(!o.plan_id) return '';
+          const ordem = ['bump','upsell','downsell'], rots = { bump:'Order bump', upsell:'Upsell', downsell:'Downsell' };
+          const igual = ordem.slice(0, ordem.indexOf(k)).find(j => c.ofertas[j].ativo && c.ofertas[j].plan_id === o.plan_id && (j === 'bump' || c.ofertas[j].naPagina === true));
+          const vendido = (c.planos || []).some(x => x.plan_id === o.plan_id && !x.oculto);
+          const av = [];
+          if(igual && (k === 'bump' || o.naPagina)) av.push('Esse plano já aparece no pagamento como ' + rots[igual] + '. Um mesmo plano vira um cartão só, então este não vai aparecer na página.');
+          else if(vendido && (k === 'bump' || o.naPagina)) av.push('Esse plano também está à venda nesta tela: quem escolher ele não vê este cartão.');
+          return av.map(t => `<p class="text-[11px] mt-1" style="color:var(--warn)">${esc(t)}</p>`).join('');
+        })()}</div>
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Desconto (%)</label>
         <input class="w-full" inputmode="numeric" value="${esc(o.desconto)}" oninput="telaOf('${k}','desconto',this.value)" onchange="render()" placeholder="0" />
         ${final !== null ? `<p class="text-[11px] mt-1" style="color:var(--text-faint)">O lead paga ${esc(moeda(final))}${Number(o.desconto) > 0 ? ` (de ${esc(moeda(sel.price))})` : ''}. Gateways têm valor mínimo por PIX.</p>` : ''}</div>

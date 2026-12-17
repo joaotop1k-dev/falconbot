@@ -543,7 +543,8 @@ function popupHtml(c, d, op) {
   const html = `<div class="pp${aberto ? ' on' : ''}" id="pp" role="dialog" aria-modal="true" aria-labelledby="pp-t"><div class="pp-c"><div class="pp-i" aria-hidden="true">⚠️</div><h2 class="pp-t" id="pp-t">${esc(titulo)}</h2>${texto ? `<p class="pp-p">${esc(texto)}</p>` : ''}<a class="pp-b" id="pp-ok" data-cta data-plano="${esc(alvo.id)}" href="#">${esc(botao)}</a><button type="button" class="pp-x" id="pp-no">${esc(dispensar)}</button></div></div>`;
   if (op.preview) return html;
   const js = `(function(){var b=document.getElementById('pp');if(!b)return;var k='fb_pp_'+${JSON.stringify(String(d.slug || ''))};${pp.sempre === true ? '' : 'try{if(sessionStorage.getItem(k))return;}catch(e){}'}
-var ok=false;function abre(){if(ok)return;ok=true;try{sessionStorage.setItem(k,'1');}catch(e){}b.classList.add('on');}
+var ok=false;function ocupado(){var c=document.getElementById('ck'),v=document.getElementById('vm');return !!((c&&c.classList.contains('on'))||(v&&!v.hidden));}
+function abre(){if(ok||ocupado())return;ok=true;try{sessionStorage.setItem(k,'1');}catch(e){}b.classList.add('on');}
 function fecha(){b.classList.remove('on');}
 document.getElementById('pp-no').onclick=fecha;document.getElementById('pp-ok').addEventListener('click',fecha);
 b.addEventListener('click',function(e){if(e.target===b)fecha();});document.addEventListener('keydown',function(e){if(e.key==='Escape')fecha();});
