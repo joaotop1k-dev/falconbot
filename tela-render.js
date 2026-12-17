@@ -630,11 +630,18 @@ export function renderTela(d, op = {}) {
         <b>${esc(brl(pl.price))}</b>
       </a>`;
   const listaPl = d.planos || [];
-  // sem valor salvo = automático: o 1º plano fica em Assinaturas e os demais vão para "Promoções"; 0 = sem separação
-  const corte = (c.promoDesde === undefined || c.promoDesde === null || c.promoDesde === '') ? 1 : (Math.floor(Number(c.promoDesde)) || 0);
-  const planos = (corte > 0 && corte < listaPl.length)
-    ? listaPl.slice(0, corte).map(planoHtml).join('') + `<details class="promo" open><summary>${esc(String(c.textos?.promocoes || 'Promoções').slice(0, 40))}</summary>${listaPl.slice(corte).map(planoHtml).join('')}</details>`
-    : listaPl.map(planoHtml).join('');
+  // O dono escolhe plano a plano quem vai para "Promoções" (pl.promo). Sem nenhuma escolha salva:
+  // c.promoDesde (número) ou, se também não existir, o automático (1º plano fora, os demais dentro).
+  const tituloPromo = esc(String(c.textos?.promocoes || 'Promoções').slice(0, 40));
+  const explicito = listaPl.some((pl) => typeof pl.promo === 'boolean');
+  let fora = listaPl, dentro = [];
+  if (explicito) {
+    fora = listaPl.filter((pl) => pl.promo !== true); dentro = listaPl.filter((pl) => pl.promo === true);
+  } else {
+    const corte = (c.promoDesde === undefined || c.promoDesde === null || c.promoDesde === '') ? 1 : (Math.floor(Number(c.promoDesde)) || 0);
+    if (corte > 0 && corte < listaPl.length) { fora = listaPl.slice(0, corte); dentro = listaPl.slice(corte); }
+  }
+  const planos = fora.map(planoHtml).join('') + (dentro.length ? `<details class="promo" open><summary>${tituloPromo}</summary>${dentro.map(planoHtml).join('')}</details>` : '');
   const semPlanos = !planos ? `<a class="plano dest" data-cta href="${esc(href)}"><span class="pl-nome">${esc(c.botao || 'Quero entrar')}</span><b>→</b></a>` : '';
 
 

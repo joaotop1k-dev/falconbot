@@ -11489,6 +11489,17 @@ function telaPlanoToggle(id, on){
 }
 function telaPlanoRotulo(id, v){ const p = STATE.telaEd.config.planos.find(x => x.plan_id === id); if(p){ p.rotulo = String(v).slice(0, 60); STATE.telaEd.sujo = true; telaPreviaDeb(); } }
 function telaPlanoDestaque(id){ const l = STATE.telaEd.config.planos; l.forEach(p => p.destaque = (p.plan_id === id) ? !p.destaque : false); STATE.telaEd.sujo = true; render(); }
+/* Promoções: cada plano escolhido pode ir para o grupo "Promoções". Sem nenhuma escolha salva, vale o automático (1º fora, demais dentro). */
+function telaPromoEf(l){
+  const explicito = l.some(x => typeof x.promo === 'boolean');
+  return l.map((x, i) => explicito ? x.promo === true : i >= 1);
+}
+function telaPlanoPromo(id){
+  const l = STATE.telaEd.config.planos; const ef = telaPromoEf(l);
+  l.forEach((x, i) => { x.promo = ef[i]; });
+  const i = l.findIndex(x => x.plan_id === id); if(i < 0) return;
+  l[i].promo = !l[i].promo; STATE.telaEd.sujo = true; render();
+}
 function telaPlanoMover(id, dir){
   const l = STATE.telaEd.config.planos; const i = l.findIndex(p => p.plan_id === id); const j = i + dir;
   if(i < 0 || j < 0 || j >= l.length) return;
@@ -11552,7 +11563,7 @@ function telaDados(){
   const e = STATE.telaEd;
   const planos = (e.config.planos || []).map(x => {
     const p = (STATE.plans || []).find(q => q.id === x.plan_id && q.status === 'active');
-    return p ? { id:p.id, name:p.name, price:p.price, duration_days:p.durationDays, rotulo:x.rotulo, destaque:x.destaque } : null;
+    return p ? { id:p.id, name:p.name, price:p.price, duration_days:p.durationDays, rotulo:x.rotulo, destaque:x.destaque, promo:(typeof x.promo === 'boolean' ? x.promo : null) } : null;
   }).filter(Boolean);
   const ob = e.config.ofertas?.bump;
   const bp = ob?.ativo ? (STATE.plans || []).find(q => q.id === ob.plan_id && q.status === 'active') : null;
@@ -11630,6 +11641,7 @@ function telaForm(e){
   if(e.aba === 'planos'){
     const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
     const escolhidos = c.planos;
+    const promoEf = telaPromoEf(escolhidos);
     const linhas = lista.map(p => {
       const sel = escolhidos.find(x => x.plan_id === p.id);
       const pos = escolhidos.findIndex(x => x.plan_id === p.id);
@@ -11638,12 +11650,13 @@ function telaForm(e){
           <span><b>${esc(p.name)}</b><small>${esc(moeda(p.price))} · ${p.durationDays ? p.durationDays + ' dias' : 'vitalício'}</small></span></label>
         ${sel ? `<div class="tela-plano-ops"><input value="${esc(sel.rotulo)}" placeholder="Nome no botão (opcional)" maxlength="60" oninput="telaPlanoRotulo('${p.id}', this.value)" />
           <button type="button" class="btn btn-sm ${sel.destaque ? 'btn-primary' : 'btn-ghost'}" onclick="telaPlanoDestaque('${p.id}')">Mais escolhido</button>
+          <button type="button" class="btn btn-sm ${promoEf[pos] ? 'btn-primary' : 'btn-ghost'}" onclick="telaPlanoPromo('${p.id}')" title="Põe este plano dentro do grupo Promoções">${promoEf[pos] ? 'Em Promoções ✓' : 'Em Promoções'}</button>
           <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', -1)" ${pos === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
           <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', 1)" ${pos === escolhidos.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button></div>` : ''}
       </div>`;
     }).join('');
     return `<h2 class="tela-h">Planos</h2><div class="space-y-4">
-      ${lista.length ? `<p class="text-[12px]" style="color:var(--text-dim)">Escolha os planos que aparecem na página. O preço vem do cadastro de Planos, então muda sozinho se você mudar lá.</p><div class="space-y-2">${linhas}</div>`
+      ${lista.length ? `<p class="text-[12px]" style="color:var(--text-dim)">Escolha os planos que aparecem na página. O preço vem do cadastro de Planos, então muda sozinho se você mudar lá. Em cada plano, “Em Promoções” manda ele para o grupo “Promoções” da página; os outros ficam em “Assinaturas”.</p><div class="space-y-2">${linhas}</div>`
         : `<p class="text-[13px]" style="color:var(--warn)">Este bot ainda não tem plano ativo. Crie um em Planos para ele aparecer aqui. Sem plano, a página mostra um único botão.</p>`}
       <div class="grid gap-4 sm:grid-cols-2">${telaCampoTxt('Título da seção', 'textos.planos', c.textos.planos, 'maxlength="40"')}${telaCampoTxt('Botão (se não houver planos)', 'botao', c.botao, 'maxlength="40"')}</div>
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Benefícios (um por linha, até 6)</label>
@@ -11816,9 +11829,7 @@ function telaForm(e){
       <div class="text-[12px]" style="color:var(--text-dim)">Visual claro com degradê: fundo creme, cartões brancos, botões de plano em degradê com o preço numa pílula, e a bio com “Ler mais”.</div>
       <button type="button" class="btn btn-sm ${c.estilo.degrade ? 'btn-primary' : 'btn-ghost'}" onclick="telaVisualDegrade(${c.estilo.degrade ? 'false' : 'true'})">${c.estilo.degrade ? 'Visual degradê ligado (tocar para desligar)' : 'Aplicar visual claro com degradê'}</button></div>
     ${switchLinha('Selo de verificado ao lado do nome', 'Vem ligado por padrão em todas as telas. Desligue se não quiser o selo', 'tela-vf', c.perfil.verificado !== false, "telaSet('perfil.verificado', this.checked); render()")}
-    <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Separar em “Promoções” a partir do plano nº</label>
-      <input class="w-full" inputmode="numeric" value="${c.promoDesde === undefined ? 2 : (c.promoDesde > 0 ? c.promoDesde + 1 : '')}" placeholder="Em branco = sem separação (padrão: 2)" oninput="telaSet('promoDesde', Math.max(0, Math.min(8, parseInt(this.value.replace(/\\D/g,''), 10) || 0) - 1))" />
-      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Os planos antes desse número ficam em “Assinaturas”; os demais, num grupo “Promoções” que abre e fecha.</p></div>` : ''}
+` : ''}
     <div><label class="mb-2 block text-[11px] font-medium" style="color:var(--text-dim)">Cor principal</label>
       <div class="tela-cores">${TELA_CORES.map(k => `<button type="button" class="${c.estilo.cor === k ? 'on' : ''}" style="background:${k}" onclick="telaSet('estilo.cor','${k}'); render()" aria-label="Cor ${k}"></button>`).join('')}</div></div>
     <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Tema da página</label>
