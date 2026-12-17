@@ -271,7 +271,7 @@
                 font-size:12px; line-height:1.55; color:var(--text-dim); margin-bottom:16px }
   .integ-aviso code{ font-size:11px; padding:1px 4px; background:var(--surface-3) }
   .integ-barra{ display:flex; justify-content:flex-end; margin-bottom:14px }
-  .integ-grade{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)) }
+  .integ-grade{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)) }
 
   .integ-card{ background:var(--surface); border:1px solid var(--border-soft); padding:16px;
                display:flex; flex-direction:column }
@@ -292,7 +292,7 @@
   .gw-secao-topo{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px;
                   padding-bottom:10px; margin-bottom:14px; border-bottom:1px solid var(--border-soft) }
   .gw-secao-t{ font-size:14px; font-weight:700; margin:0 }
-  .gw-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)) }
+  .gw-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)) }
   .gw-vazio{ padding:20px; border:1px dashed var(--border); font-size:12px; color:var(--text-faint) }
 
   .gw-card{ display:flex; flex-direction:column; padding:14px;
@@ -393,7 +393,7 @@
   .integ-tabela{ width:100%; border-collapse:collapse; font-size:12px }
   .integ-tabela td{ padding:9px 12px 9px 0; border-bottom:1px solid var(--border-soft); white-space:nowrap }
 
-  .camp-grade{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)) }
+  .camp-grade{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr)) }
   .camp-card{ background:var(--surface); border:1px solid var(--border-soft); padding:18px;
               display:flex; flex-direction:column; transition:border-color .15s ease }
   .camp-card:hover{ border-color:var(--border) }
@@ -467,7 +467,7 @@
   .wiz-sub{ font-size:12px; color:var(--text-faint); margin:4px 0 22px }
   .wiz-rot{ display:block; font-size:12px; font-weight:600; margin-bottom:7px }
   .wiz-obr{ color:var(--signal) }
-  .wiz-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)) }
+  .wiz-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr)) }
 
   .wiz-cartao{ text-align:left; padding:14px; background:var(--surface);
                border:1px solid var(--border-soft); color:inherit; cursor:pointer;
@@ -2474,6 +2474,30 @@ html #app-root .nav-item.active{box-shadow:inset 2px 0 0 #f68b3c !important}
 html #app-root .nav-grupo{letter-spacing:.06em !important;font-size:10.5px !important;opacity:.7;margin-top:14px}
 html #app-root .stat-card, html #app-root .surface{font-feature-settings:"tnum" 1,"ss01" 1}
 html #app-root input, html #app-root select, html #app-root textarea{border-radius:8px !important}
+
+  /* ==================================================================
+     REVISÃO MOBILE (≤767px)
+     - Sino: largura fixa saía da tela; vira faixa cheia.
+     - Grades de 2 colunas empilham.
+     - Campos: 16px evita o zoom do iPhone ao tocar.
+     - Textos de 8–10.5px sobem pra 11px (legibilidade).
+     ================================================================== */
+  @media (max-width:767px){
+    .sino-painel{
+      position:fixed !important; top:60px !important; left:10px !important; right:10px !important;
+      width:auto !important; max-height:min(420px, 70vh) !important;
+    }
+    [style*="minmax(0,300px) minmax(0,1fr)"]{ grid-template-columns:minmax(0,1fr) !important }
+    #main [style*="grid-template-columns:1fr 1fr"]{ grid-template-columns:minmax(0,1fr) !important }
+    input, select, textarea,
+    .modal-backdrop input, .modal-backdrop select, .modal-backdrop textarea{ font-size:16px !important }
+    input[type=checkbox], input[type=radio], input[type=file], input[type=range]{ font-size:inherit !important }
+    .integ-pill, .gw-tag, .camp-tag, .wiz-eyebrow, .wiz-prog-topo, .sino-quando{ font-size:11px !important }
+    #app-root .text-\[8px\], #app-root .text-\[9px\], #app-root .text-\[9\.5px\],
+    #app-root .text-\[10px\], #app-root .text-\[10\.5px\],
+    .modal-root .text-\[9px\], .modal-root .text-\[10px\], .modal-root .text-\[10\.5px\]{ font-size:11px !important }
+    .wiz-rail{ width:100% !important }
+  }
 </style></head>
 <body>
 
@@ -2971,7 +2995,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
    (é o par da chave privada, que fica só no servidor/Vault e nunca chega
    aqui). Gerada uma vez pro projeto; se for trocada, toda inscrição antiga
    para de funcionar e cada usuário precisa clicar em "Ativar" de novo. */
-const VAPID_PUBLIC_KEY = 'BC6nCN1Zy7tczgFFh5RZPqYHGFoKR5FHpUpXAyo_T5fWFTLwQJyFEznEeg9QOUCUjlzPjZef4xiv9JgfMjnMVjU';
+const VAPID_PUBLIC_KEY = 'BG-rT7ciPYIzC62Mqxtg_ZVlgRWSmGiqW6Z9Xi-CWXUATXUgjFUXZGnUApTOpwUPUDfmLEpuKdEWvu2KPow5rRk';
 function urlBase64ToUint8Array(base64String){
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -4297,7 +4321,7 @@ function pageFlows(){
         </div>`)}
       ${STATE.flowImport ? `<div class="surface rounded-xl p-5 space-y-3">
         <p class="font-display text-[14px] font-semibold">Importar fluxo: ${STATE.flowImport.pacote.nodes.length} nós</p>
-        <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))">
           <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="imp-nome" class="w-full" maxlength="80" value="${esc(STATE.flowImport.pacote.nome || 'Fluxo importado')}" /></div>
           <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot de destino</label>
             <select id="imp-bot" class="w-full">${STATE.bots.map(b => `<option value="${b.id}" ${STATE.flowImport.bot_id === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div></div>
@@ -11262,7 +11286,7 @@ async function equipeSair(owner){
    Cada tela vira uma página em /t/<slug> (função /api/t na Vercel). O botão da página passa pelo link de
    rastreio "tela-<slug>", então cliques, localização e leads já aparecem em Rastreio e no mapa. */
 const TELA_CORES = ['#f68b3c','#8b5cf6','#3b82f6','#10b981','#f59e0b','#ec4899','#ef4444','#06b6d4','#f97316'];
-const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['links','Links'],['pixel','Pixel'],['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável'],['aparencia','Aparência'],['publicar','Publicar']];
+const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['links','Links'],['pixel','Pixel'],['popup','Popup'],['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável'],['aparencia','Aparência'],['publicar','Publicar']];
 /* Tipos de página: venda (completa), presell (aquece antes da venda) e bio (perfil com lista de links). */
 const TELA_TIPOS = { venda:['Página de venda','Perfil, planos, ofertas e pagamento com PIX'], presell:['Presell','Título, benefícios e um botão. Aquece o lead antes de vender'], bio:['Link Bio','Seu perfil com uma lista de links, como um cartão de visita'] };
 const TELA_ABAS_TIPO = {
@@ -11282,7 +11306,7 @@ function telaPadrao(){
       perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'', marca:'', logo:'' },
       contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
       ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, entregavel:{ ativo:false, mensagem:'', link:'' } },
-      pixel:{ meta:'', tiktok:'' }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
+      pixel:{ meta:'', tiktok:'' }, popup:{ ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
 }
 async function loadTelas(){
   const [t, r] = await Promise.all([
@@ -11416,7 +11440,7 @@ function editarTela(id){
   const base = telaPadrao().config;
   const c = JSON.parse(JSON.stringify(t.config || {}));
   const config = { ...base, ...c, tipo: TELA_TIPOS[c.tipo] ? c.tipo : 'venda', presell:{ ...base.presell, ...(c.presell||{}) }, perfil:{ ...base.perfil, ...(c.perfil||{}) }, contadores:{ ...base.contadores, ...(c.contadores||{}) },
-    pixel:{ ...base.pixel, ...(c.pixel||{}) }, estilo:{ ...base.estilo, ...(c.estilo||{}) }, textos:{ ...base.textos, ...(c.textos||{}) },
+    pixel:{ ...base.pixel, ...(c.pixel||{}) }, popup:{ ...base.popup, ...(c.popup||{}) }, estilo:{ ...base.estilo, ...(c.estilo||{}) }, textos:{ ...base.textos, ...(c.textos||{}) },
     planos:Array.isArray(c.planos) ? c.planos : [], links:Array.isArray(c.links) ? c.links : [], redes:{ ...base.redes, ...(c.redes||{}) },
     ofertas:{ bump:{ ...base.ofertas.bump, ...(c.ofertas?.bump||{}) }, upsell:{ ...base.ofertas.upsell, ...(c.ofertas?.upsell||{}) }, downsell:{ ...base.ofertas.downsell, ...(c.ofertas?.downsell||{}) }, entregavel:{ ...base.ofertas.entregavel, ...(c.ofertas?.entregavel||{}) } } };
   if(config.tipo === 'bio'){
@@ -11610,6 +11634,28 @@ function telaForm(e){
           <button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaLinkDel(${i})" aria-label="Remover"><i data-lucide="x" style="width:12px;height:12px"></i></button></div>`).join('')}</div>
       <button type="button" class="btn btn-sm btn-ghost" onclick="telaLinkAdd()"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar link</button>
       ${c.tipo === 'bio' ? `${switchLinha('Botão para o bot no Telegram', 'Mostra um botão em destaque que leva o lead para o seu bot (o clique entra na contagem da tela)', 'tela-bio-cta', !!c.bioCta, "telaSet('bioCta', this.checked); render()")}${c.bioCta ? telaCampoTxt('Texto do botão', 'botao', c.botao, 'maxlength="40"') : ''}` : telaCampoTxt('Título da seção', 'textos.links', c.textos.links, 'maxlength="40"')}</div>`;
+  }
+  if(e.aba === 'popup'){
+    const pp = c.popup || (c.popup = { ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 });
+    const escolhidos = (c.planos || []).map(x => (STATE.plans || []).find(q => q.id === x.plan_id)).filter(Boolean);
+    return `<h2 class="tela-h">Popup de saída</h2><div class="space-y-4">
+      <p class="text-[12px]" style="color:var(--text-dim)">Uma janela que aparece uma vez por visita quando a pessoa vai sair da página (no computador) ou depois de alguns segundos (no celular). O botão escolhe um plano e abre o pagamento.</p>
+      ${switchLinha('Ativar popup', 'Só aparece se a página tiver ao menos um plano', 'tela-popup', !!pp.ativo, "telaSet('popup.ativo', this.checked); render()")}
+      ${pp.ativo ? `
+      ${telaCampoTxt('Título', 'popup.titulo', pp.titulo, 'maxlength="80" placeholder="Espera um minuto!"')}
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Texto</label>
+        <textarea class="w-full" rows="3" maxlength="240" oninput="telaSet('popup.texto', this.value)" placeholder="Escreva só uma condição que exista de verdade, como o plano que mais compensa.">${esc(pp.texto)}</textarea></div>
+      <div class="grid gap-4 sm:grid-cols-2">${telaCampoTxt('Texto do botão', 'popup.botao', pp.botao, 'maxlength="40"')}${telaCampoTxt('Texto de dispensar', 'popup.dispensar', pp.dispensar, 'maxlength="40"')}</div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Plano que o botão seleciona</label>
+        <select class="w-full" onchange="telaSet('popup.plano_id', this.value)">
+          <option value="">Automático (o “mais escolhido” ou o primeiro)</option>
+          ${escolhidos.map(p => `<option value="${p.id}" ${p.id === pp.plano_id ? 'selected' : ''}>${esc(p.name)} · ${esc(moeda(p.price))}</option>`).join('')}
+        </select>
+        ${escolhidos.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Escolha os planos na etapa Planos.</p>'}</div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">No celular, abrir depois de (segundos)</label>
+        <input class="w-full" inputmode="numeric" value="${esc(pp.segundos)}" oninput="telaSet('popup.segundos', Math.min(120, parseInt(this.value.replace(/\\D/g,''), 10) || 0))" placeholder="25" />
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Use 0 para não abrir sozinho no celular. No computador ele abre quando o mouse sai pelo topo.</p></div>` : ''}
+    </div>`;
   }
   if(e.aba === 'pixel'){
     const okM = !c.pixel.meta || /^\d{8,20}$/.test(c.pixel.meta.trim()); const okT = !c.pixel.tiktok || /^[A-Za-z0-9]{8,30}$/.test(c.pixel.tiktok.trim());
@@ -12329,14 +12375,14 @@ function pageAulas(){
   const com = STATE.comunidade || [];
   const comBloco = (com.length || adm) ? `<div class="space-y-3"><div class="flex items-center justify-between gap-3"><h2 class="font-display text-[15px] font-semibold">Comunidade</h2>
       ${adm ? `<button class="btn btn-sm btn-ghost" onclick="STATE.comForm = !STATE.comForm; render()">${STATE.comForm ? 'Fechar' : 'Gerenciar links'}</button>` : ''}</div>
-    ${com.length ? `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${com.map(l => `<a class="aula-com surface rounded-xl p-4" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" style="${l.ativo ? '' : 'opacity:.5'}">
+    ${com.length ? `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))">${com.map(l => `<a class="aula-com surface rounded-xl p-4" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" style="${l.ativo ? '' : 'opacity:.5'}">
         <i data-lucide="${esc(l.icone || 'users')}" style="width:20px;height:20px;color:var(--signal)"></i>
         <div class="min-w-0"><p class="text-[13.5px] font-medium">${esc(l.titulo)}</p>${l.descricao ? `<p class="text-[12px]" style="color:var(--text-dim)">${esc(l.descricao)}</p>` : ''}</div>
         <i data-lucide="external-link" style="width:14px;height:14px;color:var(--text-faint);margin-left:auto;flex-shrink:0"></i></a>`).join('')}</div>`
       : '<div class="surface rounded-xl p-5 text-[12.5px]" style="color:var(--text-faint)">Nenhum link ainda. Use Gerenciar links para adicionar o grupo da comunidade.</div>'}
     ${adm && STATE.comForm ? comAdmin() : ''}</div>` : '';
   const mods = aulaModulos().map(([nome, aulas], mi) => `<div class="space-y-3"><h2 class="font-display text-[15px] font-semibold flex items-center gap-2"><i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:16px;height:16px;color:var(--signal)"></i> ${esc(nome)}</h2>
-    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${aulas.map(a => { const ok = STATE.aulasProg.has(a.id); return `<button type="button" class="aula-card surface rounded-xl" onclick="aulaAbrir('${a.id}')">
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))">${aulas.map(a => { const ok = STATE.aulasProg.has(a.id); return `<button type="button" class="aula-card surface rounded-xl" onclick="aulaAbrir('${a.id}')">
       <div class="aula-capa m${mi % 3}" ${a.capa ? `style="background-image:url('${esc(a.capa)}');background-size:cover;background-position:center"` : ''}>${a.capa ? '' : `<i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:22px;height:22px"></i>`}${ok ? '<span class="aula-ok">✓</span>' : ''}${a.publicada ? '' : '<span class="aula-ok" style="background:var(--warn)">rascunho</span>'}</div>
       <div class="p-4 text-left"><p class="text-[13.5px] font-medium">${esc(a.titulo)}</p>${a.resumo ? `<p class="text-[12px] mt-1" style="color:var(--text-dim)">${esc(a.resumo)}</p>` : ''}</div></button>`; }).join('')}</div></div>`).join('');
   return `<div class="space-y-6 fade-in">${cab}${prog}${comBloco}${A.length ? mods : '<div class="surface rounded-xl p-8 text-center"><i data-lucide="graduation-cap" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i><p class="font-display text-[15px] font-semibold">As aulas chegam em breve</p></div>'}</div>`;
@@ -12346,7 +12392,7 @@ function comAdmin(){
   const L = STATE.comunidade || [];
   return `<div class="surface rounded-xl p-5 space-y-3">
     ${L.map(l => `<div class="flex items-center justify-between gap-3 text-[12.5px]"><span class="truncate"><b>${esc(l.titulo)}</b> · ${esc(l.url)}</span><button class="btn btn-sm btn-danger-ghost" onclick="comExcluir('${l.id}')"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div>`).join('')}
-    <div class="grid gap-2" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+    <div class="grid gap-2" style="grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))">
       <input id="com-t" class="w-full" maxlength="60" placeholder="Título (ex.: Comunidade no Telegram)" />
       <input id="com-u" class="w-full" inputmode="url" placeholder="https://t.me/..." />
       <input id="com-d" class="w-full" maxlength="160" placeholder="Descrição (opcional)" /></div>
@@ -12427,7 +12473,7 @@ function aulaEditor(){
   return `<div class="space-y-5 fade-in" style="max-width:760px">
     <div class="flex items-center justify-between gap-3"><h1 class="font-display text-[20px] font-semibold">${e.id ? 'Editar aula' : 'Nova aula'}</h1><button class="btn btn-sm btn-ghost" onclick="STATE.aulaEd=null; render()">Cancelar</button></div>
     <div class="surface rounded-xl p-5 space-y-3">
-      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))">
         <div>${rot('Módulo')}<input class="w-full" list="aula-mods" maxlength="60" value="${esc(e.modulo)}" oninput="aulaEdSet('modulo', this.value)" /><datalist id="aula-mods">${mods}</datalist></div>
         <div>${rot('Ordem')}<input class="w-full" type="number" value="${esc(e.ordem)}" oninput="aulaEdSet('ordem', this.value)" /></div></div>
       <div>${rot('Título')}<input class="w-full" maxlength="120" value="${esc(e.titulo)}" oninput="aulaEdSet('titulo', this.value)" /></div>
@@ -12495,7 +12541,7 @@ function pageMetas(){
   const cab = pageHeader('target', 'Metas e prêmios', 'Defina quanto quer faturar e o prêmio que você se dá ao bater. As vendas aparecem ao vivo.',
     `<button class="btn btn-primary" onclick="STATE.metaForm = !STATE.metaForm; render()"><i data-lucide="plus" style="width:14px;height:14px"></i> Nova meta</button>`);
   const form = STATE.metaForm ? `<div id="meta-form" class="surface rounded-xl p-5 space-y-3">
-    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))">
       <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="meta-nome" class="w-full" maxlength="80" placeholder="Ex.: Placa de 10 mil" /></div>
       <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Valor (R$)</label><input id="meta-valor" class="w-full" inputmode="decimal" placeholder="10000" /></div>
       <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Período</label>
@@ -12549,7 +12595,7 @@ function pageFinanceiro(){
   if(F === null) return `<div class="space-y-6 fade-in">${cab}${filtros}<p class="text-[13px]" style="color:var(--danger)">Não consegui carregar. Tente de novo.</p></div>`;
   const kpi = (r, v, s) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p>${s ? `<p class="text-[11.5px] mt-0.5" style="color:var(--text-faint)">${s}</p>` : ''}</div>`;
   const conv = F.gerados ? Math.round(F.pagos / F.gerados * 100) : 0;
-  const kpis = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+  const kpis = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))">
     ${kpi('Receita', moeda(F.receita), `${F.pagos} venda${F.pagos === 1 ? '' : 's'} paga${F.pagos === 1 ? '' : 's'}`)}
     ${kpi('Ticket médio', moeda(F.ticket))}
     ${kpi('Clientes', F.clientes)}
@@ -12568,7 +12614,7 @@ function pageFinanceiro(){
       <span class="text-[13px] truncate">${esc(x.nome)}</span>
       <span class="text-[13px] whitespace-nowrap"><b>${moeda(x.receita)}</b> <span style="color:var(--text-faint)">· ${x.pedidos}</span></span></div>`).join('') : `<p class="text-[12.5px]" style="color:var(--text-faint)">Sem dados.</p>`}</div>`;
   return `<div class="space-y-6 fade-in">${cab}${filtros}${kpis}${grafico}
-    <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${tabela('Por plano', F.planos)}${tabela('Por gateway', F.gateways)}${tabela('Por origem do cliente', F.origens)}</div></div>`;
+    <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))">${tabela('Por plano', F.planos)}${tabela('Por gateway', F.gateways)}${tabela('Por origem do cliente', F.origens)}</div></div>`;
 }
 
 /* ---- Clientes: ranking de quem mais comprou (pedidos aprovados), com filtro de período e busca ---- */
@@ -12604,7 +12650,7 @@ function pageClientes(){
   const totalGeral = C.reduce((t, c) => t + c.total, 0);
   const recorrentes = C.filter(c => c.compras > 1).length;
   const kpi = (r, v) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p></div>`;
-  const resumo = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+  const resumo = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))">
     ${kpi('Clientes que compraram', C.length)}${kpi('Receita deles', moeda(totalGeral))}${kpi('Compraram mais de uma vez', C.length ? `${recorrentes} (${Math.round(recorrentes / C.length * 100)}%)` : '0')}</div>`;
   if(!C.length) return `<div class="space-y-6 fade-in">${cab}${filtros}<div class="surface rounded-xl p-10 text-center">
     <i data-lucide="users" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i>
@@ -12701,7 +12747,7 @@ function pageEstoque(){
   const L = STATE.estoques;
   if(L === undefined) return `<div class="space-y-6 fade-in">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
   const form = STATE.estoqueForm ? `<div class="surface rounded-xl p-5 space-y-3">
-      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))">
         <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="est-nome" class="w-full" maxlength="60" placeholder="Ex.: Contas Netflix" /></div>
         <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
           <select id="est-bot" class="w-full">${STATE.bots.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></div></div>
@@ -15201,7 +15247,7 @@ function pageRastreio(){
   return `
     ${pageHeader('link','Rastreio','Descubra qual anúncio traz venda de verdade', botao)}
 
-    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))">
       ${STATE.links.map(cartao).join('')}
     </div>
 
@@ -15919,8 +15965,7 @@ async function alternarPush(){
         user_id: userData?.user?.id,
         endpoint: j.endpoint,
         p256dh: j.keys.p256dh,
-        auth_key: j.keys.auth,
-        user_agent: navigator.userAgent,
+        auth: j.keys.auth,
       }, { onConflict: 'endpoint' });
       if(error) throw error;
       STATE.vendasNotif.pushAtivo = true;

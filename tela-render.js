@@ -471,6 +471,42 @@ h1{margin:0;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-1px}
 <body><div class="pag">${corpo}${rod ? `<p class="rod">${esc(rod)}</p>` : ''}</div>${scripts}</body></html>`;
 }
 
+
+/* Popup "Espera um minuto": aparece uma vez por visita quando o visitante tenta sair (mouse sai pelo topo, no computador)
+   ou depois de N segundos parado (celular). O botão seleciona um plano e abre o pagamento da própria página.
+   Só mostra o que o dono escreveu; nada de prazo ou escassez inventados. */
+const CSS_POPUP = `.pp{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(8,6,14,.62);backdrop-filter:blur(5px)}
+.pp.on{display:flex}
+.pp-c{width:100%;max-width:380px;background:var(--card);color:var(--txt);border:1px solid var(--bor);border-radius:24px;padding:26px 22px 18px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.55);animation:ppin .22s ease}
+@keyframes ppin{from{transform:translateY(16px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.pp-i{font-size:40px;line-height:1}.pp-t{margin:10px 0 8px;font-size:21px;font-weight:700;letter-spacing:-.3px;overflow-wrap:anywhere}
+.pp-p{margin:0 0 18px;color:var(--mut);font-size:15px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+.pp-b{display:block;width:100%;padding:15px;border:0;border-radius:999px;background:var(--ac);color:#fff;font:inherit;font-size:16px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer}
+.pp-x{margin-top:12px;padding:8px;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}`;
+function popupHtml(c, d, op) {
+  const pp = c.popup;
+  if (!pp || pp.ativo !== true) return '';
+  const planos = d.planos || [];
+  if (!planos.length) return '';
+  const alvo = planos.find((x) => x.id === pp.plano_id) || planos.find((x) => x.destaque) || planos[0];
+  const titulo = String(pp.titulo || 'Espera um minuto!').slice(0, 80);
+  const texto = String(pp.texto || '').slice(0, 240);
+  const botao = String(pp.botao || 'Quero aproveitar').slice(0, 40);
+  const dispensar = String(pp.dispensar || 'Agora não').slice(0, 40);
+  const seg = Math.max(0, Math.min(120, parseInt(pp.segundos, 10) || 0));
+  const aberto = !!op.preview && op.foco === 'popup';
+  const html = `<div class="pp${aberto ? ' on' : ''}" id="pp" role="dialog" aria-modal="true" aria-labelledby="pp-t"><div class="pp-c"><div class="pp-i" aria-hidden="true">⚠️</div><h2 class="pp-t" id="pp-t">${esc(titulo)}</h2>${texto ? `<p class="pp-p">${esc(texto)}</p>` : ''}<a class="pp-b" id="pp-ok" data-cta data-plano="${esc(alvo.id)}" href="#">${esc(botao)}</a><button type="button" class="pp-x" id="pp-no">${esc(dispensar)}</button></div></div>`;
+  if (op.preview) return html;
+  const js = `(function(){var b=document.getElementById('pp');if(!b)return;var k='fb_pp_'+${JSON.stringify(String(d.slug || ''))};try{if(sessionStorage.getItem(k))return;}catch(e){}
+var ok=false;function abre(){if(ok)return;ok=true;try{sessionStorage.setItem(k,'1');}catch(e){}b.classList.add('on');}
+function fecha(){b.classList.remove('on');}
+document.getElementById('pp-no').onclick=fecha;document.getElementById('pp-ok').addEventListener('click',fecha);
+b.addEventListener('click',function(e){if(e.target===b)fecha();});document.addEventListener('keydown',function(e){if(e.key==='Escape')fecha();});
+document.addEventListener('mouseout',function(e){if(!e.relatedTarget&&e.clientY<=0)abre();});
+${seg ? `setTimeout(abre,${seg * 1000});` : ''}})();`;
+  return html + `<script>${js}</script>`;
+}
+
 export function renderTela(d, op = {}) {
   const c = d.config || {};
   if (c.tipo === 'bio') return renderBio(d, op);
@@ -578,7 +614,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${titulo}</title><meta property="og:title" content="${titulo}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_CK}</style></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_CK}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
 <body><div class="pag"><div class="barra">${logo ? `<img class="logo" src="${esc(logo)}" alt="${titulo}">` : esc(String(p.marca || '').trim().slice(0, 40) || nome)}</div>
 <div class="cartao"><div class="ban"></div><div class="corpo"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
 <h1>${titulo}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ''}
@@ -588,5 +624,5 @@ ${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}</div></div>
 ${cont.mostrar ? `<div class="abas" id="sec-abas"><div class="aba on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 19h4"/></svg>${inteiro(cont.fotos)} Postagens</div><div class="aba"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="m3 9 18-3M7.5 4.8 9 8M13 3.8 14.5 7"/><path d="m10.5 13 4.5 2.5-4.5 2.5z"/></svg>${inteiro(cont.videos)} Mídias</div></div>
 <div class="post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
 <a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a></div>` : ''}
-<p class="by">Feito com FalconBot</p></div>${modalCk}${focoCk}${scripts}</body></html>`;
+<p class="by">Feito com FalconBot</p></div>${modalCk}${popupHtml(c, d, op)}${focoCk}${scripts}</body></html>`;
 }
