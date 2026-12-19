@@ -14400,7 +14400,7 @@ function renderModal(){
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
             <select name="bot_id" required class="w-full" onchange="avisarBotDoPlano(this)" ${modal.editId ? 'disabled' : ''}>${STATE.bots.map(b=>`<option value="${b.id}" ${b.id===modal.botId?'selected':''}>${esc(b.name)}</option>`).join('')}</select>
-            ${modal.botId ? `<p class="text-[11px] mt-1.5" style="color:var(--text-faint)">O plano nasce no bot deste funil. Trocar aqui faz ele deixar de aparecer nesta tela.</p>` : ''}
+            ${modal.botId && !modal.editId ? `<p class="text-[11px] mt-1.5" style="color:var(--text-faint)">O plano nasce no bot deste funil. Trocar aqui faz ele deixar de aparecer nesta tela.</p>` : ''}
             <p id="aviso-bot-plano" class="text-[11px] mt-1.5" style="color:var(--warn);display:none"></p>
           </div>
           <div>
