@@ -3109,29 +3109,12 @@ async function loadMetrics(){
 
   // filtro por bot do Dashboard: '' = todos os bots
   const B = (q) => STATE.dashBot ? q.eq('bot_id', STATE.dashBot) : q;
+  const conta = (q) => Promise.resolve(B(q)).then(r => r.count || 0);
+  const isoHoje = inicioHoje.toISOString(), iso7 = inicio7d.toISOString(), iso30 = inicio30d.toISOString();
 
-  const { count: msgHoje } = await B(sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', inicioHoje.toISOString()));
-  const { count: msg30d } = await B(sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', inicio30d.toISOString()));
-  const { count: leadsHoje } = await B(sb.from('leads').select('id', { count:'exact', head:true }).gte('last_interaction', inicioHoje.toISOString()));
-
-  STATE.metrics.messagesToday = msgHoje || 0;
-  STATE.metrics.messages30d = msg30d || 0;
-  STATE.metrics.activeLeadsToday = leadsHoje || 0;
-
-  const { count: flowsStarted } = await B(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false));
-  const { count: flowsCompleted } = await B(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('status','completed').eq('modo_teste', false));
-  STATE.metrics.flowsStarted = flowsStarted || 0;
-  STATE.metrics.flowsCompleted = flowsCompleted || 0;
-
-  // ---------------------------------------------------------------
-  // Total de Starts / Receita Gerada / Receita Confirmada
-  //
-  // O PostgREST devolve no maximo 1000 linhas por consulta. Somar em
-  // cima de um `select` sem paginar funciona enquanto o volume e baixo
-  // e trava calado em 1000 depois — justamente quando o numero passa a
-  // importar. Contagem vai por `head:true` (o servidor conta, nao vem
-  // linha); soma de dinheiro precisa das linhas, entao pagina.
-  // ---------------------------------------------------------------
+  // Velocidade: as ~22 consultas abaixo não dependem uma da outra. Antes rodavam uma
+  // depois da outra (o painel levava ~8 s para terminar de carregar); agora saem
+  // todas juntas e o tempo total é o da mais lenta.
   const paginar = async (montarQuery) => {
     const TAM = 1000;
     let pagina = 0, tudo = [];
@@ -3146,26 +3129,64 @@ async function loadMetrics(){
     }
     return tudo;
   };
+  const pCriados = paginar(() => B(sb.from('orders')
+    .select('amount,paid_amount,created_at,status')
+    .gte('created_at', iso30)));
+  const pAprovados = paginar(() => B(sb.from('orders')
+    .select('amount,paid_amount,approved_at,created_at')
+    .eq('status','approved')
+    .or(`approved_at.gte.${iso30},and(approved_at.is.null,created_at.gte.${iso30})`)));
+  const diasMsg = [];
+  for(let i=6; i>=0; i--){
+    const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i);
+    const dNext = new Date(d); dNext.setDate(d.getDate()+1);
+    diasMsg.push({ d, p: conta(sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', d.toISOString()).lt('created_at', dNext.toISOString())) });
+  }
+  const P = {
+    msgHoje: conta(sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', isoHoje)),
+    msg30d: conta(sb.from('messages').select('id', { count:'exact', head:true }).gte('created_at', iso30)),
+    leadsHoje: conta(sb.from('leads').select('id', { count:'exact', head:true }).gte('last_interaction', isoHoje)),
+    vips: conta(sb.from('subscriptions').select('id', { count:'exact', head:true }).eq('status','active').gt('current_period_end', new Date().toISOString())),
+    flowsStarted: conta(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false)),
+    flowsCompleted: conta(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('status','completed').eq('modo_teste', false)),
+    startsHoje: conta(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false).gte('created_at', isoHoje)),
+    starts7d: conta(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false).gte('created_at', iso7)),
+    starts30d: conta(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false).gte('created_at', iso30)),
+    pendentes: conta(sb.from('orders').select('id', { count:'exact', head:true }).eq('status','pending')),
+    recentes: Promise.resolve(B(sb.from('leads').select('name,username,created_at,last_interaction')).order('last_interaction', { ascending:false, nullsFirst:false }).limit(4)),
+  };
+
+  const msgHoje = await P.msgHoje, msg30d = await P.msg30d, leadsHoje = await P.leadsHoje;
+
+  STATE.metrics.messagesToday = msgHoje || 0;
+  STATE.metrics.messages30d = msg30d || 0;
+  STATE.metrics.activeLeadsToday = leadsHoje || 0;
+
+  STATE.metrics.flowsStarted = await P.flowsStarted;
+  STATE.metrics.flowsCompleted = await P.flowsCompleted;
+
+  // ---------------------------------------------------------------
+  // Total de Starts / Receita Gerada / Receita Confirmada
+  //
+  // O PostgREST devolve no maximo 1000 linhas por consulta. Somar em
+  // cima de um `select` sem paginar funciona enquanto o volume e baixo
+  // e trava calado em 1000 depois — justamente quando o numero passa a
+  // importar. Contagem vai por `head:true` (o servidor conta, nao vem
+  // linha); soma de dinheiro precisa das linhas, entao pagina.
+  // ---------------------------------------------------------------
 
   // Starts: cada execucao de fluxo criada no periodo. Tres contagens no
   // servidor, sem trazer linha nenhuma pro navegador.
-  const contarExecs = async (desde) => {
-    const { count } = await B(sb.from('flow_executions')
-      .select('id', { count:'exact', head:true }).eq('modo_teste', false).gte('created_at', desde.toISOString()));
-    return count || 0;
-  };
-  STATE.metrics.startsHoje = await contarExecs(inicioHoje);
-  STATE.metrics.starts7d   = await contarExecs(inicio7d);
-  STATE.metrics.starts30d  = await contarExecs(inicio30d);
+  STATE.metrics.startsHoje = await P.startsHoje;
+  STATE.metrics.starts7d   = await P.starts7d;
+  STATE.metrics.starts30d  = await P.starts30d;
 
   // Receita Gerada + taxa de conversao saem do MESMO conjunto: pedidos
   // criados nos ultimos 30 dias. Antes o numerador da conversao vinha de
   // `approved_at` e o denominador de `created_at`, entao um pedido criado
   // ha 40 dias e aprovado ontem entrava so no numerador — a taxa podia
   // passar de 100%.
-  const criados = await paginar(() => B(sb.from('orders')
-    .select('amount,paid_amount,created_at,status')
-    .gte('created_at', inicio30d.toISOString())));
+  const criados = await pCriados;
 
   const soma = arr => arr.reduce((t,o)=> t + Number(o.amount || 0), 0);
   STATE.metrics.geradaHoje = soma(criados.filter(o=> new Date(o.created_at) >= inicioHoje));
@@ -3182,11 +3203,7 @@ async function loadMetrics(){
   // resgata pedido aprovado que ficou com `approved_at` nulo — antes o
   // `.gte('approved_at', ...)` descartava NULL e esse dinheiro sumia do
   // painel sem aviso.
-  const isoHoje = inicioHoje.toISOString(), iso7 = inicio7d.toISOString(), iso30 = inicio30d.toISOString();
-  const aprovados = await paginar(() => B(sb.from('orders')
-    .select('amount,paid_amount,approved_at,created_at')
-    .eq('status','approved')
-    .or(`approved_at.gte.${iso30},and(approved_at.is.null,created_at.gte.${iso30})`)));
+  const aprovados = await pAprovados;
 
   const valor = o => Number(o.paid_amount ?? o.amount ?? 0);
   const quando = o => new Date(o.approved_at || o.created_at);   // fallback do NULL
@@ -3224,31 +3241,17 @@ async function loadMetrics(){
     },
   };
 
-  const { count: pendentes } = await B(sb.from('orders')
-    .select('id', { count:'exact', head:true }).eq('status','pending'));
-  STATE.metrics.pedidosPendentes = pendentes || 0;
-
-  const { count: vips } = await B(sb.from('subscriptions')
-    .select('id', { count:'exact', head:true })
-    .eq('status','active').gt('current_period_end', new Date().toISOString()));
-  STATE.metrics.vipAtivos = vips || 0;
+  STATE.metrics.pedidosPendentes = await P.pendentes;
+  STATE.metrics.vipAtivos = await P.vips;
 
   const dias = [];
-  for(let i=6; i>=0; i--){
-    const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i);
-    const dNext = new Date(d); dNext.setDate(d.getDate()+1);
-    const { count } = await B(sb.from('messages').select('id', { count:'exact', head:true })
-      .gte('created_at', d.toISOString()).lt('created_at', dNext.toISOString()));
-    dias.push({ label: d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''), count: count || 0 });
-  }
+  for(const x of diasMsg) dias.push({ label: x.d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''), count: await x.p });
   STATE.metrics.dailyMessages = dias;
 
   // Ordenado por last_interaction, entao "Novo lead" mentia: lead antigo
   // que responde todo dia ficava fixo aqui como se tivesse acabado de
   // chegar. Agora distingue pela data de criacao.
-  const { data: recentes } = await B(sb.from('leads')
-    .select('name,username,created_at,last_interaction'))
-    .order('last_interaction', { ascending:false, nullsFirst:false }).limit(4);
+  const { data: recentes } = await P.recentes;
   STATE.recentActivity = (recentes || []).map(l => {
     const novo = l.created_at && l.last_interaction
       && Math.abs(new Date(l.last_interaction) - new Date(l.created_at)) < 60000;
