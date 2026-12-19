@@ -3042,7 +3042,7 @@ async function loadOrders(){
 
 async function loadSubscriptions(){
   const { data, error } = await sb.from('subscriptions')
-    .select('id,bot_id,lead_id,plan_id,status,current_period_end,granted_at,invite_link,revoked_at,revoke_error,leads(name,username,telegram_id),bot_plans(name),vip_groups(title)')
+    .select('id,bot_id,lead_id,plan_id,status,current_period_end,granted_at,invite_link,revoked_at,revoke_error,leads(name,username,telegram_id),bot_plans(name,vip_group_id,delivery_type,vip_groups(title)),vip_groups(title)')
     .order('current_period_end', { ascending:false }).limit(300);
   if(error){ console.error(error); return; }
   STATE.subscriptions = data || [];
@@ -9994,7 +9994,7 @@ function pageSubscriptions(){
               <tr>
                 <td class="font-medium">${esc(lead.name || lead.username || lead.telegram_id || '-')}</td>
                 <td style="color:var(--text-dim)">${esc(sub.bot_plans?.name || '-')}</td>
-                <td style="color:var(--text-dim)">${sub.vip_groups?.title ? esc(sub.vip_groups.title) : '<span style="color:var(--warn)">sem grupo</span>'}${seloAcessoVip(sub)}</td>
+                <td style="color:var(--text-dim)">${sub.vip_groups?.title ? esc(sub.vip_groups.title) : grupoDoPlano(sub) ? `${esc(grupoDoPlano(sub))} <span class="text-[11px]" style="color:var(--text-faint)" title="Esta venda saiu sem convite do grupo. O grupo é o que o plano tem hoje.">(do plano)</span>` : '<span style="color:var(--warn)">sem grupo</span>'}${seloAcessoVip(sub)}</td>
                 <td class="text-[12px]">
                   ${fim ? new Date(fim).toLocaleString('pt-BR') : '—'}
                   ${venceu ? `<span class="badge ml-1" style="color:var(--danger);background:var(--danger-dim)">venceu, aguardando remoção</span>`
@@ -10017,9 +10017,15 @@ function pageSubscriptions(){
 }
 
 /* ---- acesso ao grupo VIP: quem pagou e não entrou, e reenvio do convite ---- */
+// venda que saiu sem grupo (plano era link, ou ganhou grupo depois): usa o grupo VIP que o plano tem hoje
+function grupoDoPlano(sub){
+  const p = sub.bot_plans;
+  if(sub.vip_groups || !p?.vip_group_id || !['grupo_vip','grupo_temporario'].includes(p.delivery_type || 'grupo_vip')) return '';
+  return p.vip_groups?.title || 'grupo do plano';
+}
 function podeReenviarAcesso(sub){
   const fim = sub.current_period_end ? new Date(sub.current_period_end).getTime() : Infinity;
-  return sub.status === 'active' && !!sub.vip_groups && fim > Date.now();
+  return sub.status === 'active' && (!!sub.vip_groups || !!grupoDoPlano(sub)) && fim > Date.now();
 }
 function seloAcessoVip(sub){
   const c = (STATE.acessoVip || {})[sub.id];
@@ -10076,7 +10082,7 @@ async function reenviarAcesso(ids){
   if(data.falhas) partes.push(`${data.falhas} falha(s): confira se o bot é admin do grupo`);
   toast(partes.join(' · ') || 'Nada para enviar', data.falhas ? 'warn' : undefined);
   if(STATE.acessoVip) for(const id of ids){ const x = STATE.acessoVip[id]; if(x && data.ja_no_grupo && ids.length === 1) x.no_grupo = true; }
-  await loadLogs();
+  await Promise.all([loadLogs(), loadSubscriptions()]);
   render();
 }
 
