@@ -13019,10 +13019,13 @@ function pagePlans(){
             ${planos.map(p => `
               <div class="rounded-lg p-4" style="background:var(--surface-2); border:1px solid var(--border)">
                 <div class="flex items-start justify-between mb-1.5">
-                  <span class="font-medium text-[14px]">${esc(p.name)}</span>
-                  <button onclick="removePlan('${p.id}')" style="color:var(--text-faint)"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button>
+                  <button type="button" class="font-medium text-[14px] text-left" style="background:none;border:0;padding:0;color:inherit;cursor:pointer" onclick="editarPlano('${p.id}')" title="Editar plano">${esc(p.name)}</button>
+                  <span class="flex items-center gap-2.5 shrink-0">
+                    <button onclick="editarPlano('${p.id}')" style="color:var(--text-faint)" title="Editar plano" aria-label="Editar plano"><i data-lucide="pencil" style="width:14px;height:14px"></i></button>
+                    <button onclick="removePlan('${p.id}')" style="color:var(--text-faint)" title="Remover plano" aria-label="Remover plano"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button>
+                  </span>
                 </div>
-                <p class="font-display text-xl font-semibold" style="color:var(--signal)">R$ ${Number(p.price).toFixed(2)} <span class="text-[11px] font-normal" style="color:var(--text-faint)">/ ${esc(p.interval)}</span></p>
+                <p class="font-display text-xl font-semibold" style="color:var(--signal)">${moeda(p.price)} <span class="text-[11px] font-normal" style="color:var(--text-faint)">/ ${esc(p.interval)}</span></p>
                 <p class="text-[11px] mt-1" style="color:var(--text-faint)">libera ${p.durationDays} dia(s) de acesso</p>
                 ${(() => {
                   const ent = ENTREGAS.find(x=>x[0]===p.deliveryType) || ENTREGAS[0];
@@ -14391,58 +14394,56 @@ function renderModal(){
     return `
       <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" onsubmit="event.preventDefault(); submitAddPlan(this)">
-          <h2 class="font-display text-[16px] font-semibold">Novo Plano</h2>
+          <h2 class="font-display text-[16px] font-semibold">${modal.editId ? 'Editar plano' : 'Novo Plano'}</h2>
           <div class="modal-rola space-y-4">
+          ${modal.editId ? `<p class="text-[11.5px] rounded-lg p-2.5" style="background:var(--surface-3);color:var(--text-dim)">As mudanças valem para as próximas vendas. Quem já comprou continua com o que pagou.</p>` : ''}
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
-            <select name="bot_id" required class="w-full" onchange="avisarBotDoPlano(this)">${STATE.bots.map(b=>`<option value="${b.id}" ${b.id===modal.botId?'selected':''}>${esc(b.name)}</option>`).join('')}</select>
+            <select name="bot_id" required class="w-full" onchange="avisarBotDoPlano(this)" ${modal.editId ? 'disabled' : ''}>${STATE.bots.map(b=>`<option value="${b.id}" ${b.id===modal.botId?'selected':''}>${esc(b.name)}</option>`).join('')}</select>
             ${modal.botId ? `<p class="text-[11px] mt-1.5" style="color:var(--text-faint)">O plano nasce no bot deste funil. Trocar aqui faz ele deixar de aparecer nesta tela.</p>` : ''}
             <p id="aviso-bot-plano" class="text-[11px] mt-1.5" style="color:var(--warn);display:none"></p>
           </div>
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome do plano</label>
-            <input name="name" required class="w-full" placeholder="Ex: VIP Mensal" />
+            <input name="name" required class="w-full" placeholder="Ex: VIP Mensal" value="${esc((modal.v||{}).name || '')}" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Preço (R$)</label>
               <input name="price" type="number" step="0.01" min="0" required class="w-full" placeholder="29.90"
-                oninput="avisarPrecoMinimo(this)" />
+                oninput="avisarPrecoMinimo(this)" value="${(modal.v||{}).price ?? ''}" />
             </div>
             <div>
               <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Cobrança</label>
               <select name="interval" class="w-full">
-                <option value="mensal">Mensal</option>
-                <option value="trimestral">Trimestral</option>
-                <option value="anual">Anual</option>
-                <option value="vitalício">Vitalício</option>
+                ${[['mensal','Mensal'],['trimestral','Trimestral'],['anual','Anual'],['vitalício','Vitalício']].map(([k,r])=>`<option value="${k}" ${((modal.v||{}).interval||'mensal')===k?'selected':''}>${r}</option>`).join('')}
               </select>
             </div>
           </div>
           <p id="aviso-preco-minimo" class="text-[11px]" style="color:var(--warn);display:none"></p>
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Dias de acesso</label>
-            <input name="duration_days" type="number" min="1" value="30" required class="w-full" />
+            <input name="duration_days" type="number" min="1" value="${(modal.v||{}).duration_days || 30}" required class="w-full" />
           </div>
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Destino da entrega</label>
             <select name="delivery_type" class="w-full"
-                    onchange="modal.entrega=this.value; render()">
+                    onchange="guardarFormPlano(this.form); modal.entrega=this.value; render()">
               ${ENTREGAS.map(([k,rot])=>`<option value="${k}" ${(modal.entrega||'grupo_vip')===k?'selected':''}>${rot}</option>`).join('')}
             </select>
             <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">
               ${(ENTREGAS.find(x=>x[0]===(modal.entrega||'grupo_vip')) || ENTREGAS[0])[2]}
             </p>
           </div>
-          ${camposEntrega(modal.entrega || 'grupo_vip')}
+          ${camposEntrega(modal.entrega || 'grupo_vip', modal.v)}
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Descrição (opcional)</label>
-            <textarea name="description" rows="2" class="w-full" placeholder="O que o assinante recebe"></textarea>
+            <textarea name="description" rows="2" class="w-full" placeholder="O que o assinante recebe">${esc((modal.v||{}).description || '')}</textarea>
           </div>
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
-            <button type="submit" class="btn btn-primary">Criar Plano</button>
+            <button type="submit" class="btn btn-primary">${modal.editId ? 'Salvar alterações' : 'Criar Plano'}</button>
           </div>
         </form>
       </div>`;
@@ -14934,25 +14935,28 @@ function wizRodape(){
 }
 
 // Proteção do conteúdo (protect_content do Telegram): não vale para estoque, que entrega senha/chave que o comprador precisa copiar
-function camposEntrega(tipo){
-  const base = camposEntregaBase(tipo);
+function camposEntrega(tipo, v){
+  v = v || {};
+  const base = camposEntregaBase(tipo, v);
   if(tipo === 'estoque') return base;
   return base + `
     <label class="flex items-start gap-2 text-[12.5px]">
-      <input type="checkbox" name="proteger" class="mt-0.5" />
+      <input type="checkbox" name="proteger" class="mt-0.5" ${v.proteger ? 'checked' : ''} />
       <span>Proteger conteúdo entregue <span style="color:var(--text-faint)">(bloqueia encaminhar, salvar e print no app do Telegram)</span></span>
     </label>`;
 }
 
 // Cada destino pede parâmetro diferente. Mostrar tudo de uma vez faria
 // o dono preencher campo que não é usado.
-function camposEntregaBase(tipo){
+function camposEntregaBase(tipo, v){
+  v = v || {};
+  const val = (x) => esc(String(x ?? ''));
   const grupoSel = `
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Grupo ou canal</label>
       <select name="vip_group_id" class="w-full">
         <option value="">— escolha —</option>
-        ${STATE.vipGroups.map(g=>`<option value="${g.id}">${esc(g.title || g.telegram_chat_id)}</option>`).join('')}
+        ${STATE.vipGroups.map(g=>`<option value="${g.id}" ${v.vip_group_id===g.id?'selected':''}>${esc(g.title || g.telegram_chat_id)}</option>`).join('')}
       </select>
       ${STATE.vipGroups.length === 0 ? `
         <p class="text-[11px] mt-1" style="color:var(--warn)">Nenhum grupo cadastrado. Sem grupo, este destino não entrega nada.</p>` : ''}
@@ -14963,27 +14967,27 @@ function camposEntregaBase(tipo){
   if(tipo === 'grupo_temporario') return grupoSel + `
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Horas de acesso (máx 24)</label>
-      <input name="entrega_horas" type="number" min="1" max="24" value="24" class="w-full" />
+      <input name="entrega_horas" type="number" min="1" max="24" value="${val(v.horas ?? 24)}" class="w-full" />
     </div>`;
 
   if(tipo === 'link_externo') return `
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Link entregue após o pagamento</label>
-      <input name="entrega_url" class="w-full font-mono text-[12px]" placeholder="https://..." />
+      <input name="entrega_url" class="w-full font-mono text-[12px]" placeholder="https://..." value="${val(v.url)}" />
     </div>
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Texto junto do link (opcional)</label>
-      <textarea name="entrega_msg" rows="2" class="w-full"></textarea>
+      <textarea name="entrega_msg" rows="2" class="w-full">${val(v.mensagem)}</textarea>
     </div>`;
 
   if(tipo === 'chamada_video') return `
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Instruções da chamada</label>
-      <textarea name="entrega_msg" rows="3" class="w-full" placeholder="Como a pessoa combina o horário com você"></textarea>
+      <textarea name="entrega_msg" rows="3" class="w-full" placeholder="Como a pessoa combina o horário com você">${val(v.mensagem)}</textarea>
     </div>
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Link da sala (opcional)</label>
-      <input name="entrega_url" class="w-full font-mono text-[12px]" placeholder="https://..." />
+      <input name="entrega_url" class="w-full font-mono text-[12px]" placeholder="https://..." value="${val(v.url)}" />
     </div>`;
 
   if(tipo === 'estoque'){
@@ -14993,20 +14997,20 @@ function camposEntregaBase(tipo){
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Estoque</label>
       <select name="estoque_id" class="w-full">
         <option value="">— escolha —</option>
-        ${L.map(e=>`<option value="${e.id}">${esc(e.nome)} · ${e.livres} livre${e.livres===1?'':'s'}</option>`).join('')}
+        ${L.map(e=>`<option value="${e.id}" ${v.estoque_id===e.id?'selected':''}>${esc(e.nome)} · ${e.livres} livre${e.livres===1?'':'s'}</option>`).join('')}
       </select>
       ${L.length === 0 ? `<p class="text-[11px] mt-1" style="color:var(--warn)">Nenhum estoque criado. Crie um em Vendas › Estoque e volte aqui.</p>` : ''}
     </div>
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Texto antes do item (opcional)</label>
-      <textarea name="entrega_msg" rows="2" class="w-full" placeholder="✅ Pagamento confirmado! Seu item:"></textarea>
+      <textarea name="entrega_msg" rows="2" class="w-full" placeholder="✅ Pagamento confirmado! Seu item:">${val(v.mensagem)}</textarea>
     </div>`;
   }
 
   if(tipo === 'apenas_mensagem') return `
     <div>
       <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Mensagem de confirmação</label>
-      <textarea name="entrega_msg" rows="3" class="w-full" placeholder="Deixe vazio para usar o texto padrão"></textarea>
+      <textarea name="entrega_msg" rows="3" class="w-full" placeholder="Deixe vazio para usar o texto padrão">${val(v.mensagem)}</textarea>
     </div>`;
 
   return `
@@ -15015,8 +15019,35 @@ function camposEntregaBase(tipo){
     </p>`;
 }
 
+// Guarda o que já foi digitado antes de redesenhar o formulário (ex.: ao trocar o destino da entrega)
+function guardarFormPlano(form){
+  if(!form || !modal) return;
+  const v = { ...(modal.v || {}) };
+  for(const k of ['name','price','interval','duration_days','description']) if(form[k]) v[k] = form[k].value;
+  if(form.vip_group_id) v.vip_group_id = form.vip_group_id.value;
+  if(form.entrega_horas) v.horas = form.entrega_horas.value;
+  if(form.entrega_url) v.url = form.entrega_url.value;
+  if(form.entrega_msg) v.mensagem = form.entrega_msg.value;
+  if(form.estoque_id) v.estoque_id = form.estoque_id.value;
+  if(form.proteger) v.proteger = form.proteger.checked;
+  modal.v = v;
+}
+
+function editarPlano(id){
+  const p = STATE.plans.find(x => x.id === id);
+  if(!p) return;
+  const c = p.deliveryConfig || {};
+  openModal('addPlan', {
+    editId: p.id, botId: p.botId, entrega: p.deliveryType || 'grupo_vip',
+    v: { name: p.name, price: p.price, interval: p.interval, duration_days: p.durationDays, description: p.description,
+         vip_group_id: p.vipGroupId, horas: c.horas, url: c.url, mensagem: c.mensagem, estoque_id: c.estoque_id, proteger: c.proteger === true },
+  });
+}
+
 async function submitAddPlan(form){
-  const bot_id = form.bot_id.value;
+  const editId = modal?.editId || null;
+  const original = editId ? STATE.plans.find(x => x.id === editId) : null;
+  const bot_id = original ? original.botId : form.bot_id.value;
   const name = form.name.value.trim();
   const price = parseFloat(form.price.value);
   const interval = form.interval.value;
@@ -15025,7 +15056,11 @@ async function submitAddPlan(form){
   const delivery_type = form.delivery_type?.value || 'grupo_vip';
   const vip_group_id = form.vip_group_id?.value || null;
 
+  // ao editar, mantém configurações do plano que este formulário não mostra
   const delivery_config = {};
+  if(original){
+    for(const [k, x] of Object.entries(original.deliveryConfig || {})) if(!['horas','url','mensagem','estoque_id','proteger'].includes(k)) delivery_config[k] = x;
+  }
   if(form.entrega_horas?.value) delivery_config.horas = Math.min(24, Math.max(1, parseInt(form.entrega_horas.value,10) || 24));
   if(form.entrega_url?.value)   delivery_config.url = form.entrega_url.value.trim();
   if(form.entrega_msg?.value)   delivery_config.mensagem = form.entrega_msg.value.trim();
@@ -15045,13 +15080,16 @@ async function submitAddPlan(form){
     return;
   }
 
-  const { error } = await sb.from('bot_plans').insert({
-    bot_id, name, price, interval, description, duration_days,
-    vip_group_id, delivery_type, delivery_config,
-  });
-  if(error){ console.error(error); toast('Erro ao criar plano', 'danger'); return; }
-  toast(`Plano "${name}" criado`);
-  await registrarLog('bot', `Plano "${name}" (R$ ${price.toFixed(2)}/${interval}) criado`);
+  if(!name || !(price >= 0)){ toast('Preencha nome e preço', 'warn'); return; }
+  const dados = { name, price, interval, description, duration_days, vip_group_id: vip_group_id || null, delivery_type, delivery_config };
+  const { error } = editId
+    ? await sb.from('bot_plans').update(dados).eq('id', editId)
+    : await sb.from('bot_plans').insert({ bot_id, ...dados });
+  if(error){ console.error(error); toast(editId ? 'Erro ao salvar o plano' : 'Erro ao criar plano', 'danger'); return; }
+  toast(editId ? `Plano "${name}" atualizado` : `Plano "${name}" criado`);
+  await registrarLog('bot', editId
+    ? `Plano "${name}" editado (${moeda(price)}/${interval})`
+    : `Plano "${name}" (R$ ${price.toFixed(2)}/${interval}) criado`);
   closeModal();
   await loadBotPlans();
   await loadLogs();
