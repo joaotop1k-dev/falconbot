@@ -9969,6 +9969,8 @@ function pageSubscriptions(){
         `).join('')}
       </div>
 
+      ${blocoAcessosVip()}
+
       ${lista.length === 0 ? `
         <div class="surface rounded-xl p-8 text-center text-[13px]" style="color:var(--text-faint)">
           Nenhuma assinatura nessa aba. Aprove um pedido em Pedidos para criar a primeira.
@@ -9992,7 +9994,7 @@ function pageSubscriptions(){
               <tr>
                 <td class="font-medium">${esc(lead.name || lead.username || lead.telegram_id || '-')}</td>
                 <td style="color:var(--text-dim)">${esc(sub.bot_plans?.name || '-')}</td>
-                <td style="color:var(--text-dim)">${sub.vip_groups?.title ? esc(sub.vip_groups.title) : '<span style="color:var(--warn)">sem grupo</span>'}</td>
+                <td style="color:var(--text-dim)">${sub.vip_groups?.title ? esc(sub.vip_groups.title) : '<span style="color:var(--warn)">sem grupo</span>'}${seloAcessoVip(sub)}</td>
                 <td class="text-[12px]">
                   ${fim ? new Date(fim).toLocaleString('pt-BR') : '—'}
                   ${venceu ? `<span class="badge ml-1" style="color:var(--danger);background:var(--danger-dim)">venceu, aguardando remoção</span>`
@@ -10003,6 +10005,7 @@ function pageSubscriptions(){
                   ${sub.revoke_error ? `<span class="badge ml-1" style="color:var(--danger);background:var(--danger-dim)" title="${escaparHtml(sub.revoke_error)}">falha</span>` : ''}
                 </td>
                 <td class="text-right">
+                  ${podeReenviarAcesso(sub) ? `<button class="btn btn-sm btn-ghost mr-1" onclick="reenviarAcesso(['${sub.id}'])" title="Manda um convite novo para o grupo no Telegram do cliente">Reenviar acesso</button>` : ''}
                   ${sub.status === 'active' ? `<button class="btn btn-sm btn-danger-ghost" onclick="revogarAssinatura('${sub.id}')">Revogar</button>` : ''}
                 </td>
               </tr>`;
@@ -10011,6 +10014,70 @@ function pageSubscriptions(){
         </table>
       </div>`}
     </div>`;
+}
+
+/* ---- acesso ao grupo VIP: quem pagou e não entrou, e reenvio do convite ---- */
+function podeReenviarAcesso(sub){
+  const fim = sub.current_period_end ? new Date(sub.current_period_end).getTime() : Infinity;
+  return sub.status === 'active' && !!sub.vip_groups && fim > Date.now();
+}
+function seloAcessoVip(sub){
+  const c = (STATE.acessoVip || {})[sub.id];
+  if(!c || !podeReenviarAcesso(sub)) return '';
+  if(c.no_grupo === true) return ` <span class="badge ml-1" style="color:var(--pulse);background:var(--pulse-dim)">no grupo</span>`;
+  if(c.no_grupo === false) return ` <span class="badge ml-1" style="color:var(--warn);background:var(--warn-dim)">não entrou</span>${c.erro ? ` <span class="text-[11px]" style="color:var(--text-faint)">(${esc(c.erro)})</span>` : ''}`;
+  return ` <span class="badge ml-1" style="color:var(--text-faint);background:var(--surface-3)" title="${esc(c.erro || 'O Telegram não respondeu sobre essa pessoa')}">não deu para conferir</span>`;
+}
+function blocoAcessosVip(){
+  const ativos = (STATE.subscriptions || []).filter(podeReenviarAcesso);
+  if(!ativos.length) return '';
+  const c = STATE.acessoVip;
+  const fora = c ? ativos.filter(s => c[s.id]?.no_grupo === false) : [];
+  const dentro = c ? ativos.filter(s => c[s.id]?.no_grupo === true).length : 0;
+  const incerto = c ? ativos.length - fora.length - dentro : 0;
+  return `
+      <div class="surface rounded-xl p-4 flex flex-wrap items-center gap-3">
+        <i data-lucide="key-round" style="width:16px;height:16px;color:var(--signal)"></i>
+        <div class="flex-1 min-w-[220px]">
+          <p class="text-[13px] font-medium">Acesso ao grupo VIP</p>
+          <p class="text-[12px]" style="color:var(--text-dim)">${c
+            ? `<b style="color:var(--pulse)">${dentro}</b> no grupo · <b style="color:${fora.length?'var(--warn)':'var(--text-dim)'}">${fora.length}</b> pagaram e não entraram${incerto ? ` · ${incerto} sem como conferir` : ''}`
+            : `Confere no Telegram quem pagou e ainda não está no grupo, e manda um convite novo para essas pessoas.`}</p>
+        </div>
+        <button class="btn btn-sm btn-ghost" onclick="verificarAcessosVip()" ${STATE.acessoVipCarregando ? 'disabled' : ''}>
+          <i data-lucide="refresh-cw" style="width:13px;height:13px"></i> ${STATE.acessoVipCarregando ? 'Conferindo…' : c ? 'Conferir de novo' : 'Verificar quem entrou'}
+        </button>
+        ${fora.length ? `<button class="btn btn-sm btn-primary" onclick="reenviarAcesso(${esc(JSON.stringify(fora.map(s => s.id)))})" ${STATE.acessoVipEnviando ? 'disabled' : ''}>
+          <i data-lucide="send" style="width:13px;height:13px"></i> ${STATE.acessoVipEnviando ? 'Enviando…' : `Reenviar para os ${fora.length}`}
+        </button>` : ''}
+      </div>`;
+}
+async function verificarAcessosVip(){
+  STATE.acessoVipCarregando = true; render();
+  const { data, error } = await sb.functions.invoke('vip-access?action=acessos-status', { body: {} });
+  STATE.acessoVipCarregando = false;
+  if(error || data?.error){ toast('Não consegui conferir agora: ' + (data?.error || 'tente de novo'), 'danger'); render(); return; }
+  STATE.acessoVip = Object.fromEntries((data.lista || []).map(x => [x.id, x]));
+  if(STATE.subFilter !== 'active' && STATE.subFilter !== 'all') STATE.subFilter = 'active';
+  toast(data.fora ? `${data.fora} cliente(s) pagaram e não estão no grupo` : 'Todos que pagaram estão no grupo');
+  render();
+}
+async function reenviarAcesso(ids){
+  if(!Array.isArray(ids) || !ids.length) return;
+  if(ids.length > 1 && !confirm(`Mandar um convite novo do grupo para ${ids.length} cliente(s) no Telegram?`)) return;
+  STATE.acessoVipEnviando = true; render();
+  const { data, error } = await sb.functions.invoke('vip-access?action=reenviar-acesso', { body: { subscription_ids: ids } });
+  STATE.acessoVipEnviando = false;
+  if(error || data?.error){ toast('Não consegui reenviar: ' + (data?.error || 'tente de novo'), 'danger'); render(); return; }
+  const partes = [];
+  if(data.enviados) partes.push(`${data.enviados} convite(s) enviado(s)`);
+  if(data.ja_no_grupo) partes.push(`${data.ja_no_grupo} já estava(m) no grupo`);
+  if(data.bloqueados) partes.push(`${data.bloqueados} bloqueou(aram) o bot`);
+  if(data.falhas) partes.push(`${data.falhas} falha(s): confira se o bot é admin do grupo`);
+  toast(partes.join(' · ') || 'Nada para enviar', data.falhas ? 'warn' : undefined);
+  if(STATE.acessoVip) for(const id of ids){ const x = STATE.acessoVip[id]; if(x && data.ja_no_grupo && ids.length === 1) x.no_grupo = true; }
+  await loadLogs();
+  render();
 }
 
 async function revogarAssinatura(id){
