@@ -334,7 +334,7 @@ ${links ? `<div class="lista">${links}</div>` : ''}${redesHtml ? `<div class="re
 body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:Poppins,Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .pag{max-width:480px;margin:0 auto;padding:0 18px 40px}
 .barra{height:56px;line-height:56px;text-align:center;font-weight:600;font-size:18px;letter-spacing:-.3px;margin:0 -18px;border-bottom:1px solid var(--bor);background:var(--card);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.logo{max-height:34px;max-width:70%;object-fit:contain;display:block}
+.logo{max-height:34px;max-width:70%;object-fit:contain;display:inline-block;vertical-align:middle}
 .bio-topo{text-align:center;padding-top:30px}
 .av{width:88px;height:88px;border-radius:50%;margin:0 auto;background:var(--soft);display:grid;place-items:center;font-size:34px;overflow:hidden;border:3px solid var(--card)}.av img{width:100%;height:100%;object-fit:cover;display:block}
 h1{margin:14px 0 0;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.4px}
@@ -752,7 +752,7 @@ export function renderTela(d, op = {}) {
 body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:Poppins,Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .pag{max-width:480px;margin:0 auto;padding:0 0 40px}
 .redes{display:flex;gap:10px;margin:12px 0 0;flex-wrap:wrap}.redes a{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--txt);text-decoration:none;transition:transform .15s}.redes a:hover{transform:translateY(-1px)}
-.logo{max-height:34px;max-width:70%;object-fit:contain;display:block}
+.logo{max-height:34px;max-width:70%;object-fit:contain;display:inline-block;vertical-align:middle}
 .barra{height:56px;line-height:56px;text-align:center;font-weight:600;font-size:19px;letter-spacing:-.3px;border-bottom:1px solid var(--bor);background:var(--card);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartao{position:relative;margin:14px 14px 0;background:var(--card);border:1px solid var(--bor);border-radius:24px;overflow:hidden;padding-bottom:18px}
 .ban{height:76px;background:${banner ? `url("${esc(banner)}") center/cover` : 'var(--soft)'}}
