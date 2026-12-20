@@ -73,11 +73,13 @@ function exSel(){var r=[],v=exVis();for(var i=0;i<v.length;i++){if(st.ex[v[i].ti
 function exTipos(){var r=[],s=exSel();for(var i=0;i<s.length;i++)r.push(s[i].tipo);return r;}
 function total(){var t=Number(st.plano.price),s=exSel();for(var i=0;i<s.length;i++)t+=Number(s[i].preco);t=Math.round(t*100)/100;if(st.cupom&&st.totalCupom!=null)return st.totalCupom;return t;}
 function limpa(){if(st.timer){clearInterval(st.timer);st.timer=null;}}
+/* o popup "Espera um minuto" pode já estar aberto (timer) quando o pagamento abre: fecha para não ficar por cima */
+function semPopup(){var pp=document.getElementById('pp');if(pp)pp.classList.remove('on');}
 function fecha(){limpa();ov.classList.remove('on');document.body.style.overflow='';}
 function abre(id){
   var p=null;for(var i=0;i<D.planos.length;i++){if(D.planos[i].id===id)p=D.planos[i];}
   if(!p)return;st.plano=p;st.ex={};st.pix=null;st.cupom='';st.totalCupom=null;limpa();form();
-  ov.classList.add('on');document.body.style.overflow='hidden';ov.scrollTop=0;
+  semPopup();ov.classList.add('on');document.body.style.overflow='hidden';ov.scrollTop=0;
 }
 function topo(){
   var w=el('div','ck-topo');
@@ -189,7 +191,7 @@ function pix(){
 var CHAVE='fb_ck_'+D.slug;
 function guarda(id){try{if(id)localStorage.setItem(CHAVE,JSON.stringify({id:id,t:Date.now()}));}catch(x){}}
 function ok(j){
-  limpa();bd.innerHTML='';bd.appendChild(topo());
+  limpa();semPopup();bd.innerHTML='';bd.appendChild(topo());
   ov.classList.add('on');document.body.style.overflow='hidden';
   var c=el('div','ck-c ck-ok');
   c.appendChild(el('div','ck-check','✓'));
