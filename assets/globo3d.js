@@ -85,8 +85,8 @@
     var r = c.parentNode.getBoundingClientRect(), w = Math.max(10, r.width), h = Math.max(10, r.height);
     S.r.setSize(w, h, false);
     S.cam.aspect = w / h;
-    // o globo ocupa ~72% do menor lado, deixando espaço para o brilho
-    S.cam.position.set(0, 0, h / (0.72 * Math.min(w, h) * Math.tan(15 * Math.PI / 180)));
+    // o globo ocupa ~64% do menor lado, deixando espaço para o brilho
+    S.cam.position.set(0, 0, h / (0.64 * Math.min(w, h) * Math.tan(15 * Math.PI / 180)));
     S.cam.lookAt(0, 0, 0);
     S.cam.updateProjectionMatrix();
     desenha();
