@@ -153,7 +153,7 @@ function envia(er,bt){
   st.busy=true;bt.disabled=true;bt.textContent='Gerando PIX...';
   fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:'Cliente',email:anonimo(),extras:exTipos(),cupom:st.cupom||''})})
   .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
-  .then(function(x){st.busy=false;if(!x.ok||!x.j.ok){bt.disabled=false;bt.textContent='Gerar PIX';er.textContent=(x.j&&x.j.error)||'Não consegui gerar o PIX. Tente de novo.';return;}st.pix=x.j;pix();})
+  .then(function(x){st.busy=false;if(!x.ok||!x.j.ok){bt.disabled=false;bt.textContent='Gerar PIX';er.textContent=(x.j&&x.j.error)||'Não consegui gerar o PIX. Tente de novo.';return;}st.pix=x.j;guarda(x.j.checkout_id);pix();})
   .catch(function(){st.busy=false;bt.disabled=false;bt.textContent='Gerar PIX';er.textContent='Sem conexão. Tente de novo.';});
 }
 function qr(box,x){
@@ -185,15 +185,46 @@ function pix(){
     }).catch(function(){});
   },3000);
 }
+/* checkout guardado no aparelho: quem sai para o app do banco e volta (a página recarrega) não perde o acesso */
+var CHAVE='fb_ck_'+D.slug;
+function guarda(id){try{if(id)localStorage.setItem(CHAVE,JSON.stringify({id:id,t:Date.now()}));}catch(x){}}
 function ok(j){
-  bd.innerHTML='';bd.appendChild(topo());
+  limpa();bd.innerHTML='';bd.appendChild(topo());
+  ov.classList.add('on');document.body.style.overflow='hidden';
   var c=el('div','ck-c ck-ok');
   c.appendChild(el('div','ck-check','✓'));
   c.appendChild(el('h2','ck-pix','Pagamento confirmado!'));
-  c.appendChild(el('p','ck-ajuda','Toque no botão abaixo para abrir o Telegram. O seu acesso chega por lá, na hora.'));
-  if(j.telegram&&/^https:\/\/t\.me\//.test(j.telegram)){var a=el('a','ck-bt','Acessar no Telegram');a.href=j.telegram;a.target='_blank';a.rel='noopener';c.appendChild(a);}
+  var tg=j.telegram&&/^https:\/\/t\.me\//.test(j.telegram)?j.telegram:'';
+  if(!tg){c.appendChild(el('p','ck-ajuda','Seu acesso chega pelo Telegram.'));bd.appendChild(c);return;}
+  var aviso=el('p','ck-ajuda','Abrindo o Telegram para liberar seu acesso...');c.appendChild(aviso);
+  var a=el('a','ck-bt','Acessar no Telegram');a.href=tg;c.appendChild(a);
+  var cp=el('button','ck-bt ck-bt2','Copiar link de acesso');cp.type='button';
+  cp.onclick=function(){function feito(){cp.textContent='Link copiado!';setTimeout(function(){cp.textContent='Copiar link de acesso';},2000);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tg).then(feito,function(){});}else{feito();}};
+  c.appendChild(cp);
+  c.appendChild(el('p','ck-seg','Não abriu? Toque em "Acessar no Telegram". No Instagram ou no TikTok, toque nos três pontinhos e escolha "Abrir no navegador". O link vale só para a sua conta do Telegram.'));
   bd.appendChild(c);
+  /* abre sozinho: no navegador de dentro do Instagram/TikTok a aba nova costuma ser bloqueada, então vai na mesma aba */
+  var g=null;try{g=JSON.parse(localStorage.getItem(CHAVE)||'null');}catch(x){}
+  if(g&&g.aberto){aviso.textContent='Toque no botão abaixo para abrir o Telegram. O seu acesso chega por lá.';return;}
+  try{if(g){g.aberto=true;localStorage.setItem(CHAVE,JSON.stringify(g));}}catch(x){}
+  setTimeout(function(){try{location.href=tg;}catch(x){}},1500);
 }
+/* ao abrir a página: se este aparelho tem um PIX recente, confere; pago mostra o acesso, pendente segue conferindo */
+(function(){
+  if(D.preview)return;var g=null;
+  try{g=JSON.parse(localStorage.getItem(CHAVE)||'null');}catch(x){}
+  if(!g||!g.id||Date.now()-g.t>24*3600000)return;
+  var n=0;
+  function confere(){
+    fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(g.id)).then(function(r){return r.json();}).then(function(j){
+      if(j&&j.pago){j.retomado=true;ok(j);return;}
+      if(j&&(j.expirado||j.error)){try{localStorage.removeItem(CHAVE);}catch(x){}return;}
+      if(++n<600&&!st.pix&&!st.plano)setTimeout(confere,4000);
+    }).catch(function(){if(++n<600)setTimeout(confere,6000);});
+  }
+  confere();
+})();
 ov.addEventListener('click',function(e){if(e.target===ov)fecha();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')fecha();});
 document.addEventListener('click',function(e){
@@ -240,6 +271,7 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-g{margin-bottom:14px}.ck-g label{display:block;margin-bottom:6px;font-size:14px;font-weight:500}.ck-g label span{color:#b3261e}
 .ck-g input{width:100%;padding:14px;border:1px solid var(--bor);border-radius:10px;font:inherit;font-size:16px;color:var(--txt);background:var(--card)}
 .ck-g input:focus{outline:2px solid var(--ac);border-color:transparent}
+.ck-bt2{background:transparent!important;color:var(--txt)!important;border:1px solid var(--bor)!important;margin-top:10px;font-size:15px!important}
 .ck-bt{display:block;width:100%;text-align:center;padding:15px;border:0;border-radius:999px;background:var(--ac);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
 .ck-bt:disabled{opacity:.6;cursor:wait}
 .ck-erro{min-height:20px;margin:0 0 10px;color:#b3261e;font-size:13.5px}
