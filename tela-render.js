@@ -173,6 +173,7 @@ function pix(){
   c.appendChild(el('p','ck-preco',brl(x.amount)));
   var box=el('div','ck-qrbox');c.appendChild(box);qr(box,x);
   c.appendChild(el('p','ck-ajuda','Abra o app do seu banco, escolha Pix e escaneie o QR Code, ou copie o código abaixo.'));
+  if(D.msgPix)c.appendChild(el('p','ck-msg',D.msgPix));
   var cp=el('input','ck-cod');cp.readOnly=true;cp.value=x.copia;c.appendChild(cp);
   var bt=el('button','ck-bt','Copiar código');bt.type='button';
   bt.onclick=function(){function ok(){bt.textContent='Código copiado!';setTimeout(function(){bt.textContent='Copiar código';},2000);}
@@ -184,29 +185,42 @@ function pix(){
   st.timer=setInterval(function(){
     tent++;if(tent>540){limpa();s.textContent='Tempo esgotado. Gere um novo PIX.';return;}
     fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(x.checkout_id)).then(function(r){return r.json();}).then(function(j){
-      if(j&&j.pago){limpa();ok(j);}else if(j&&j.expirado){limpa();s.textContent='Este PIX expirou. Gere um novo.';}
+      if(j&&j.pago){limpa();j.ck=x.checkout_id;ok(j);}else if(j&&j.expirado){limpa();s.textContent='Este PIX expirou. Gere um novo.';}
     }).catch(function(){});
   },3000);
 }
 /* checkout guardado no aparelho: quem sai para o app do banco e volta (a página recarrega) não perde o acesso */
 var CHAVE='fb_ck_'+D.slug;
 function guarda(id){try{if(id)localStorage.setItem(CHAVE,JSON.stringify({id:id,t:Date.now()}));}catch(x){}}
+/* destinos extras da tela de entrega: o servidor só devolve depois que o pagamento foi confirmado */
+function destinos(c,lista){
+  if(!lista||!lista.length)return;
+  var w=el('div','ck-dest');
+  for(var i=0;i<lista.length;i++){var a=el('a','ck-bt ck-bt2',lista[i].texto);a.href=lista[i].url;a.target='_blank';a.rel='noopener';w.appendChild(a);}
+  c.appendChild(w);
+}
 function ok(j){
   limpa();semPopup();bd.innerHTML='';bd.appendChild(topo());
   ov.classList.add('on');document.body.style.overflow='hidden';
+  var E=D.entrega||{};
   var c=el('div','ck-c ck-ok');
   c.appendChild(el('div','ck-check','✓'));
-  c.appendChild(el('h2','ck-pix','Pagamento confirmado!'));
+  c.appendChild(el('h2','ck-pix',E.titulo||'Pagamento confirmado!'));
+  if(E.texto)c.appendChild(el('p','ck-ajuda',E.texto));
+  var ph=el('div');
+  if(D.preview){destinos(ph,E.destinos);}
+  else if(j.ck){fetch(D.api.replace(/flow-engine$/,'tela-entrega')+'?c='+encodeURIComponent(j.ck)).then(function(r){return r.json();}).then(function(x){if(x&&x.pago&&x.destinos&&x.destinos.length)destinos(ph,x.destinos);}).catch(function(){});}
   var tg=j.telegram&&/^https:\/\/t\.me\//.test(j.telegram)?j.telegram:'';
-  if(!tg){c.appendChild(el('p','ck-ajuda','Seu acesso chega pelo Telegram.'));bd.appendChild(c);return;}
+  if(!tg){c.appendChild(el('p','ck-ajuda','Seu acesso chega pelo Telegram.'));c.appendChild(ph);bd.appendChild(c);return;}
   var aviso=el('p','ck-ajuda','Abrindo o Telegram para liberar seu acesso...');c.appendChild(aviso);
-  var a=el('a','ck-bt','Acessar no Telegram');a.href=tg;c.appendChild(a);
+  var a=el('a','ck-bt',E.botao||'Acessar no Telegram');a.href=tg;c.appendChild(a);
   var cp=el('button','ck-bt ck-bt2','Copiar link de acesso');cp.type='button';
   cp.onclick=function(){function feito(){cp.textContent='Link copiado!';setTimeout(function(){cp.textContent='Copiar link de acesso';},2000);}
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tg).then(feito,function(){});}else{feito();}};
-  c.appendChild(cp);
-  c.appendChild(el('p','ck-seg','Não abriu? Toque em "Acessar no Telegram". No Instagram ou no TikTok, toque nos três pontinhos e escolha "Abrir no navegador". O link vale só para a sua conta do Telegram.'));
+  c.appendChild(cp);c.appendChild(ph);
+  c.appendChild(el('p','ck-seg','Não abriu? Toque em "'+(E.botao||'Acessar no Telegram')+'". No Instagram ou no TikTok, toque nos três pontinhos e escolha "Abrir no navegador". O link vale só para a sua conta do Telegram.'));
   bd.appendChild(c);
+  if(D.preview){aviso.textContent='Prévia da tela de entrega. Na página publicada ela aparece quando o PIX é confirmado.';return;}
   /* abre sozinho: no navegador de dentro do Instagram/TikTok a aba nova costuma ser bloqueada, então vai na mesma aba */
   var g=null;try{g=JSON.parse(localStorage.getItem(CHAVE)||'null');}catch(x){}
   if(g&&g.aberto){aviso.textContent='Toque no botão abaixo para abrir o Telegram. O seu acesso chega por lá.';return;}
@@ -221,7 +235,7 @@ function ok(j){
   var n=0;
   function confere(){
     fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(g.id)).then(function(r){return r.json();}).then(function(j){
-      if(j&&j.pago){j.retomado=true;ok(j);return;}
+      if(j&&j.pago){j.retomado=true;j.ck=g.id;ok(j);return;}
       if(j&&(j.expirado||j.error)){try{localStorage.removeItem(CHAVE);}catch(x){}return;}
       if(++n<600&&!st.pix&&!st.plano)setTimeout(confere,4000);
     }).catch(function(){if(++n<600)setTimeout(confere,6000);});
@@ -229,6 +243,7 @@ function ok(j){
   confere();
 })();
 ov.addEventListener('click',function(e){if(e.target===ov)fecha();});
+if(D.previaEntrega){st.plano=D.planos[0];ok({pago:true,telegram:'https://t.me/'+(D.usuario||'seubot')});}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')fecha();});
 document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('[data-plano]');if(!a)return;
@@ -285,7 +300,7 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-ajuda{margin:10px 0 14px;color:var(--mut);font-size:14px;line-height:1.5;text-align:center}
 .ck-cod{width:100%;margin-bottom:12px;padding:12px;border:1px solid var(--bor);border-radius:10px;font:12px monospace;color:var(--txt);background:var(--soft)}
 .ck-esp{margin:16px 0 0;text-align:center;color:var(--mut);font-size:14px}
-.ck-ok{text-align:center}.ck-check{width:64px;height:64px;margin:18px auto 0;border-radius:50%;background:#1f9d55;color:#fff;font-size:34px;display:grid;place-items:center}
+.ck-ok{text-align:center}.ck-msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--txt);font-size:13.5px;line-height:1.45;white-space:pre-line}.ck-dest{display:grid;gap:8px;margin:14px 0 4px}.ck-check{width:64px;height:64px;margin:18px auto 0;border-radius:50%;background:#1f9d55;color:#fff;font-size:34px;display:grid;place-items:center}
 `;
 const BENEFICIOS_PADRAO = ['Acesso ao conteúdo', 'Chat exclusivo com o criador', 'Cancele a qualquer hora'];
 const API_CHECKOUT = 'https://rfecpzzumlwaydbhopgu.supabase.co/functions/v1/flow-engine';
@@ -687,6 +702,17 @@ const CSS_DEGRADE = `.plano{background:linear-gradient(45deg,var(--ac) 0%,color-
 .plano b{background:rgba(255,255,255,.4);border-radius:99px;padding:3px 10px;font-weight:800;color:#111}
 .plano.dest{box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent),0 3px 10px color-mix(in srgb,var(--ac) 20%,transparent)}`;
 
+// fontes que o dono escolhe na Aparência (padrão continua Poppins)
+const FONTES_TELA = {
+  padrao: ['Poppins', 'Poppins:wght@400;500;600;700;800'],
+  inter: ['Inter', 'Inter:wght@400;500;600;700;800'],
+  jakarta: ["'Plus Jakarta Sans'", 'Plus+Jakarta+Sans:wght@400;500;600;700;800'],
+  arredondada: ['Nunito', 'Nunito:wght@400;600;700;800'],
+  serifada: ["'Playfair Display'", 'Playfair+Display:wght@400;600;700;800'],
+  condensada: ['Oswald', 'Oswald:wght@400;500;600;700'],
+  mono: ["'JetBrains Mono'", 'JetBrains+Mono:wght@400;600;700;800'],
+  sistema: ['system-ui', ''],
+};
 export function renderTela(d, op = {}) {
   const c = d.config || {};
   if (c.tipo === 'bio') return renderBio(d, op);
@@ -700,7 +726,10 @@ export function renderTela(d, op = {}) {
   const banner = https(p.banner);
   const logo = https(p.logo);
   const preview = !!op.preview;
-  const href = preview ? '#' : ctaUrl(d, op);
+  // "Quando o cliente toca no botão": gera o PIX na página (padrão) ou abre um link do dono
+  const linkAcao = c.acao === 'link' ? https(c.acaoUrl) : '';
+  const href = preview ? '#' : (linkAcao || ctaUrl(d, op));
+  const fonte = FONTES_TELA[est.fonte] || FONTES_TELA.padrao;
   const nome = String(p.nome || d.nome || 'Seu nome').slice(0, 80);
   const usuario = String(p.usuario || '').replace(/^@+/, '').slice(0, 40);
   const inicial = esc((nome.trim()[0] || 'N').toUpperCase());
@@ -752,7 +781,7 @@ export function renderTela(d, op = {}) {
 
   const css = `
 *{box-sizing:border-box}html,body{margin:0}
-body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:Poppins,Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:${fonte[0]},Poppins,Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .pag{max-width:480px;margin:0 auto;padding:0 0 40px}
 .redes{display:flex;gap:10px;margin:12px 0 0;flex-wrap:wrap}.redes a{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--txt);text-decoration:none;transition:transform .15s}.redes a:hover{transform:translateY(-1px)}
 .logo{max-height:34px;max-width:70%;object-fit:contain;display:inline-block;vertical-align:middle}
@@ -802,8 +831,17 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
     slug: d.slug, api: API_CHECKOUT, preview, nome, usuario, inicial: (nome.trim()[0] || 'N').toUpperCase(), foto, banner, beneficios,
     planos: (d.planos || []).map((pl) => ({ id: pl.id, name: pl.name, rotulo: pl.rotulo || '', price: Number(pl.price) })),
     extras: listaExtras(d),
+    msgPix: String(c.msgPix || '').trim().slice(0, 300),
+    entrega: (() => {
+      const en = c.entrega || {};
+      const o = { titulo: String(en.titulo || '').trim().slice(0, 60), texto: String(en.texto || '').trim().slice(0, 240), botao: String(en.botao || '').trim().slice(0, 40) };
+      // a configuração privada (ofertas) só chega aqui na prévia do painel: a função pública tira 'ofertas' do que manda
+      if (preview) o.destinos = (((c.ofertas || {}).entrega || {}).destinos || []).filter((x) => x && https(x.url) && String(x.texto || '').trim()).slice(0, 5).map((x) => ({ texto: String(x.texto).slice(0, 40), url: https(x.url) }));
+      return o;
+    })(),
+    previaEntrega: preview && op.foco === 'entrega',
   };
-  const modalCk = dadosCk.planos.length
+  const modalCk = dadosCk.planos.length && !linkAcao
     ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>`
     : '';
   const ex = extrasHtml(c, d, href);
@@ -818,13 +856,14 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   // só abre o pagamento na prévia quando a oferta da aba aparece mesmo nele (order bump, ou upsell/downsell com "mostrar no pagamento");
   // sem animação: a prévia recarrega a cada tecla e a folha ficava meio transparente por cima da página
   const ofertaNaPagina = ['bump', 'upsell', 'downsell'].includes(op.foco) && listaExtras(d).some((x) => x.tipo === op.foco);
-  const abreOferta = preview && ofertaNaPagina ? `<style>.ck-sheet{animation:none!important}</style><script>window.addEventListener('load',function(){var a=document.querySelector('[data-plano]');if(a)a.click();});</script>` : '';
+  const abreOferta = preview && op.foco === 'entrega' ? '<style>.ck-sheet{animation:none!important}</style>' : preview && ofertaNaPagina ? `<style>.ck-sheet{animation:none!important}</style><script>window.addEventListener('load',function(){var a=document.querySelector('[data-plano]');if(a)a.click();});</script>` : '';
   const focoCk = preview && FOCOS[op.foco] ? `<script>(function(){var e=document.getElementById(${JSON.stringify(FOCOS[op.foco])});if(e)e.scrollIntoView({block:'center'});})();</script>` : '';
   const titulo = esc(nome);
+  const tituloAba = esc(String(c.tituloAba || '').trim().slice(0, 70)) || titulo;
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${titulo}</title><meta property="og:title" content="${titulo}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_BASE_EXTRA}${est.degrade === true ? CSS_DEGRADE : ''}${CSS_CK}${ex.css}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${tituloAba}</title><meta property="og:title" content="${titulo}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
+${fonte[1] ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=${fonte[1]}&display=swap" rel="stylesheet">` : ''}<meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_BASE_EXTRA}${est.degrade === true ? CSS_DEGRADE : ''}${CSS_CK}${ex.css}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
 <body><div class="pag"><div class="barra">${logo ? `<img class="logo" src="${esc(logo)}" alt="${titulo}">` : esc(String(p.marca || '').trim().slice(0, 40) || nome)}</div>
 <div class="cartao"><div class="ban"></div><div class="corpo"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
 <h1>${titulo}${p.verificado !== false ? '<span class="vf" title="Verificado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 1.8 3-.1 1 2.8 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-1 2.8-3-.1L12 22l-2.4-1.8-3 .1-1-2.8-2.4-1.8.9-2.9-.9-2.9 2.4-1.8 1-2.8 3 .1z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? (est.degrade === true && String(p.bio).length > 120 ? `<input class="lm" type="checkbox" id="lm"><p class="bio cl">${esc(p.bio)}</p><label class="lm-b" for="lm">Ler mais</label>` : `<p class="bio">${esc(p.bio)}</p>`) : ''}
@@ -836,4 +875,6 @@ ${cont.mostrar ? `<div class="abas" id="sec-abas"><div class="aba on"><svg viewB
 ${travaHtml}</div>` : ''}
 ${ex.midias}${ex.combo}${ex.faq}
 <p class="by">Feito com FalconBot</p></div>${modalCk}${popupHtml(c, d, op)}${focoCk}${abreOferta}${scripts}</body></html>`;
+  // modo link: os botões dos planos viram links comuns (o clique conta no pixel e vai para o endereço do dono)
+  return linkAcao ? html.replace(/\sdata-plano="[^"]*"/g, '') : html;
 }
