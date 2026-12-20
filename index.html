@@ -4415,7 +4415,7 @@ function carregarGlobo(cb){
   (window._globoFila = window._globoFila || []).push(cb);
   if(window._globoCarregando) return;
   window._globoCarregando = true;
-  const s = document.createElement('script'); s.src = '/assets/globo3d.js?v=1'; s.async = true;
+  const s = document.createElement('script'); s.src = '/assets/globo3d.js?v=2'; s.async = true;
   s.onload = () => { (window._globoFila || []).splice(0).forEach(f => { try{ f(); }catch(e){ console.error('[globo]', e); } }); };
   s.onerror = () => { window._globoCarregando = false; };
   document.head.appendChild(s);
