@@ -2880,6 +2880,13 @@ html:not([data-theme="azul"]) #login-screen .lg-frase b{background:linear-gradie
 html:not([data-theme="azul"]) #login-screen .lg-input:focus{border-color:#4a9bff;box-shadow:0 0 0 3px rgba(47,123,255,.25)}
 .lg-chips i{background:#38e1ff !important;box-shadow:0 0 10px #38e1ff !important}
 .lg-orbita.o1{border-top-color:rgba(56,225,255,.6) !important}
+/* enquanto os números chegam: os cartões piscam de leve em vez de mostrar zeros como se fossem reais */
+.orb-carregando .orb-card :is(.orb-num, .orb-tres b, .orb-anel b, .orb-f b){color:transparent !important;text-shadow:none !important;background:linear-gradient(90deg,rgba(96,160,255,.18),rgba(140,200,255,.32),rgba(96,160,255,.18));background-size:200% 100%;border-radius:8px;animation:orbShimmer 1.2s linear infinite}
+.orb-carregando .orb-base b{color:transparent !important}
+@keyframes orbShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.orb-carregando .orb-card *{animation:none !important}}
+/* celular: topo enxuto (sem a saudação, que já está no título) */
+@media (max-width:767px){html:not([data-theme="azul"]) body #app-root header.h-14 > div:first-child{display:none}html:not([data-theme="azul"]) body #app-root header.h-14{justify-content:flex-end;padding-left:12px;padding-right:12px}.topo-sair{padding-left:8px !important;padding-right:8px !important}}
 /* menu mais compacto: cabe inteiro numa tela de notebook */
 html:not([data-theme="azul"]) body #app-root #sidebar{padding-top:16px !important;padding-bottom:12px !important}
 html:not([data-theme="azul"]) body #app-root #brand-block{margin-bottom:14px !important}
@@ -4592,7 +4599,7 @@ function pageDashboard(){
     const hojeM = STATE.metrics || {};
     const maxF = Math.max(1, ...funil.map(f => f[1]));
     return `
-      <div class="orb">
+      <div class="orb ${STATE.dadosProntos ? '' : 'orb-carregando'}" ${STATE.dadosProntos ? '' : 'aria-busy="true"'}>
         <div class="orb-col">
           <div class="orb-card">
             <div class="orb-rot"><span class="orb-tt"><i data-lucide="bar-chart-3" style="width:17px;height:17px"></i>Receita confirmada</span><span class="orb-tag">${nomePer}</span></div>
@@ -16999,6 +17006,7 @@ async function init(){
     toast('Não consegui carregar: ' + falharam.join(', '), 'danger');
   }
 
+  STATE.dadosProntos = true;
   render();
 }
 
