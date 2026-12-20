@@ -2896,6 +2896,83 @@ html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-grupo
 html:not([data-theme="azul"]) body #app-root #nav > *{flex-shrink:0}
 html:not([data-theme="azul"]) body #app-root #nav{overflow-y:auto;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);padding-bottom:18px}
 @media (min-width:768px){html:not([data-theme="azul"]) body #app-root header.h-14 > div:first-child{visibility:hidden}}
+
+/* ===== Abas premium: o mesmo acabamento do Dashboard dentro de cada aba ===== */
+html:not([data-theme="azul"]) body #app-root .ph-topo{position:relative;border-bottom:0 !important}
+html:not([data-theme="azul"]) body #app-root .ph-linha{position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg, var(--signal,#2f7bff) 0%, var(--dado,#38e1ff) 22%, rgba(56,225,255,.18) 55%, transparent 100%)}
+html:not([data-theme="azul"]) body #app-root .ph-linha::after{content:"";position:absolute;top:-1px;left:0;width:90px;height:3px;border-radius:3px;
+  background:radial-gradient(closest-side, rgba(120,230,255,.95), transparent);filter:blur(.5px);animation:phLuz 5.5s ease-in-out infinite}
+@keyframes phLuz{0%{left:0;opacity:0}12%{opacity:1}60%{left:55%;opacity:.9}75%{opacity:0}100%{left:55%;opacity:0}}
+html:not([data-theme="azul"]) body #app-root .ph-ico{width:42px;height:42px;border-radius:13px;flex-shrink:0;display:grid;place-items:center;color:#8fe9ff;
+  background:linear-gradient(145deg, rgba(47,123,255,.32), rgba(10,30,90,.55));border:1px solid rgba(90,160,255,.42);
+  box-shadow:0 0 0 4px rgba(47,123,255,.07), 0 8px 26px -8px rgba(47,123,255,.75), inset 0 1px 0 rgba(255,255,255,.14)}
+html:not([data-theme="azul"]) body #app-root .ph-ico i, html:not([data-theme="azul"]) body #app-root .ph-ico svg{filter:drop-shadow(0 0 6px rgba(56,225,255,.7))}
+html:not([data-theme="azul"]) body #app-root .ph-topo h1{background:linear-gradient(180deg,#ffffff 30%,#b9d4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* cartões de resumo: ícone numa plaquinha acesa e brilho na base */
+html:not([data-theme="azul"]) body #app-root .kpi-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex-shrink:0;
+  background:color-mix(in srgb, var(--kc,#2f7bff) 14%, transparent);border:1px solid color-mix(in srgb, var(--kc,#2f7bff) 38%, transparent);
+  box-shadow:0 0 16px -3px color-mix(in srgb, var(--kc,#2f7bff) 60%, transparent)}
+html:not([data-theme="azul"]) body #app-root .stat-card{position:relative;overflow:hidden}
+html:not([data-theme="azul"]) body #app-root .stat-card::after, html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card::after{content:"";position:absolute;left:14px;right:14px;top:auto;width:auto;bottom:0;height:2px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(56,225,255,.55), transparent);opacity:.55;transition:opacity .25s ease}
+html:not([data-theme="azul"]) body #app-root .stat-card:hover{transform:translateY(-2px);box-shadow:0 14px 34px -14px rgba(47,123,255,.6), inset 0 1px 0 rgba(255,255,255,.06) !important}
+html:not([data-theme="azul"]) body #app-root .stat-card:hover::after, html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card:hover::after{opacity:1}
+
+/* todos os cartões: reflexo de luz no topo, como vidro */
+html:not([data-theme="azul"]) body #app-root #main .surface{position:relative}
+html:not([data-theme="azul"]) body #app-root #main .surface::before{content:"";position:absolute;top:0;left:12%;right:12%;height:1px;pointer-events:none;z-index:1;
+  background:linear-gradient(90deg, transparent, rgba(150,200,255,.45), transparent)}
+html:not([data-theme="azul"]) body #app-root #main .card-hover:hover{transform:translateY(-2px);border-color:rgba(90,160,255,.55) !important;
+  box-shadow:0 16px 40px -16px rgba(47,123,255,.65), 0 0 0 1px rgba(56,225,255,.08) !important}
+
+/* tabelas: cabeçalho fino em caixa alta e linha acesa ao passar o mouse */
+html:not([data-theme="azul"]) body #app-root #main table thead{background:linear-gradient(180deg, rgba(47,123,255,.13), rgba(47,123,255,.04)) !important}
+html:not([data-theme="azul"]) body #app-root #main table thead th{font-size:10.5px !important;font-weight:600 !important;letter-spacing:.07em;text-transform:uppercase;
+  color:#8fb4e8 !important;border-bottom:1px solid rgba(90,160,255,.22) !important}
+html:not([data-theme="azul"]) body #app-root #main table tbody tr{transition:background-color .15s ease, box-shadow .15s ease}
+html:not([data-theme="azul"]) body #app-root #main table tbody tr:hover{background:rgba(47,123,255,.08) !important;box-shadow:inset 3px 0 0 var(--dado,#38e1ff)}
+html:not([data-theme="azul"]) body #app-root #main table tbody td{border-color:rgba(90,140,230,.12) !important}
+
+/* status com bolinha acesa */
+html:not([data-theme="azul"]) body #app-root .badge-st{gap:6px}
+html:not([data-theme="azul"]) body #app-root .badge-st .st-pt{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;display:inline-block;flex-shrink:0}
+
+/* bot: avatar com luz quando está ligado */
+html:not([data-theme="azul"]) body #app-root .av-bot{position:relative;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex-shrink:0;color:#9fc6ff;
+  background:linear-gradient(145deg, rgba(47,123,255,.28), rgba(10,28,80,.6));border:1px solid rgba(90,160,255,.35)}
+html:not([data-theme="azul"]) body #app-root .av-bot::after{content:"";position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;
+  background:#64748b;border:2px solid #081a4a}
+html:not([data-theme="azul"]) body #app-root .av-bot.on{color:#8fe9ff;box-shadow:0 0 18px -4px rgba(56,225,255,.7)}
+html:not([data-theme="azul"]) body #app-root .av-bot.on::after{background:#22e39a;box-shadow:0 0 8px #22e39a}
+
+/* conversas: iniciais em círculo e lead aberto marcado */
+html:not([data-theme="azul"]) body #app-root .conv-item{position:relative;padding-left:62px !important;min-height:58px;justify-content:center;transition:background-color .15s ease}
+html:not([data-theme="azul"]) body #app-root .conv-item::before{content:var(--av);position:absolute;left:16px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;
+  display:grid;place-items:center;font-size:12px;font-weight:700;letter-spacing:.02em;color:#dff4ff;
+  background:linear-gradient(145deg,#2f7bff,#0b2a78);border:1px solid rgba(120,190,255,.45)}
+html:not([data-theme="azul"]) body #app-root .conv-item:hover{background:rgba(47,123,255,.07)}
+html:not([data-theme="azul"]) body #app-root .conv-item.ativo{background:linear-gradient(90deg, rgba(47,123,255,.22), rgba(47,123,255,.04)) !important;box-shadow:inset 3px 0 0 var(--dado,#38e1ff)}
+html:not([data-theme="azul"]) body #app-root .conv-item.ativo::before{box-shadow:0 0 14px -2px rgba(56,225,255,.8)}
+html:not([data-theme="azul"]) body #app-root .conversas-grade > div:last-child{background:radial-gradient(120% 80% at 50% 0%, rgba(47,123,255,.10), transparent 60%)}
+
+/* estados vazios: ícone centralizado numa placa acesa */
+html:not([data-theme="azul"]) body #app-root .camp-vazio{text-align:center;display:flex;flex-direction:column;align-items:center}
+html:not([data-theme="azul"]) body #app-root .camp-vazio > i:first-child, html:not([data-theme="azul"]) body #app-root .camp-vazio > svg:first-child{
+  box-sizing:content-box;padding:15px;border-radius:16px;color:#8fe9ff !important;background:linear-gradient(145deg, rgba(47,123,255,.3), rgba(10,28,80,.55));
+  border:1px solid rgba(90,160,255,.4);box-shadow:0 0 0 6px rgba(47,123,255,.06), 0 10px 30px -10px rgba(47,123,255,.8)}
+
+/* campos: foco com anel ciano */
+html:not([data-theme="azul"]) body #app-root #main input:focus, html:not([data-theme="azul"]) body #app-root #main select:focus, html:not([data-theme="azul"]) body #app-root #main textarea:focus{
+  border-color:rgba(56,225,255,.65) !important;box-shadow:0 0 0 3px rgba(56,225,255,.14), 0 0 18px -6px rgba(56,225,255,.6) !important;outline:none}
+
+@media (prefers-reduced-motion:reduce){
+  html body #app-root .ph-linha::after{animation:none !important}
+}
+@media (max-width:640px){
+  html:not([data-theme="azul"]) body #app-root .ph-ico{width:36px;height:36px;border-radius:11px}
+}
 </style></head>
 <body>
 
@@ -4147,12 +4224,16 @@ function gaugeCard(label, pct, caption){
 function pageHeader(icon, title, subtitle, right){
   // cabeçalho simples: título, frase e ações, sem cartão e sem ícone enfeitando
   return `
-    <div class="flex flex-wrap items-center justify-between gap-3 pb-4" style="border-bottom:1px solid var(--border)">
-      <div class="min-w-0">
-        <h1 class="font-display">${title}</h1>
-        <p class="text-[13px] mt-0.5" style="color:var(--text-dim)">${subtitle}</p>
+    <div class="ph-topo flex flex-wrap items-center justify-between gap-3 pb-4">
+      <div class="min-w-0 flex items-center gap-3">
+        ${icon ? `<span class="ph-ico"><i data-lucide="${icon}" style="width:19px;height:19px"></i></span>` : ''}
+        <div class="min-w-0">
+          <h1 class="font-display">${title}</h1>
+          <p class="text-[13px] mt-0.5" style="color:var(--text-dim)">${subtitle}</p>
+        </div>
       </div>
       ${right || ''}
+      <span class="ph-linha" aria-hidden="true"></span>
     </div>`;
 }
 
@@ -4244,7 +4325,10 @@ function statusBadge(status){
   // 'active', 'blocked' etc. chegam em minúsculas do banco; sem isto caíam todos na cor de rascunho
   map.BLOCKED = ['var(--danger)','var(--danger-dim)'];
   const [fg,bg] = map[String(status).toUpperCase()] || map.DRAFT;
-  return `<span class="badge" style="color:${fg}; background:${bg}">${status}</span>`;
+  const nomes = { ACTIVE:'Ativo', INACTIVE:'Inativo', RUNNING:'Enviando', DRAFT:'Rascunho', FINISHED:'Concluída',
+    PAUSED:'Pausado', CANCELLED:'Cancelada', SCHEDULED:'Agendada', BLOCKED:'Bloqueou' };
+  const nome = nomes[String(status).toUpperCase()] || esc(status);
+  return `<span class="badge badge-st" style="color:${fg}; background:${bg}"><i class="st-pt"></i>${nome}</span>`;
 }
 
 /* ---------------- DASHBOARD ---------------- */
@@ -4301,7 +4385,7 @@ function kpiCard(rotulo, icone, cor, valor, corpo){
     <div class="stat-card surface rounded-xl p-4" style="display:flex;flex-direction:column;gap:8px;min-width:0">
       <div class="flex items-center justify-between gap-2">
         <span class="kpi-rot text-[12.5px] font-medium" style="color:var(--text-dim)">${rotulo}</span>
-        <i data-lucide="${icone}" style="width:15px;height:15px;color:${cor};flex-shrink:0"></i>
+        <span class="kpi-ico" style="--kc:${cor}"><i data-lucide="${icone}" style="width:15px;height:15px;color:${cor}"></i></span>
       </div>
       ${valor ? `<p class="font-display" style="font-size:25px;font-weight:600;line-height:1.1">${valor}</p>` : ''}
       ${corpo || ''}
@@ -4802,8 +4886,11 @@ function pageBots(){
       <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         ${STATE.bots.map(b => `
           <div class="card-hover surface rounded-xl p-5">
-            <div class="mb-2 flex items-center justify-between">
-              <span class="font-medium text-[14px]">${esc(b.name)}</span>
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <span class="av-bot${b.status==='ACTIVE'?' on':''}"><i data-lucide="bot" style="width:17px;height:17px"></i></span>
+                <span class="font-medium text-[14px] truncate">${esc(b.name)}</span>
+              </span>
               ${statusBadge(b.status)}
             </div>
             <p class="text-[13px]" style="color:var(--text-dim)">${b.username ? '@'+esc(b.username) : 'sem username'}</p>
@@ -10407,6 +10494,10 @@ async function abrirConversa(leadId){
   if(el) el.scrollTop = el.scrollHeight;
 }
 
+function iniciais(n){
+  const p = String(n || '?').replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).filter(Boolean);
+  return ((p[0]||'?')[0] + (p.length > 1 ? p[p.length-1][0] : '')).toUpperCase();
+}
 function pageConversations(){
   const leads = STATE.leads;
   const active = leads.find(l => l.id === STATE.activeConversationId);
@@ -10422,7 +10513,7 @@ function pageConversations(){
       <div class="grid conversas-grade h-[calc(100vh-14rem)] grid-cols-[280px_1fr] overflow-hidden surface rounded-xl">
         <div class="overflow-y-auto" style="border-right:1px solid var(--border-soft)">
           ${leads.map(l => `
-            <div class="flex w-full flex-col gap-0.5 px-4 py-3 text-[13px] cursor-pointer" style="border-bottom:1px solid var(--border-soft); ${l.id===STATE.activeConversationId?'background:var(--surface-2)':''}" onclick="abrirConversa('${l.id}')">
+            <div class="conv-item${l.id===STATE.activeConversationId?' ativo':''} flex w-full flex-col gap-0.5 px-4 py-3 text-[13px] cursor-pointer" style="border-bottom:1px solid var(--border-soft); --av:'${aspas(iniciais(l.name))}'" onclick="abrirConversa('${l.id}')">
               <span class="font-medium">${esc(l.name)}</span>
               <span class="text-[11px]" style="color:var(--text-faint)">${l.username ? '@'+esc(l.username)+' · ' : ''}${esc(l.last)}</span>
             </div>`).join('')}
