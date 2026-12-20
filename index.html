@@ -11827,7 +11827,7 @@ function pageTelas(modo){
             <button class="btn btn-sm btn-ghost" onclick="editarTela('${t.id}')" aria-label="Editar"><i data-lucide="pencil" style="width:13px;height:13px"></i></button>
           </div>
           <div class="tela-mini"><span class="tela-mini-av" style="${foto ? `background-image:url('${esc(foto)}')` : ''}">${foto ? '' : '<i data-lucide="monitor" style="width:14px;height:14px"></i>'}</span>
-            <div><b>@${esc(t.config?.perfil?.usuario || t.slug)}</b><small>${esc(resumo)}</small></div></div>
+            <div><b>@${esc(String(t.config?.perfil?.usuario || t.slug).replace(/^@+/, ''))}</b><small>${esc(resumo)}</small></div></div>
           <div class="tela-link-box"><span>${esc(telaUrl(t.slug))}</span>
             <button class="btn btn-sm btn-ghost" onclick="telaCopiar('${aspas(t.slug)}')" aria-label="Copiar link"><i data-lucide="copy" style="width:13px;height:13px"></i></button>
             ${pub ? `<a class="btn btn-sm btn-ghost" href="${esc(telaUrl(t.slug))}" target="_blank" rel="noopener" aria-label="Abrir"><i data-lucide="external-link" style="width:13px;height:13px"></i></a>` : ''}</div>
@@ -12419,8 +12419,8 @@ function telaForm(e){
         ${c.acaoUrl && !https_ok(c.acaoUrl) ? '<p class="text-[11px] mt-1" style="color:var(--danger)">Precisa começar com https://</p>' : ''}</div>` : `
       <div>${lab('Mensagem embaixo do QR Code (opcional)')}
         <textarea class="w-full" rows="2" maxlength="300" oninput="telaSet('msgPix', this.value)" placeholder="Ex.: Depois de pagar, fique nesta página: o acesso aparece aqui em segundos.">${esc(c.msgPix || '')}</textarea></div>
-      <div style="border-top:1px solid var(--border);padding-top:14px" class="space-y-3">
-        <p class="text-[13px] font-semibold">Tela de entrega</p>
+      <div class="space-y-3" style="padding-top:6px">
+        <p class="text-[13px] font-semibold" style="padding-top:12px;border-top:1px solid var(--border)">Tela de entrega</p>
         <p class="text-[11px]" style="color:var(--text-faint)">Aparece assim que o PIX é confirmado. Use o botão <b>Entrega</b> em cima da prévia para ver como fica.</p>
         <div>${lab('Título')}<input class="w-full" maxlength="60" value="${esc(en.titulo || '')}" oninput="telaSet('entrega.titulo', this.value)" placeholder="Pagamento confirmado!" /></div>
         <div>${lab('Texto (opcional)')}<textarea class="w-full" rows="2" maxlength="240" oninput="telaSet('entrega.texto', this.value)" placeholder="Toque no botão abaixo para entrar.">${esc(en.texto || '')}</textarea></div>
