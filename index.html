@@ -2929,7 +2929,7 @@ html:not([data-theme="azul"]) body #app-root #main .card-hover:hover{transform:t
 
 /* tabelas: cabeçalho fino em caixa alta e linha acesa ao passar o mouse */
 html:not([data-theme="azul"]) body #app-root #main table thead{background:linear-gradient(180deg, rgba(47,123,255,.13), rgba(47,123,255,.04)) !important}
-html:not([data-theme="azul"]) body #app-root #main table thead th{font-size:10.5px !important;font-weight:600 !important;letter-spacing:.07em;text-transform:uppercase;
+html:not([data-theme="azul"]) body #app-root #main table thead th{font-size:10.5px !important;font-weight:600 !important;letter-spacing:.07em !important;text-transform:uppercase !important;
   color:#8fb4e8 !important;border-bottom:1px solid rgba(90,160,255,.22) !important}
 html:not([data-theme="azul"]) body #app-root #main table tbody tr{transition:background-color .15s ease, box-shadow .15s ease}
 html:not([data-theme="azul"]) body #app-root #main table tbody tr:hover{background:rgba(47,123,255,.08) !important;box-shadow:inset 3px 0 0 var(--dado,#38e1ff)}
@@ -3539,7 +3539,7 @@ async function loadOrders(){
   // aprovar (não têm). Sem este campo o filtro trataria todos como
   // manuais e mostraria "Aprovar" em PIX que ninguém pagou.
   const { data, error } = await sb.from('orders')
-    .select('id,bot_id,lead_id,plan_id,amount,paid_amount,gateway,status,created_at,approved_at,pix_copia_cola,leads(name,username,telegram_id),bot_plans!orders_plan_id_fkey(name,duration_days,vip_group_id)')
+    .select('id,bot_id,lead_id,plan_id,amount,paid_amount,gateway,status,created_at,approved_at,expires_at,pix_copia_cola,leads(name,username,telegram_id),bot_plans!orders_plan_id_fkey(name,duration_days,vip_group_id)')
     .order('created_at', { ascending:false }).limit(300);
   if(error){ console.error(error); toast('Erro ao carregar pedidos', 'danger'); return; }
   STATE.orders = data || [];
@@ -3681,7 +3681,7 @@ async function loadMetrics(){
     startsHoje: conta(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false).gte('created_at', isoHoje)),
     starts7d: conta(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false).gte('created_at', iso7)),
     starts30d: conta(sb.from('flow_executions').select('id', { count:'exact', head:true }).eq('modo_teste', false).gte('created_at', iso30)),
-    pendentes: conta(sb.from('orders').select('id', { count:'exact', head:true }).eq('status','pending')),
+    pendentes: conta(sb.from('orders').select('id', { count:'exact', head:true }).eq('status','pending').or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)),
     recentes: Promise.resolve(B(sb.from('leads').select('name,username,created_at,last_interaction')).order('last_interaction', { ascending:false, nullsFirst:false }).limit(4)),
   };
 
@@ -4565,7 +4565,7 @@ function pageDashboard(){
         /* Os com PIX viram só um aviso: o dono precisa saber que existem
            (é dinheiro a caminho), mas não tem nada pra fazer. */
         const noGateway = (STATE.orders||[]).filter(o =>
-          o.status === 'pending' && o.pix_copia_cola).length;
+          o.status === 'pending' && o.pix_copia_cola && !pixVencido(o)).length;
 
         if(!pend.length){
           // faixa de avisos: PIX aguardando e bots pausados (dados reais); o X esconde até recarregar a página
@@ -10597,16 +10597,27 @@ const ORDER_LABEL = {
   refunded: ['Estornado',  'var(--text-dim)',  'var(--surface-3)'],
 };
 
+// PIX cujo prazo do gateway já passou: o cliente não consegue mais pagar esse
+// código. Antes ficava em "Aguardando" para sempre e o Dashboard dizia
+// "16 PIX aguardando pagamento" quando todos já tinham vencido.
+function pixVencido(o){
+  return o.status === 'pending' && !!o.pix_copia_cola && !!o.expires_at && new Date(o.expires_at).getTime() < Date.now();
+}
 function pageOrders(){
   const f = STATE.orderFilter;
-  const lista = STATE.orders.filter(o => f === 'all' ? true : o.status === f);
-  const pendentes = STATE.orders.filter(o => o.status === 'pending').length;
+  const lista = STATE.orders.filter(o => f === 'all' ? true
+    : f === 'expired' ? pixVencido(o)
+    : f === 'pending' ? (o.status === 'pending' && !pixVencido(o))
+    : o.status === f);
+  const pendentes = STATE.orders.filter(o => o.status === 'pending' && !pixVencido(o)).length;
+  const vencidos = STATE.orders.filter(pixVencido).length;
   const aprovados = STATE.orders.filter(o => o.status === 'approved');
   const receita = aprovados.reduce((t,o)=> t + Number(o.paid_amount ?? o.amount ?? 0), 0);
 
   const abas = [
     ['pending',  `Aguardando (${pendentes})`],
     ['approved', `Aprovados (${aprovados.length})`],
+    ...(vencidos ? [['expired', `PIX vencido (${vencidos})`]] : []),
     ['rejected', 'Recusados'],
     ['all',      'Todos'],
   ];
@@ -10637,7 +10648,7 @@ function pageOrders(){
 
       ${lista.length === 0 ? `
         <div class="surface rounded-xl p-8 text-center text-[13px]" style="color:var(--text-faint)">
-          Nenhum pedido ${f==='pending'?'aguardando confirmação':'nessa aba'}.
+          Nenhum pedido ${f==='pending'?'aguardando confirmação' + (vencidos ? ` — os ${vencidos} PIX sem pagamento já venceram e estão em "PIX vencido"` : ''):'nessa aba'}.
         </div>` : `
       <div class="surface rounded-xl overflow-hidden tabela-rola">
         <table class="w-full text-[13px]">
@@ -10646,7 +10657,7 @@ function pageOrders(){
           </thead>
           <tbody>
             ${lista.map(o => {
-              const [rot, cor, bg] = ORDER_LABEL[o.status] || ORDER_LABEL.pending;
+              const [rot, cor, bg] = pixVencido(o) ? ['PIX vencido', 'var(--text-dim)', 'var(--surface-3)'] : (ORDER_LABEL[o.status] || ORDER_LABEL.pending);
               const lead = o.leads || {};
               const temGrupo = !!o.bot_plans?.vip_group_id;
               return `
@@ -10663,7 +10674,9 @@ function pageOrders(){
                   ${o.status === 'pending' ? `
                     <div class="flex gap-1.5 justify-end items-center">
                       ${o.pix_copia_cola
-                        ? `<span class="text-[11px]" style="color:var(--text-faint)" title="O gateway libera o acesso sozinho quando o cliente pagar">aguardando PIX</span>`
+                        ? (pixVencido(o)
+                          ? `<span class="text-[11px]" style="color:var(--text-faint)" title="O prazo desse PIX acabou; o cliente não consegue mais pagar este código">venceu ${new Date(o.expires_at).toLocaleDateString('pt-BR')}</span>`
+                          : `<span class="text-[11px]" style="color:var(--text-faint)" title="O gateway libera o acesso sozinho quando o cliente pagar">aguardando PIX</span>`)
                         : `<button class="btn btn-sm btn-primary" onclick="aprovarPedido('${o.id}')">Aprovar</button>`}
                       <button class="btn btn-sm btn-danger-ghost" onclick="recusarPedido('${o.id}')">Recusar</button>
                     </div>` : `
@@ -13757,6 +13770,19 @@ async function loadClientes(){
   if(error){ console.error('[clientes]', error.message); STATE.clientes = []; return; }
   STATE.clientes = (data || []).map(c => ({ ...c, compras:Number(c.compras), total:Number(c.total), ticket:Number(c.ticket) }));
 }
+// Venda paga na página de venda por alguém que ainda não abriu o bot não tem
+// lead (sem nome nem @), então o ranking não tem como contar. Sem este aviso a
+// "Receita deles" parecia a receita total e não batia com Pedidos e Financeiro.
+function clientesSemLead(){
+  const desde = STATE.clientesDias == null ? 0 : Date.now() - STATE.clientesDias * 864e5;
+  const ps = (STATE.orders || []).filter(o => o.status === 'approved' && !o.lead_id
+    && (!STATE.clientesBot || o.bot_id === STATE.clientesBot)
+    && new Date(o.approved_at || o.created_at).getTime() >= desde);
+  if(!ps.length) return '';
+  const total = ps.reduce((t, o) => t + Number(o.paid_amount ?? o.amount ?? 0), 0);
+  return `<p class="text-[12.5px] flex items-start gap-2" style="color:var(--text-dim)"><i data-lucide="info" style="width:14px;height:14px;flex-shrink:0;margin-top:2px"></i>
+    <span>Fora deste ranking: ${ps.length} venda${ps.length === 1 ? '' : 's'} paga${ps.length === 1 ? '' : 's'} na página de venda (${moeda(total)}) de quem ainda não abriu o bot no Telegram, então não dá para saber quem é.</span></p>`;
+}
 function setClientes(campo, v){ STATE[campo] = v; if(campo === 'clientesBusca'){ render(); return; } STATE.clientes = undefined; render(); loadClientes().then(render); }
 function clientesCsv(){
   const L = (STATE.clientes || []);
@@ -13784,7 +13810,7 @@ function pageClientes(){
   const recorrentes = C.filter(c => c.compras > 1).length;
   const kpi = (r, v) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p></div>`;
   const resumo = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))">
-    ${kpi('Clientes que compraram', C.length)}${kpi('Receita deles', moeda(totalGeral))}${kpi('Compraram mais de uma vez', C.length ? `${recorrentes} (${Math.round(recorrentes / C.length * 100)}%)` : '0')}</div>`;
+    ${kpi('Clientes que compraram', C.length)}${kpi('Receita deles', moeda(totalGeral))}${kpi('Compraram mais de uma vez', C.length ? `${recorrentes} (${Math.round(recorrentes / C.length * 100)}%)` : '0')}</div>${clientesSemLead()}`;
   if(!C.length) return `<div class="space-y-6 fade-in">${cab}${filtros}<div class="surface rounded-xl p-10 text-center">
     <i data-lucide="users" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i>
     <p class="font-display text-[16px] font-semibold">Nenhuma compra nesse período</p>
@@ -14083,7 +14109,7 @@ function pageAnalytics(){
       ${pageHeader('bar-chart-3', 'Analytics', 'Números reais do seu banco, sem estimativa')}
       <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
         ${statCard('Conversão de pedidos', taxaConversao + '%', 'target', 'var(--pulse)')}
-        ${statCard('Ticket médio', 'R$ ' + ticket.toFixed(2), 'dollar-sign', 'var(--signal)')}
+        ${statCard('Ticket médio', moeda(ticket), 'dollar-sign', 'var(--signal)')}
         ${statCard('Conclusão de fluxos', taxaConclusao + '%', 'check-circle-2', 'var(--violet)')}
         ${statCard('Assinantes VIP', m.vipAtivos, 'shield-check', 'var(--warn)')}
       </div>
