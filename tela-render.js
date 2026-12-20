@@ -138,22 +138,20 @@ function form(){var reaplica,atRes;
   c.appendChild(el('h2','ck-pix','Pagamento com Pix'));
   var f=el('form','ck-f');f.noValidate=true;
   function campo(rot,nome,tipo,ph,ac){var g=el('div','ck-g');var lab=el('label',null,rot+' ');var s=el('span',null,'*');lab.appendChild(s);var inp=el('input');inp.type=tipo;inp.name=nome;inp.placeholder=ph;inp.autocomplete=ac;inp.maxLength=nome==='email'?120:80;g.appendChild(lab);g.appendChild(inp);f.appendChild(g);return inp;}
-  var n=campo('Nome completo','nome','text','Seu nome completo','name');
-  var m=campo('E-mail','email','email','voce@email.com','email');
+  /* sem pedir nome nem e-mail: o PIX sai direto pela API do gateway */
   var er=el('p','ck-erro');er.id='ck-erro';f.appendChild(er);
   var bt=el('button','ck-bt','Gerar PIX');bt.type='submit';f.appendChild(bt);
   f.appendChild(el('p','ck-seg','Pagamento seguro. O acesso é liberado pelo Telegram logo após a confirmação.'));
-  f.onsubmit=function(ev){ev.preventDefault();envia(n.value,m.value,er,bt);};
+  f.onsubmit=function(ev){ev.preventDefault();envia(er,bt);};
   c.appendChild(f);bd.appendChild(c);
 }
-function envia(nome,email,er,bt){
+/* o cliente não digita nada: vai um contato genérico, igual ao que o bot já usa no PIX pelo Telegram (tg<id>@telegram.org) */
+function anonimo(){var r='';for(var i=0;i<10;i++)r+='abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random()*36));return 'pix'+r+'@telegram.org';}
+function envia(er,bt){
   if(st.busy)return;er.textContent='';
-  nome=String(nome).trim().replace(/\s+/g,' ');email=String(email).trim();
-  if(nome.length<3){er.textContent='Informe seu nome completo.';return;}
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){er.textContent='Informe um e-mail válido.';return;}
   if(D.preview){er.textContent='Prévia: o PIX só é gerado na página publicada.';return;}
   st.busy=true;bt.disabled=true;bt.textContent='Gerando PIX...';
-  fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:nome,email:email,extras:exTipos(),cupom:st.cupom||''})})
+  fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:'Cliente',email:anonimo(),extras:exTipos(),cupom:st.cupom||''})})
   .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
   .then(function(x){st.busy=false;if(!x.ok||!x.j.ok){bt.disabled=false;bt.textContent='Gerar PIX';er.textContent=(x.j&&x.j.error)||'Não consegui gerar o PIX. Tente de novo.';return;}st.pix=x.j;pix();})
   .catch(function(){st.busy=false;bt.disabled=false;bt.textContent='Gerar PIX';er.textContent='Sem conexão. Tente de novo.';});
