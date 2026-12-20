@@ -14453,8 +14453,29 @@ function closeModal(){ modal = null; render(); }
 let _mdAlvoModal = null;
 document.addEventListener('mousedown', ev => { _mdAlvoModal = ev.target; }, true);
 document.addEventListener('touchstart', ev => { _mdAlvoModal = ev.target; }, { capture:true, passive:true });
-document.addEventListener('input', ev => { if(ev.target.closest && ev.target.closest('.modal-root')) ev.target.dataset.mexido = '1'; }, true);
-document.addEventListener('change', ev => { if(ev.target.closest && ev.target.closest('.modal-root')) ev.target.dataset.mexido = '1'; }, true);
+const _marcaMexido = ev => {
+  const t = ev.target;
+  if(t && t.closest && (t.closest('.modal-root') || t.closest('#main')) && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)){
+    t.dataset.mexido = '1';
+    // redesenho disparado pelo próprio campo (ele já gravou no STATE): a página não repõe nada
+    window._renderDeCampo = true; queueMicrotask(() => { window._renderDeCampo = false; });
+  }
+};
+document.addEventListener('input', _marcaMexido, true);
+document.addEventListener('change', _marcaMexido, true);
+// Na página, uma ação (clicar num botão, enviar, Enter num campo) significa
+// "terminei de digitar": o redesenho que vem depois pode limpar os campos
+// (ex.: mandar mensagem na Conversa). Só o redesenho de FUNDO preserva.
+const _limpaMexidoPagina = () => document.querySelectorAll('#main [data-mexido]').forEach(el => el.removeAttribute('data-mexido'));
+document.addEventListener('click', ev => {
+  const t = ev.target; if(!t || !t.closest || !t.closest('#main')) return;
+  if(t.closest('input,select,textarea,label,option')) return;
+  _limpaMexidoPagina();
+}, true);
+document.addEventListener('submit', ev => { if(ev.target.closest && ev.target.closest('#main')) _limpaMexidoPagina(); }, true);
+document.addEventListener('keydown', ev => {
+  if(ev.key === 'Enter' && ev.target && ev.target.tagName === 'INPUT' && ev.target.closest && ev.target.closest('#main')) _limpaMexidoPagina();
+}, true);
 function fecharModalFora(){
   const raiz = document.querySelector('.modal-root');
   // o clique começou dentro da janela (ex.: selecionando texto) → não é "clicar fora"
@@ -14467,10 +14488,33 @@ function fecharModalFora(){
 }
 // Guarda o que a pessoa digitou no modal para um render de fundo (venda
 // chegando, métricas atualizando) não apagar os campos.
+function _guardaCampos(raiz){
+  const salvos = {}; let foco = null;
+  _modalCampos(raiz).forEach(({ el, chave }) => {
+    if(el.dataset.mexido) salvos[chave] = { v: el.value, c: el.checked };
+    if(el === document.activeElement && el.dataset.mexido){ try{ foco = { chave, ini: el.selectionStart, fim: el.selectionEnd }; }catch(e){ foco = { chave }; } }
+  });
+  return Object.keys(salvos).length ? { salvos, foco } : null;
+}
+function _devolveCampos(raiz, g){
+  if(!g) return;
+  _modalCampos(raiz).forEach(({ el, chave }) => {
+    const sv = g.salvos[chave];
+    if(sv && el.type !== 'file' && el.type !== 'hidden'){
+      if(el.type === 'checkbox' || el.type === 'radio') el.checked = sv.c;
+      else if(el.tagName === 'SELECT'){ if([...el.options].some(o => o.value === sv.v)) el.value = sv.v; else return; }
+      else el.value = sv.v;
+      el.dataset.mexido = '1';
+    }
+    if(g.foco && g.foco.chave === chave){
+      try{ el.focus({ preventScroll:true }); if(g.foco.ini != null) el.setSelectionRange(g.foco.ini, g.foco.fim); }catch(e){}
+    }
+  });
+}
 function _modalCampos(raiz){
   const cont = {};
   return [...raiz.querySelectorAll('input,select,textarea')].map(el => {
-    const base = (el.name || el.id || '') + '|' + (el.type || el.tagName);
+    const base = (el.name || el.id || el.getAttribute('placeholder') || '') + '|' + (el.type || el.tagName);
     cont[base] = (cont[base] || 0) + 1;
     return { el, chave: base + '|' + cont[base] };
   });
@@ -16188,37 +16232,24 @@ function render(){
   const mainEl = document.getElementById('main');
   const trocou = window._paginaAnterior !== current;
   mainEl.classList.toggle('sem-anim', !trocou);
+  const _gPag = (trocou || window._renderDeCampo) ? null : _guardaCampos(mainEl);
   mainEl.innerHTML = PAGES[current]();
+  if(_gPag) _devolveCampos(mainEl, _gPag);
   const _velho = document.querySelector('.modal-root');
-  let _salvos = null, _foco = null, _rolagem = 0;
-  if(_velho && modal && window._modalObjAnterior === modal){
-    _salvos = {};
-    _modalCampos(_velho).forEach(({ el, chave }) => {
-      if(el.dataset.mexido) _salvos[chave] = { v: el.value, c: el.checked };
-      if(el === document.activeElement){ _foco = { chave, ini: el.selectionStart, fim: el.selectionEnd }; }
-    });
+  let _gMod = null, _rolagem = 0;
+  if(_velho && modal && window._modalTipoAnterior === modal.type){
+    _gMod = _guardaCampos(_velho);
     const r = _velho.querySelector('.modal-rola'); _rolagem = r ? r.scrollTop : 0;
   }
   document.querySelectorAll('.modal-root').forEach(m=>m.remove());
-  window._modalObjAnterior = modal;
+  window._modalTipoAnterior = modal ? modal.type : null;
   if(modal){
     const div = document.createElement('div');
     div.className = 'modal-root';
     div.innerHTML = renderModal();
     document.body.appendChild(div);
-    if(_salvos){
-      _modalCampos(div).forEach(({ el, chave }) => {
-        const sv = _salvos[chave];
-        if(sv && el.type !== 'file'){
-          if(el.type === 'checkbox' || el.type === 'radio') el.checked = sv.c; else el.value = sv.v;
-          el.dataset.mexido = '1';
-        }
-        if(_foco && _foco.chave === chave){
-          try{ el.focus({ preventScroll:true }); if(_foco.ini != null) el.setSelectionRange(_foco.ini, _foco.fim); }catch(e){}
-        }
-      });
-      const r = div.querySelector('.modal-rola'); if(r && _rolagem) r.scrollTop = _rolagem;
-    }
+    if(_gMod) _devolveCampos(div, _gMod);
+    if(_rolagem){ const r = div.querySelector('.modal-rola'); if(r) r.scrollTop = _rolagem; }
     // <script> dentro de innerHTML nao executa (regra do navegador), entao
     // o calculo inicial do alcance tem que ser disparado daqui. O onchange
     // sozinho nao basta: abrir o modal ja deixa um bot selecionado, e
