@@ -90,12 +90,12 @@
       var fase = ((t * 0.6 + j * 0.37) % 1);
       if(!S.quieto){
         g.beginPath(); g.arc(x, y, r0 + fase * 16 * d, 0, Math.PI*2);
-        g.strokeStyle = 'rgba(246,139,60,' + ((1 - fase) * 0.55 * p[2]).toFixed(3) + ')'; g.lineWidth = 1.2*d; g.stroke();
+        g.strokeStyle = 'rgba(80,220,255,' + ((1 - fase) * 0.55 * p[2]).toFixed(3) + ')'; g.lineWidth = 1.2*d; g.stroke();
       }
       var gl = g.createRadialGradient(x, y, 0, x, y, r0 * 3.2);
-      gl.addColorStop(0, 'rgba(255,170,90,' + (0.55*p[2]).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(246,139,60,0)');
+      gl.addColorStop(0, 'rgba(140,235,255,' + (0.6*p[2]).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(56,225,255,0)');
       g.fillStyle = gl; g.beginPath(); g.arc(x, y, r0 * 3.2, 0, Math.PI*2); g.fill();
-      g.beginPath(); g.arc(x, y, r0, 0, Math.PI*2); g.fillStyle = m.vendas ? '#ffd2a8' : '#f68b3c'; g.fill();
+      g.beginPath(); g.arc(x, y, r0, 0, Math.PI*2); g.fillStyle = m.vendas ? '#ffffff' : '#7ff0ff'; g.fill();
       vis.push({ x:x, y:y, m:m, z:p[2] });
     }
     // nomes dos 3 maiores pontos visíveis
@@ -110,8 +110,8 @@
       var txt = o.m.nome + (o.m.vendas ? ' \u00b7 ' + o.m.vendas + (o.m.vendas === 1 ? ' venda' : ' vendas') : ' \u00b7 ' + o.m.starts);
       var tw = g.measureText(txt).width, px = o.x + 10*d, py = o.y - 12*d;
       g.fillStyle = 'rgba(6,12,30,0.78)'; arredonda(g, px - 6*d, py - 9*d, tw + 12*d, 18*d, 9*d); g.fill();
-      g.strokeStyle = 'rgba(246,139,60,0.45)'; g.lineWidth = 1*d; g.stroke();
-      g.fillStyle = '#ffe3cc'; g.fillText(txt, px, py);
+      g.strokeStyle = 'rgba(90,200,255,0.55)'; g.lineWidth = 1*d; g.stroke();
+      g.fillStyle = '#e3f6ff'; g.fillText(txt, px, py);
     }
   }
   function arredonda(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x+r, y); g.arcTo(x+w, y, x+w, y+h, r); g.arcTo(x+w, y+h, x, y+h, r); g.arcTo(x, y+h, x, y, r); g.arcTo(x, y, x+w, y, r); g.closePath(); }
