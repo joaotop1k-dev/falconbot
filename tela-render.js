@@ -95,8 +95,9 @@ function form(){var reaplica,atRes;
   var c=el('div','ck-c');
   c.appendChild(el('h3','ck-h','Benefícios exclusivos'));
   var ul=el('ul','ck-ben');for(var i=0;i<D.beneficios.length;i++){ul.appendChild(el('li',null,D.beneficios[i]));}c.appendChild(ul);
-  var nomeP=el('p','ck-plano',st.plano.rotulo||st.plano.name);c.appendChild(nomeP);
+  var nomeP=el('p','ck-plano',(st.plano.rotulo||st.plano.name)+(st.plano.dias>0?' \u00b7 '+st.plano.dias+(st.plano.dias===1?' dia':' dias')+' de acesso':''));c.appendChild(nomeP);
   var preco=el('p','ck-preco',brl(total()));preco.id='ck-preco';c.appendChild(preco);
+  var comp=el('p','ck-comp');c.appendChild(comp);
   var vis=exVis();
   if(vis.length){
     c.appendChild(el('h3','ck-h','Aproveite também'));
@@ -124,20 +125,25 @@ function form(){var reaplica,atRes;
     }).catch(function(){msgC.className='ck-cm err';msgC.textContent='Sem conex\u00e3o. Tente de novo.';});
   }
   reaplica=function(){aplica(st.cupom);};
-  var linhaC=el('div','ck-cupom');var inC=el('input');inC.type='text';inC.placeholder='Cupom de desconto';inC.maxLength=24;inC.autocomplete='off';
+  var abreC=el('button','ck-mais','Tem um cupom de desconto?');abreC.type='button';
+  var linhaC=el('div','ck-cupom');linhaC.style.display='none';abreC.onclick=function(){linhaC.style.display='flex';abreC.style.display='none';inC.focus();};
+  var inC=el('input');inC.type='text';inC.placeholder='Cupom de desconto';inC.maxLength=24;inC.autocomplete='off';
   inC.oninput=function(){if(!inC.value.trim()&&st.cupom){st.cupom='';st.totalCupom=null;preco.textContent=brl(total());msgC.className='ck-cm';msgC.textContent='';}};
   var btC=el('button',null,'Aplicar');btC.type='button';btC.onclick=function(){var v=inC.value.trim().toUpperCase();if(v)aplica(v);};
   inC.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();btC.click();}};
-  linhaC.appendChild(inC);linhaC.appendChild(btC);c.appendChild(linhaC);c.appendChild(msgC);
-  var res=el('div','ck-res');
-  var r1=el('div','ck-rl');r1.appendChild(el('span',null,'Plano selecionado:'));var r1v=el('b',null,brl(st.plano.price));r1.appendChild(r1v);res.appendChild(r1);
-  var rx=el('div');res.appendChild(rx);
-  var r3=el('div','ck-rl ck-rt');r3.appendChild(el('span',null,'Total a pagar via PIX:'));var r3v=el('b',null,brl(total()));r3.appendChild(r3v);res.appendChild(r3);
-  atRes=function(){while(rx.firstChild)rx.removeChild(rx.firstChild);var sl=exSel();for(var k=0;k<sl.length;k++){var rr=el('div','ck-rl');rr.appendChild(el('span',null,sl[k].nome+':'));rr.appendChild(el('b',null,brl(sl[k].preco)));rx.appendChild(rr);}r3v.textContent=brl(total());};
+  linhaC.appendChild(inC);linhaC.appendChild(btC);
+  /* o que entra no valor: plano + extras marcados (+ cupom) */
+  atRes=function(){var sl=exSel(),t=[];if(sl.length){t.push((st.plano.rotulo||st.plano.name)+' '+brl(st.plano.price));for(var k=0;k<sl.length;k++)t.push(sl[k].nome+' '+brl(sl[k].preco));}if(st.cupom&&st.totalCupom!=null)t.push('cupom '+st.cupom);comp.textContent=t.join(' + ');};
   try{new MutationObserver(atRes).observe(preco,{childList:true,characterData:true,subtree:true});}catch(x){}
-  c.appendChild(res);
+  atRes();
   c.appendChild(el('h3','ck-h','Formas de pagamento'));
-  c.appendChild(el('h2','ck-pix','Pagamento com Pix'));
+  /* só o que funciona de verdade: PIX. Nada de botões de pagamento que não cobram. */
+  var op=el('div','ck-op on');op.setAttribute('role','radio');op.setAttribute('aria-checked','true');
+  op.appendChild(el('span','ck-op-r'));
+  var opt=el('span','ck-op-t');opt.appendChild(el('b',null,'Pix'));opt.appendChild(el('small',null,'Aprovação na hora, direto pelo app do banco'));op.appendChild(opt);
+  var ic=el('span','ck-op-i');ic.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg>';op.appendChild(ic);
+  c.appendChild(op);
+  c.appendChild(abreC);c.appendChild(linhaC);c.appendChild(msgC);
   var f=el('form','ck-f');f.noValidate=true;
   function campo(rot,nome,tipo,ph,ac){var g=el('div','ck-g');var lab=el('label',null,rot+' ');var s=el('span',null,'*');lab.appendChild(s);var inp=el('input');inp.type=tipo;inp.name=nome;inp.placeholder=ph;inp.autocomplete=ac;inp.maxLength=nome==='email'?120:80;g.appendChild(lab);g.appendChild(inp);f.appendChild(g);return inp;}
   /* sem pedir nome nem e-mail: o PIX sai direto pela API do gateway */
@@ -270,7 +276,13 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-ben li:before{content:"\2713";position:absolute;left:2px;color:var(--ac);font-weight:700}
 .ck-plano{margin:16px 0 0;font-size:14px;color:var(--mut)}
 .ck-preco{margin:2px 0 0;font-size:30px;font-weight:600}
-.ck-c .ck-preco#ck-preco{display:none}
+.ck-c .ck-preco#ck-preco{font-size:36px;font-weight:800;letter-spacing:-.5px;margin:4px 0 0}
+.ck-comp{margin:2px 0 0;font-size:12.5px;color:var(--mut)}.ck-comp:empty{display:none}
+.ck-op{display:flex;align-items:center;gap:12px;margin-top:4px;padding:14px 16px;border:2px solid var(--ac);border-radius:16px;background:color-mix(in srgb,var(--ac) 7%,var(--card))}
+.ck-op-r{width:20px;height:20px;border-radius:50%;border:2px solid var(--ac);flex:0 0 auto;display:grid;place-items:center}.ck-op-r:after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac)}
+.ck-op-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.ck-op-t b{font-size:16px}.ck-op-t small{font-size:12.5px;color:var(--mut)}
+.ck-op-i{color:var(--ac);display:grid;place-items:center}
+.ck-mais{display:block;margin:14px auto 0;padding:6px 10px;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ck-res{margin-top:14px;padding:14px 16px;border:1px solid var(--bor);border-radius:14px;background:var(--card)}
 .ck-rl{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mut);padding:3px 0}.ck-rl b{color:var(--txt);font-weight:600}
 .ck-rt{margin-top:8px;padding-top:10px;border-top:1px dashed var(--bor);font-size:17px;font-weight:700;color:var(--txt)}.ck-rt b{color:var(--ac);font-size:20px;font-weight:700}
@@ -829,7 +841,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   const beneficios = (Array.isArray(c.beneficios) && c.beneficios.length ? c.beneficios : BENEFICIOS_PADRAO).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 6);
   const dadosCk = {
     slug: d.slug, api: API_CHECKOUT, preview, nome, usuario, inicial: (nome.trim()[0] || 'N').toUpperCase(), foto, banner, beneficios,
-    planos: (d.planos || []).map((pl) => ({ id: pl.id, name: pl.name, rotulo: pl.rotulo || '', price: Number(pl.price) })),
+    planos: (d.planos || []).map((pl) => ({ id: pl.id, name: pl.name, rotulo: pl.rotulo || '', price: Number(pl.price), dias: Math.max(0, parseInt(pl.duration_days, 10) || 0) })),
     extras: listaExtras(d),
     msgPix: String(c.msgPix || '').trim().slice(0, 300),
     entrega: (() => {
