@@ -2908,9 +2908,6 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
       </div>
     </div>
     <nav class="flex flex-1 flex-col gap-0.5" id="nav" style="min-height:0"></nav>
-    <div class="mt-4 rounded-lg p-3 text-[11px] leading-relaxed shrink-0" id="hint-block" style="background:var(--surface-2); color:var(--text-faint); border:1px solid var(--border-soft)">
-      Conectado ao Supabase em tempo real. Toda alteração aqui vale para os bots em produção.
-    </div>
     <button id="collapse-btn" onclick="toggleSidebar()" class="mt-3 flex items-center justify-center gap-2 rounded-lg py-2 text-[12px] shrink-0" style="color:var(--text-faint); border:1px solid var(--border)" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'">
       <i data-lucide="panel-left-close" id="collapse-icon" style="width:14px;height:14px"></i>
       <span id="collapse-label">Recolher menu</span>
@@ -3860,7 +3857,8 @@ function graficoReceita(serie){
   const y = v => T + (1 - v / topo) * (H - T - B);
   const oculto = STATE.dashOculto;
   const fmt = v => 'R$ ' + (topo < 10 ? v.toFixed(2).replace('.', ',') : Math.round(v).toLocaleString('pt-BR'));
-  const grade = [0, .25, .5, .75, 1].map(f => f * topo).map(t => `
+  const divs = (() => { if(topo <= 1) return 4; const p = Math.pow(10, Math.floor(Math.log10(topo))); return [1, 5, 10].includes(Math.round(topo / p)) ? 5 : 4; })();
+  const grade = Array.from({ length: divs + 1 }, (_, i) => i / divs).map(f => f * topo).map(t => `
     <line x1="${L}" y1="${y(t).toFixed(1)}" x2="${W - R}" y2="${y(t).toFixed(1)}" stroke="var(--border-soft)" stroke-width="1"/>
     <text x="${L - 8}" y="${(y(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-faint)">${oculto ? '•••' : fmt(t)}</text>`).join('');
   const passo = Math.max(1, Math.ceil(n / 8));
@@ -4030,10 +4028,11 @@ function pageDashboard(){
         </div>
       </div>`;
 
+  const manuais = (STATE.orders||[]).filter(o => o.status === 'pending' && !o.pix_copia_cola).length;
   B.resumo = () => `
-      ${STATE.metrics.pedidosPendentes > 0 ? `
+      ${manuais > 0 ? `
         <div class="rounded-lg p-3 text-[13px] flex items-center justify-between gap-3" style="background:var(--warn-dim); color:var(--warn); border:1px solid rgba(251,191,107,.3)">
-          <span>${STATE.metrics.pedidosPendentes} pedido(s) esperando você confirmar o pagamento — ninguém entra no grupo até isso acontecer.</span>
+          <span>${manuais} pedido(s) sem PIX esperando você confirmar o pagamento — ninguém entra no grupo até isso acontecer.</span>
           <button class="btn btn-sm btn-ghost shrink-0" onclick="go('orders')">Ver pedidos</button>
         </div>` : ''}
 
@@ -4049,11 +4048,11 @@ function pageDashboard(){
             <p class="text-[12px]" style="color:var(--text-faint)">Últimos 7 dias</p>
           </div>
           ${temMensagens ? `
-          <svg viewBox="0 0 560 180" class="w-full h-44">
+          <svg viewBox="0 0 560 180" preserveAspectRatio="none" class="w-full h-44">
             <line x1="0" y1="179" x2="560" y2="179" stroke="var(--border-soft)" stroke-width="1"/>
             ${dias.map((d,i)=>{
-              const bw = Math.min(38, (largura/dias.length)*0.55);
-              const cx = dias.length>1 ? Math.round(i*passo) : largura/2;
+              const slot = largura/dias.length, bw = Math.min(46, slot*0.5);
+              const cx = slot*i + slot/2;
               const bh = 178 - pontosY[i];
               return `<rect x="${Math.round(cx-bw/2)}" y="${pontosY[i]}" width="${Math.round(bw)}" height="${Math.max(0,bh)}"
                 fill="${d.count>0?'var(--signal)':'var(--border-soft)'}" style="animation:barRise .4s ease backwards; animation-delay:${(i*0.04).toFixed(2)}s; transform-origin:bottom" />`;
@@ -4061,8 +4060,8 @@ function pageDashboard(){
           </svg>` : `
           <div class="h-44 flex items-center justify-center text-[13px] text-center px-6" style="color:var(--text-faint)">Ainda não houve conversa nos últimos 7 dias. Quando um lead falar com o bot, as barras aparecem aqui.</div>
           `}
-          <div class="flex justify-between text-[11px] px-1 font-mono" style="color:var(--text-faint)">
-            ${dias.map(d=>`<span>${d.label}</span>`).join('')}
+          <div class="grid text-[11px] text-center mt-1.5" style="color:var(--text-faint);grid-template-columns:repeat(${dias.length},minmax(0,1fr))">
+            ${dias.map(d=>`<span title="${d.count} mensagem(ns)">${d.label}</span>`).join('')}
           </div>
         </div>
         <div class="surface rounded-xl p-5">
@@ -5903,7 +5902,7 @@ function campoHtml(n, c){
     return `${rot}<select class="w-full text-[11px]"
       onchange="salvarCampoNo('${aspas(n.node_key)}','${c.chave}',this.value||null)">
       <option value="">— escolher —</option>
-      ${lista.map(pl=>`<option value="${pl.id}" ${String(v)===String(pl.id)?'selected':''}>${esc(pl.name)} · R$ ${Number(pl.price).toFixed(2)}</option>`).join('')}
+      ${lista.map(pl=>`<option value="${pl.id}" ${String(v)===String(pl.id)?'selected':''}>${esc(pl.name)} · ${moeda(Number(pl.price))}</option>`).join('')}
     </select>${btnNovo}`;
   }
   if(c.tipo === 'planos_multi'){
@@ -5929,7 +5928,7 @@ function campoHtml(n, c){
       ${lista.map(pl=>`<label class="flex items-center gap-1.5 text-[10px] cursor-pointer">
         <input type="checkbox" ${sel.includes(String(pl.id))?'checked':''}
                onchange="alternarPlanoNo('${aspas(n.node_key)}','${c.chave}','${pl.id}',this.checked)"/>
-        <span class="truncate">${esc(pl.name)} · R$ ${Number(pl.price).toFixed(2)}</span>
+        <span class="truncate">${esc(pl.name)} · ${moeda(Number(pl.price))}</span>
       </label>`).join('')}
     </div>${btnNovo}`;
   }
@@ -7098,7 +7097,7 @@ function pageClonar(){
                 <div class="rounded-lg p-3" style="background:var(--surface-2)">
                   <p class="text-[12px] font-medium mb-1">Planos encontrados</p>
                   ${res.planos.map(pl=>`<p class="text-[11px]" style="color:var(--text-dim)">
-                    ${esc(pl.nome)} — R$ ${Number(pl.preco).toFixed(2)}</p>`).join('')}
+                    ${esc(pl.nome)} — ${moeda(Number(pl.preco))}</p>`).join('')}
                 </div>` : ''}
 
               <form class="flex flex-wrap gap-2 items-end pt-1" onsubmit="event.preventDefault(); salvarClone(this)">
@@ -7512,7 +7511,7 @@ function cartaoPack(n, i, total){
         <div class="flex-1 min-w-0">
           <p class="text-[13px] font-medium truncate">${esc(c.nome || `Pack ${i+1}`)}</p>
           <p class="text-[11px]" style="color:var(--text-faint)">
-            ${c.preco ? `R$ ${Number(c.preco).toFixed(2)}` : 'sem preço'}${c.entrega ? ` · ${(ENTREGAS.find(x=>x[0]===c.entrega)||[,'?'])[1]}` : ' · sem destino'}
+            ${c.preco ? `${moeda(Number(c.preco))}` : 'sem preço'}${c.entrega ? ` · ${(ENTREGAS.find(x=>x[0]===c.entrega)||[,'?'])[1]}` : ' · sem destino'}
           </p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -7759,7 +7758,7 @@ function formBump(etapa, n){
         <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Produto adicional</label>
         <select id="ob-plano" class="w-full" onchange="marcarSujo()">
           <option value="">— escolha —</option>
-          ${planos.map(p=>`<option value="${p.id}" ${c.plan_id===p.id?'selected':''}>${esc(p.name)} — R$ ${Number(p.price).toFixed(2)}</option>`).join('')}
+          ${planos.map(p=>`<option value="${p.id}" ${c.plan_id===p.id?'selected':''}>${esc(p.name)} — ${moeda(Number(p.price))}</option>`).join('')}
         </select>
         ${planos.length===0 ? `<p class="text-[11px] mt-1" style="color:var(--warn)">Cadastre um plano antes.</p>` : ''}
       </div>
@@ -8033,7 +8032,7 @@ function secPlanos(e){
               <div class="mt-2 space-y-1">
                 ${deOutrosBots.slice(0,5).map(p=>`
                   <div class="flex items-center justify-between text-[12px] px-2.5 py-1.5" style="background:var(--surface-2);border:1px solid var(--border-soft)">
-                    <span>${esc(p.name)} — R$ ${Number(p.price).toFixed(2)} <span style="color:var(--text-faint)">(${esc(nomeBot(p.botId))})</span></span>
+                    <span>${esc(p.name)} — ${moeda(Number(p.price))} <span style="color:var(--text-faint)">(${esc(nomeBot(p.botId))})</span></span>
                     <button class="btn btn-sm btn-ghost" onclick="moverPlanoParaBot('${p.id}','${botIds[0]||''}')"
                       ${botIds.length?'':'disabled'}>Mover para cá</button>
                   </div>`).join('')}
@@ -8048,7 +8047,7 @@ function secPlanos(e){
             <label class="flex items-center justify-between rounded-lg px-3 py-2.5 cursor-pointer"
                    style="background:var(--surface-2);border:1px solid var(--border)">
               <span>
-                <span class="block text-[13px]">${esc(p.name)} — R$ ${Number(p.price).toFixed(2)} · ${p.durationDays}d</span>
+                <span class="block text-[13px]">${esc(p.name)} — ${moeda(Number(p.price))} · ${p.durationDays}d</span>
                 <span class="block text-[11px]" style="color:var(--text-faint)">
                   entrega: ${ent[1]}${g ? ' · '+esc(g.title||g.telegram_chat_id) : ''}
                 </span>
@@ -8209,7 +8208,7 @@ function formSeq(n, tipo){
           <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Plano ofertado</label>
           <select id="sq-plano" class="w-full" onchange="marcarSujo()">
             <option value="">— escolha —</option>
-            ${planos.map(p=>`<option value="${p.id}" ${c.plan_id===p.id?'selected':''}>${esc(p.name)} — R$ ${Number(p.price).toFixed(2)}</option>`).join('')}
+            ${planos.map(p=>`<option value="${p.id}" ${c.plan_id===p.id?'selected':''}>${esc(p.name)} — ${moeda(Number(p.price))}</option>`).join('')}
           </select>
           ${planos.length===0 ? `<p class="text-[11px] mt-1" style="color:var(--warn)">Cadastre um plano antes.</p>` : ''}
         </div>
@@ -8872,7 +8871,7 @@ function secTop(e){
                 <td class="font-mono" style="color:var(--text-faint)">${i+1}</td>
                 <td class="font-medium">${esc(r.lead?.name || r.lead?.username || r.lead?.telegram_id || '-')}</td>
                 <td style="color:var(--text-dim)">${r.qtd}</td>
-                <td class="font-mono">R$ ${r.total.toFixed(2)}</td>
+                <td class="font-mono">${moeda(r.total)}</td>
               </tr>`).join('')}
           </tbody>
         </table>`}
@@ -9866,7 +9865,7 @@ function pageOrders(){
       <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
         ${statCard('Aguardando', pendentes, 'clock', 'var(--warn)')}
         ${statCard('Aprovados', aprovados.length, 'check-circle-2', 'var(--pulse)')}
-        ${statCard('Receita aprovada', 'R$ ' + receita.toFixed(2), 'dollar-sign', 'var(--signal)')}
+        ${statCard('Receita aprovada', moeda(receita), 'dollar-sign', 'var(--signal)')}
         ${statCard('Assinaturas ativas', STATE.subscriptions.filter(x=>x.status==='active' && x.current_period_end && new Date(x.current_period_end) > new Date()).length, 'shield-check', 'var(--violet)')}
       </div>
 
@@ -9901,7 +9900,7 @@ function pageOrders(){
               <tr>
                 <td class="font-medium">${esc(lead.name || lead.username || lead.telegram_id || '-')}</td>
                 <td style="color:var(--text-dim)">${esc(o.bot_plans?.name || '(sem plano)')}</td>
-                <td class="font-mono">R$ ${Number(o.paid_amount ?? o.amount ?? 0).toFixed(2)}</td>
+                <td class="tabular-nums whitespace-nowrap">${moeda(Number(o.paid_amount ?? o.amount ?? 0))}</td>
                 <td><span class="badge" style="color:${cor};background:${bg}">${rot}</span></td>
                 <td style="color:var(--text-faint)" class="text-[12px]">${new Date(o.created_at).toLocaleString('pt-BR')}</td>
                 <td class="text-[12px]" style="color:${temGrupo?'var(--pulse)':'var(--warn)'}">
@@ -9927,7 +9926,7 @@ function pageOrders(){
 
 async function aprovarPedido(id){
   const o = STATE.orders.find(x=>x.id===id);
-  if(!confirm(`Confirmar o pagamento de R$ ${Number(o?.amount||0).toFixed(2)} e liberar o acesso?`)) return;
+  if(!confirm(`Confirmar o pagamento de ${moeda(Number(o?.amount||0))} e liberar o acesso?`)) return;
   toast('Liberando acesso...');
   const { data, error } = await sb.functions.invoke('vip-access?action=approve', { body: { order_id: id } });
   if(error || data?.error){
@@ -10597,7 +10596,7 @@ function secaoTaxaPlataforma(){
               ? 'Aguardando confirmar o formato de split contra a API real'
               : !temDestino
                 ? 'Formato confirmado — falta cadastrar a conta que recebe'
-                : (t.habilitado ? `Ativa — R$ ${Number(t.valor_fixo||0.5).toFixed(2)} por venda aprovada` : 'Conta cadastrada, desligada')}</div>
+                : (t.habilitado ? `Ativa — ${moeda(Number(t.valor_fixo||0.5))} por venda aprovada` : 'Conta cadastrada, desligada')}</div>
         </div>
         ${(pronto && !bloqueado) ? `<button class="btn btn-sm btn-ghost" onclick="abrirDestinoTaxa('${aspas(p.slug)}')">
           <i data-lucide="settings" style="width:13px;height:13px"></i> ${temDestino?'Editar':'Configurar'}</button>` : ''}
@@ -13838,8 +13837,8 @@ async function avisarPrecoMinimo(input){
   if(!abaixo.length){ el.style.display = 'none'; return; }
 
   el.textContent = abaixo.length === 1
-    ? `Abaixo do mínimo da ${abaixo[0].nome} (R$ ${abaixo[0].min.toFixed(2)}) — esse plano sempre vai cair na aprovação manual nesse gateway, nunca gera PIX automático.`
-    : `Abaixo do mínimo de ${abaixo.length} gateways deste bot (${abaixo.map(m => `${m.nome}: R$ ${m.min.toFixed(2)}`).join(', ')}) — esse plano sempre vai cair na aprovação manual.`;
+    ? `Abaixo do mínimo da ${abaixo[0].nome} (${moeda(abaixo[0].min)}) — esse plano sempre vai cair na aprovação manual nesse gateway, nunca gera PIX automático.`
+    : `Abaixo do mínimo de ${abaixo.length} gateways deste bot (${abaixo.map(m => `${m.nome}: ${moeda(m.min)}`).join(', ')}) — esse plano sempre vai cair na aprovação manual.`;
   el.style.display = 'block';
 }
 
@@ -15162,7 +15161,7 @@ async function submitAddPlan(form){
   toast(editId ? `Plano "${name}" atualizado` : `Plano "${name}" criado`);
   await registrarLog('bot', editId
     ? `Plano "${name}" editado (${moeda(price)}/${interval})`
-    : `Plano "${name}" (R$ ${price.toFixed(2)}/${interval}) criado`);
+    : `Plano "${name}" (${moeda(price)}/${interval}) criado`);
   closeModal();
   await loadBotPlans();
   await loadLogs();
@@ -15360,7 +15359,7 @@ function pageRastreio(){
         ${[['Cliques', t.cliques, ''],
            ['Entraram', t.leads, t.cliques ? entrada+'%' : ''],
            ['Vendas', t.vendas, t.leads ? conv+'%' : ''],
-           ['Receita', 'R$ '+t.receita.toFixed(2), '']].map(([rot,val,sub])=>`
+           ['Receita', moeda(t.receita), '']].map(([rot,val,sub])=>`
           <div>
             <p class="text-[10px] font-semibold uppercase tracking-wide"
                style="color:var(--text-faint)">${rot}</p>
@@ -15410,7 +15409,7 @@ function pageRastreio(){
                   <td style="padding:8px 10px;text-align:right">${r.viraram_lead}</td>
                   <td style="padding:8px 10px;text-align:right;font-weight:600">${r.vendas}</td>
                   <td style="padding:8px 10px;text-align:right;font-weight:600">
-                    R$ ${Number(r.receita||0).toFixed(2)}</td>
+                    ${moeda(Number(r.receita||0))}</td>
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -15552,7 +15551,7 @@ function render(){
   // `display:grid !important` que o CSS do celular aplica à faixa.
   const faixa = document.getElementById('metrics-strip');
   if(faixa){
-    if(current === 'flows' && STATE.flowEditor) faixa.style.setProperty('display', 'none', 'important');
+    if(current !== 'dashboard') faixa.style.setProperty('display', 'none', 'important');
     else faixa.style.removeProperty('display');
   }
   // piscar só ao trocar de página: refazer a mesma página (editar, avançar etapa, carregar dados) não repete animações
