@@ -2880,6 +2880,14 @@ html:not([data-theme="azul"]) #login-screen .lg-frase b{background:linear-gradie
 html:not([data-theme="azul"]) #login-screen .lg-input:focus{border-color:#4a9bff;box-shadow:0 0 0 3px rgba(47,123,255,.25)}
 .lg-chips i{background:#38e1ff !important;box-shadow:0 0 10px #38e1ff !important}
 .lg-orbita.o1{border-top-color:rgba(56,225,255,.6) !important}
+/* menu mais compacto: cabe inteiro numa tela de notebook */
+html:not([data-theme="azul"]) body #app-root #sidebar{padding-top:16px !important;padding-bottom:12px !important}
+html:not([data-theme="azul"]) body #app-root #brand-block{margin-bottom:14px !important}
+html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-item{padding-top:7px !important;padding-bottom:7px !important;min-height:0 !important}
+html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-grupo{padding-top:12px !important;padding-bottom:4px !important}
+.sb-perfil{margin-bottom:10px}
+html:not([data-theme="azul"]) body #app-root #nav{overflow-y:auto;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);padding-bottom:18px}
+@media (min-width:768px){html:not([data-theme="azul"]) body #app-root header.h-14 > div:first-child{visibility:hidden}}
 </style></head>
 <body>
 
@@ -4399,7 +4407,7 @@ function carregarGlobo(cb){
   (window._globoFila = window._globoFila || []).push(cb);
   if(window._globoCarregando) return;
   window._globoCarregando = true;
-  const s = document.createElement('script'); s.src = '/assets/globo.js?v=3'; s.async = true;
+  const s = document.createElement('script'); s.src = '/assets/globo.js?v=4'; s.async = true;
   s.onload = () => { (window._globoFila || []).splice(0).forEach(f => { try{ f(); }catch(e){ console.error('[globo]', e); } }); };
   s.onerror = () => { window._globoCarregando = false; };
   document.head.appendChild(s);
