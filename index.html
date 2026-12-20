@@ -17678,22 +17678,54 @@ function ehVendaNova(payload){
   return true;
 }
 
-// Pedido novo tem que aparecer sem o dono ficar apertando F5
+// Pedido novo tem que aparecer sem o dono ficar apertando F5.
+// Rajadas de eventos (pedido criado, PIX gerado, pagamento aprovado) são
+// agrupadas numa atualização só: antes cada evento disparava de novo as ~22
+// consultas de loadMetrics + loadOrders, mesmo com a aba escondida.
 let canalPedidos = null;
+let _pedidosRefreshTimer = null, _pedidosAtualizando = false, _pedidosSujo = false;
+async function atualizarListasPedidos(){
+  if(_pedidosAtualizando){ _pedidosSujo = true; return; }
+  _pedidosAtualizando = true;
+  try{
+    // O aviso da venda já saiu no callback. Atualizar as listas é só conforto
+    // visual, então uma falha aqui (rede oscilando) não pode derrubar o
+    // callback e, com ele, o aviso das PRÓXIMAS vendas.
+    await Promise.allSettled([loadOrders(), loadMetrics()]);
+    if(current === 'orders' || current === 'dashboard') render();
+  } catch(err){
+    console.error('Falha ao atualizar listas após a venda', err);
+  } finally{
+    _pedidosAtualizando = false;
+    if(_pedidosSujo){
+      _pedidosSujo = false;
+      agendarListasPedidos();
+    }
+  }
+}
+function agendarListasPedidos(){
+  if(_pedidosAtualizando){ _pedidosSujo = true; return; }
+  if(document.hidden){ _pedidosSujo = true; return; }
+  clearTimeout(_pedidosRefreshTimer);
+  _pedidosRefreshTimer = setTimeout(() => {
+    _pedidosRefreshTimer = null;
+    if(document.hidden){ _pedidosSujo = true; return; }
+    atualizarListasPedidos();
+  }, 800);
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden || !_pedidosSujo || _pedidosAtualizando) return;
+  _pedidosSujo = false;
+  clearTimeout(_pedidosRefreshTimer);
+  _pedidosRefreshTimer = null;
+  atualizarListasPedidos();
+});
 function escutarPedidos(){
   if(canalPedidos) return;
   canalPedidos = sb.channel('pedidos')
-    .on('postgres_changes', { event:'*', schema:'public', table:'orders' }, async (payload) => {
+    .on('postgres_changes', { event:'*', schema:'public', table:'orders' }, (payload) => {
       if(ehVendaNova(payload)) notificarVenda(payload.new);
-      // O aviso da venda já saiu acima. Atualizar as listas é só conforto
-      // visual, então uma falha aqui (rede oscilando) não pode derrubar o
-      // callback e, com ele, o aviso das PRÓXIMAS vendas.
-      try{
-        await Promise.allSettled([loadOrders(), loadMetrics()]);
-        if(current === 'orders' || current === 'dashboard') render();
-      } catch(err){
-        console.error('Falha ao atualizar listas após a venda', err);
-      }
+      agendarListasPedidos();
     })
     .subscribe();
 }
