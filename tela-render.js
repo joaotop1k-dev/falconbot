@@ -812,7 +812,10 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
     : `<a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a>`;
   const FOCOS = { links: 'sec-links', planos: 'sec-planos', contadores: 'sec-abas', midias: 'sec-midias', video: 'sec-post', combo: 'sec-combo', faq: 'sec-faq' };
   // nas abas de oferta, a prévia abre o pagamento sozinha para mostrar os cartões de extras
-  const abreOferta = preview && ['bump', 'upsell', 'downsell'].includes(op.foco) ? `<script>window.addEventListener('load',function(){var a=document.querySelector('[data-plano]');if(a)a.click();});</script>` : '';
+  // só abre o pagamento na prévia quando a oferta da aba aparece mesmo nele (order bump, ou upsell/downsell com "mostrar no pagamento");
+  // sem animação: a prévia recarrega a cada tecla e a folha ficava meio transparente por cima da página
+  const ofertaNaPagina = ['bump', 'upsell', 'downsell'].includes(op.foco) && listaExtras(d).some((x) => x.tipo === op.foco);
+  const abreOferta = preview && ofertaNaPagina ? `<style>.ck-sheet{animation:none!important}</style><script>window.addEventListener('load',function(){var a=document.querySelector('[data-plano]');if(a)a.click();});</script>` : '';
   const focoCk = preview && FOCOS[op.foco] ? `<script>(function(){var e=document.getElementById(${JSON.stringify(FOCOS[op.foco])});if(e)e.scrollIntoView({block:'center'});})();</script>` : '';
   const titulo = esc(nome);
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';

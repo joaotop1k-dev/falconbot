@@ -278,7 +278,7 @@
                 font-size:12px; line-height:1.55; color:var(--text-dim); margin-bottom:16px }
   .integ-aviso code{ font-size:11px; padding:1px 4px; background:var(--surface-3) }
   .integ-barra{ display:flex; justify-content:flex-end; margin-bottom:14px }
-  .integ-grade{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)) }
+  .integ-grade{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)) }
 
   .integ-card{ background:var(--surface); border:1px solid var(--border-soft); padding:16px;
                display:flex; flex-direction:column }
@@ -299,7 +299,7 @@
   .gw-secao-topo{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px;
                   padding-bottom:10px; margin-bottom:14px; border-bottom:1px solid var(--border-soft) }
   .gw-secao-t{ font-size:14px; font-weight:700; margin:0 }
-  .gw-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)) }
+  .gw-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)) }
   .gw-vazio{ padding:20px; border:1px dashed var(--border); font-size:12px; color:var(--text-faint) }
 
   .gw-card{ display:flex; flex-direction:column; padding:14px;
@@ -400,7 +400,7 @@
   .integ-tabela{ width:100%; border-collapse:collapse; font-size:12px }
   .integ-tabela td{ padding:9px 12px 9px 0; border-bottom:1px solid var(--border-soft); white-space:nowrap }
 
-  .camp-grade{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)) }
+  .camp-grade{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr)) }
   .camp-card{ background:var(--surface); border:1px solid var(--border-soft); padding:18px;
               display:flex; flex-direction:column; transition:border-color .15s ease }
   .camp-card:hover{ border-color:var(--border) }
@@ -474,7 +474,7 @@
   .wiz-sub{ font-size:12px; color:var(--text-faint); margin:4px 0 22px }
   .wiz-rot{ display:block; font-size:12px; font-weight:600; margin-bottom:7px }
   .wiz-obr{ color:var(--signal) }
-  .wiz-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)) }
+  .wiz-grade{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr)) }
 
   .wiz-cartao{ text-align:left; padding:14px; background:var(--surface);
                border:1px solid var(--border-soft); color:inherit; cursor:pointer;
@@ -2488,6 +2488,30 @@ html #app-root .nav-item.active{box-shadow:inset 2px 0 0 #f68b3c !important}
 html #app-root .nav-grupo{letter-spacing:.06em !important;font-size:10.5px !important;opacity:.7;margin-top:14px}
 html #app-root .stat-card, html #app-root .surface{font-feature-settings:"tnum" 1,"ss01" 1}
 html #app-root input, html #app-root select, html #app-root textarea{border-radius:8px !important}
+
+  /* ==================================================================
+     REVISÃO MOBILE (≤767px)
+     - Sino: largura fixa saía da tela; vira faixa cheia.
+     - Grades de 2 colunas empilham.
+     - Campos: 16px evita o zoom do iPhone ao tocar.
+     - Textos de 8–10.5px sobem pra 11px (legibilidade).
+     ================================================================== */
+  @media (max-width:767px){
+    .sino-painel{
+      position:fixed !important; top:60px !important; left:10px !important; right:10px !important;
+      width:auto !important; max-height:min(420px, 70vh) !important;
+    }
+    [style*="minmax(0,300px) minmax(0,1fr)"]{ grid-template-columns:minmax(0,1fr) !important }
+    #main [style*="grid-template-columns:1fr 1fr"]{ grid-template-columns:minmax(0,1fr) !important }
+    input, select, textarea,
+    .modal-backdrop input, .modal-backdrop select, .modal-backdrop textarea{ font-size:16px !important }
+    input[type=checkbox], input[type=radio], input[type=file], input[type=range]{ font-size:inherit !important }
+    .integ-pill, .gw-tag, .camp-tag, .wiz-eyebrow, .wiz-prog-topo, .sino-quando{ font-size:11px !important }
+    #app-root .text-\[8px\], #app-root .text-\[9px\], #app-root .text-\[9\.5px\],
+    #app-root .text-\[10px\], #app-root .text-\[10\.5px\],
+    .modal-root .text-\[9px\], .modal-root .text-\[10px\], .modal-root .text-\[10\.5px\]{ font-size:11px !important }
+    .wiz-rail{ width:100% !important }
+  }
 </style></head>
 <body>
 
@@ -2982,7 +3006,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
    (é o par da chave privada, que fica só no servidor/Vault e nunca chega
    aqui). Gerada uma vez pro projeto; se for trocada, toda inscrição antiga
    para de funcionar e cada usuário precisa clicar em "Ativar" de novo. */
-const VAPID_PUBLIC_KEY = 'BC6nCN1Zy7tczgFFh5RZPqYHGFoKR5FHpUpXAyo_T5fWFTLwQJyFEznEeg9QOUCUjlzPjZef4xiv9JgfMjnMVjU';
+const VAPID_PUBLIC_KEY = 'BG-rT7ciPYIzC62Mqxtg_ZVlgRWSmGiqW6Z9Xi-CWXUATXUgjFUXZGnUApTOpwUPUDfmLEpuKdEWvu2KPow5rRk';
 function urlBase64ToUint8Array(base64String){
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -4335,7 +4359,7 @@ function pageFlows(){
         </div>`)}
       ${STATE.flowImport ? `<div class="surface rounded-xl p-5 space-y-3">
         <p class="font-display text-[14px] font-semibold">Importar fluxo: ${STATE.flowImport.pacote.nodes.length} nós</p>
-        <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))">
           <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="imp-nome" class="w-full" maxlength="80" value="${esc(STATE.flowImport.pacote.nome || 'Fluxo importado')}" /></div>
           <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot de destino</label>
             <select id="imp-bot" class="w-full">${STATE.bots.map(b => `<option value="${b.id}" ${STATE.flowImport.bot_id === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div></div>
@@ -11411,7 +11435,7 @@ async function equipeSair(owner){
    Cada tela vira uma página em /t/<slug> (função /api/t na Vercel). O botão da página passa pelo link de
    rastreio "tela-<slug>", então cliques, localização e leads já aparecem em Rastreio e no mapa. */
 const TELA_CORES = ['#f68b3c','#8b5cf6','#3b82f6','#10b981','#f59e0b','#ec4899','#ef4444','#06b6d4','#f97316'];
-const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['links','Links'],['pixel','Pixel'],['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável'],['aparencia','Aparência'],['publicar','Publicar']];
+const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['midias','Mídias'],['video','Vídeo'],['combo','Combo'],['faq','FAQ'],['links','Links'],['pixel','Pixel'],['popup','Popup'],['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável'],['aparencia','Aparência'],['publicar','Publicar']];
 /* Tipos de página: venda (completa), presell (aquece antes da venda) e bio (perfil com lista de links). */
 const TELA_TIPOS = { venda:['Página de venda','Perfil, planos, ofertas e pagamento com PIX'], presell:['Presell','Título, benefícios e um botão. Aquece o lead antes de vender'], bio:['Link Bio','Seu perfil com uma lista de links, como um cartão de visita'] };
 const TELA_ABAS_TIPO = {
@@ -11430,8 +11454,8 @@ function telaPadrao(){
     config:{ tipo:'venda', bioCta:false, bioVerificado:false, bioBotoes:[{ texto:'Entrar no Telegram', destino:'bot', url:'', estilo:'discreto', icone:'telegram' }], presell:{ tema:'presente', titulo:'Tem algo te esperando aqui...', descricao:'', imagem:'', cta:'Abrir presente' },
       perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'', marca:'', logo:'' },
       contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
-      ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'' }, entregavel:{ ativo:false, mensagem:'', link:'' } },
-      pixel:{ meta:'', tiktok:'' }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
+      ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'', naPagina:false }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'', naPagina:false }, entregavel:{ ativo:false, mensagem:'', link:'' } },
+      pixel:{ meta:'', tiktok:'' }, popup:{ ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 }, midias:{ ativo:false, titulo:'Conteúdo', plano_id:'', itens:[] }, postVideo:{ ativo:false, url:'', borrar:false }, combo:{ ativo:false, titulo:'Pacote completo', itens:[], botao:'Quero este pacote', plano_id:'', plano_ids:[] }, faq:{ ativo:false, titulo:'Perguntas frequentes', itens:[] }, estilo:{ cor:TELA_CORES[0], tema:'claro' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
 }
 async function loadTelas(){
   const [t, r] = await Promise.all([
@@ -11565,7 +11589,7 @@ function editarTela(id){
   const base = telaPadrao().config;
   const c = JSON.parse(JSON.stringify(t.config || {}));
   const config = { ...base, ...c, tipo: TELA_TIPOS[c.tipo] ? c.tipo : 'venda', presell:{ ...base.presell, ...(c.presell||{}) }, perfil:{ ...base.perfil, ...(c.perfil||{}) }, contadores:{ ...base.contadores, ...(c.contadores||{}) },
-    pixel:{ ...base.pixel, ...(c.pixel||{}) }, estilo:{ ...base.estilo, ...(c.estilo||{}) }, textos:{ ...base.textos, ...(c.textos||{}) },
+    pixel:{ ...base.pixel, ...(c.pixel||{}) }, popup:{ ...base.popup, ...(c.popup||{}) }, midias:{ ...base.midias, ...(c.midias||{}), itens:[...((c.midias&&c.midias.itens)||[])] }, postVideo:{ ...base.postVideo, ...(c.postVideo||{}) }, combo:{ ...base.combo, ...(c.combo||{}), itens:[...((c.combo&&c.combo.itens)||[])], plano_ids:[...((c.combo&&c.combo.plano_ids)||[])] }, faq:{ ...base.faq, ...(c.faq||{}), itens:[...((c.faq&&c.faq.itens)||[])] }, estilo:{ ...base.estilo, ...(c.estilo||{}) }, textos:{ ...base.textos, ...(c.textos||{}) },
     planos:Array.isArray(c.planos) ? c.planos : [], links:Array.isArray(c.links) ? c.links : [], redes:{ ...base.redes, ...(c.redes||{}) },
     ofertas:{ bump:{ ...base.ofertas.bump, ...(c.ofertas?.bump||{}) }, upsell:{ ...base.ofertas.upsell, ...(c.ofertas?.upsell||{}) }, downsell:{ ...base.ofertas.downsell, ...(c.ofertas?.downsell||{}) }, entregavel:{ ...base.ofertas.entregavel, ...(c.ofertas?.entregavel||{}) } } };
   if(config.tipo === 'bio'){
@@ -11608,14 +11632,51 @@ function telaBotSet(id){ const e = STATE.telaEd; e.bot_id = id; e.config.planos 
 function telaPlanoToggle(id, on){
   const e = STATE.telaEd; const l = e.config.planos;
   const i = l.findIndex(p => p.plan_id === id);
-  if(on && i < 0 && l.length < 8) l.push({ plan_id:id, rotulo:'', destaque:false });
-  if(!on && i >= 0) l.splice(i, 1);
+  if(on){
+    if(i < 0){ if(l.length < 8) l.push({ plan_id:id, rotulo:'', destaque:false }); }
+    else if(l[i].oculto) l[i].oculto = false;
+  } else if(i >= 0){
+    // plano que também está no Combo continua valendo para o pagamento, só some da lista de Assinaturas
+    if((e.config.combo.plano_ids || []).includes(id)) l[i].oculto = true; else l.splice(i, 1);
+  }
+  e.sujo = true; render();
+}
+/* Combo: o dono escolhe até 4 planos. Um plano só do combo fica na lista da página como "oculto" (o pagamento só aceita planos dessa lista) */
+function telaComboPlano(id, on){
+  const e = STATE.telaEd; const cb = e.config.combo; const l = e.config.planos;
+  cb.plano_ids = Array.isArray(cb.plano_ids) ? cb.plano_ids : [];
+  const i = cb.plano_ids.indexOf(id);
+  if(on){
+    if(i >= 0) return;
+    if(cb.plano_ids.length >= 4){ toast('O combo aceita até 4 planos', 'warn'); render(); return; }
+    if(!l.some(x => x.plan_id === id)){
+      if(l.length >= 8){ toast('A página aceita até 8 planos no total', 'warn'); render(); return; }
+      l.push({ plan_id:id, rotulo:'', destaque:false, oculto:true });
+    }
+    cb.plano_ids.push(id);
+  } else {
+    if(i >= 0) cb.plano_ids.splice(i, 1);
+    const k = l.findIndex(x => x.plan_id === id && x.oculto); if(k >= 0) l.splice(k, 1);
+  }
   e.sujo = true; render();
 }
 function telaPlanoRotulo(id, v){ const p = STATE.telaEd.config.planos.find(x => x.plan_id === id); if(p){ p.rotulo = String(v).slice(0, 60); STATE.telaEd.sujo = true; telaPreviaDeb(); } }
 function telaPlanoDestaque(id){ const l = STATE.telaEd.config.planos; l.forEach(p => p.destaque = (p.plan_id === id) ? !p.destaque : false); STATE.telaEd.sujo = true; render(); }
+/* Promoções: cada plano escolhido pode ir para o grupo "Promoções". Sem nenhuma escolha salva, vale o automático (1º fora, demais dentro). */
+function telaPromoEf(l){
+  const explicito = l.some(x => !x.oculto && typeof x.promo === 'boolean');
+  let v = -1;
+  return l.map(x => { if(x.oculto) return false; v++; return explicito ? x.promo === true : v >= 1; });
+}
+function telaPlanoPromo(id){
+  const l = STATE.telaEd.config.planos; const ef = telaPromoEf(l);
+  l.forEach((x, i) => { x.promo = ef[i]; });
+  const i = l.findIndex(x => x.plan_id === id); if(i < 0) return;
+  l[i].promo = !l[i].promo; STATE.telaEd.sujo = true; render();
+}
 function telaPlanoMover(id, dir){
-  const l = STATE.telaEd.config.planos; const i = l.findIndex(p => p.plan_id === id); const j = i + dir;
+  const l = STATE.telaEd.config.planos; const i = l.findIndex(p => p.plan_id === id); let j = i + dir;
+  while(l[j] && l[j].oculto) j += dir;
   if(i < 0 || j < 0 || j >= l.length) return;
   [l[i], l[j]] = [l[j], l[i]]; STATE.telaEd.sujo = true; render();
 }
@@ -11636,6 +11697,62 @@ async function telaUpload(campo, input){
   if(campo === 'presell.imagem') STATE.telaEd.config.presell.imagem = data.publicUrl; else if(campo === 'presell.botFoto') STATE.telaEd.config.presell.botFoto = data.publicUrl; else STATE.telaEd.config.perfil[campo] = data.publicUrl;
   STATE.telaEd.sujo = true; render();
 }
+function telaVisualDegrade(on){ const e = STATE.telaEd; if(!e) return; e.config.estilo.degrade = !!on; if(on){ e.config.estilo.tema = 'claro'; e.config.estilo.cor = '#f68d3d'; } e.sujo = true; render(); }
+/* Mídias, combo e FAQ da página de venda */
+async function telaMidiaUpload(input){
+  const e = STATE.telaEd; if(!e) return;
+  const lista = Array.from(input.files || []); if(!lista.length) return;
+  const itens = e.config.midias.itens;
+  const vagas = 12 - itens.length;
+  if(vagas <= 0){ toast('Máximo de 12 itens', 'warn'); input.value = ''; return; }
+  const uid = STATE.currentUser?.id || 'anon';
+  let ok = 0;
+  toast('Enviando…');
+  for(const file of lista.slice(0, vagas)){
+    if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); continue; }
+    if(file.size > 5 * 1024 * 1024){ toast('Cada imagem precisa ter até 5 MB', 'danger'); continue; }
+    const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
+    const caminho = `${uid}/tela-m-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+    if(error){ console.error(error); toast('Erro ao enviar uma imagem', 'danger'); continue; }
+    itens.push({ url: sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl, tipo:'foto', duracao:'', vip:false }); ok++;
+  }
+  input.value = '';
+  if(ok){ e.sujo = true; render(); }
+}
+async function telaVideoUpload(input){
+  const e = STATE.telaEd; const file = input.files?.[0]; if(!e || !file) return;
+  if(!/^video\/(mp4|webm|quicktime)$/.test(file.type)){ toast('Envie um vídeo MP4, WebM ou MOV', 'danger'); input.value = ''; return; }
+  if(file.size > 30 * 1024 * 1024){ toast('O vídeo precisa ter até 30 MB. Use um trecho curto de prévia', 'danger'); input.value = ''; return; }
+  const uid = STATE.currentUser?.id || 'anon';
+  const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4';
+  const caminho = `${uid}/tela-v-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  toast('Enviando vídeo…');
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  input.value = '';
+  if(error){ console.error(error); toast('Erro ao enviar o vídeo', 'danger'); return; }
+  e.config.postVideo.url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
+  e.config.postVideo.ativo = true; e.sujo = true; render();
+}
+async function telaMidiaClipe(i, input){
+  const e = STATE.telaEd; const it = e?.config.midias.itens[i]; const file = input.files?.[0]; if(!it || !file) return;
+  if(!/^video\/(mp4|webm|quicktime)$/.test(file.type)){ toast('Envie um vídeo MP4, WebM ou MOV', 'danger'); input.value = ''; return; }
+  if(file.size > 30 * 1024 * 1024){ toast('O clipe precisa ter até 30 MB. Use um trecho curto de prévia', 'danger'); input.value = ''; return; }
+  const uid = STATE.currentUser?.id || 'anon';
+  const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4';
+  const caminho = `${uid}/tela-c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  toast('Enviando clipe…');
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  input.value = '';
+  if(error){ console.error(error); toast('Erro ao enviar o clipe', 'danger'); return; }
+  it.clipe = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; e.sujo = true; render();
+}
+function telaMidiaSet(i, campo, v){ const it = STATE.telaEd.config.midias.itens[i]; if(!it) return; it[campo] = v; STATE.telaEd.sujo = true; telaPreviaDeb(); }
+function telaMidiaDel(i){ STATE.telaEd.config.midias.itens.splice(i, 1); STATE.telaEd.sujo = true; render(); }
+function telaComboItens(v){ STATE.telaEd.config.combo.itens = String(v).split('\n').map(x => x.trim()).filter(Boolean).slice(0, 8); STATE.telaEd.sujo = true; telaPreviaDeb(); }
+function telaFaqAdd(){ const l = STATE.telaEd.config.faq.itens; if(l.length >= 8){ toast('Máximo de 8 perguntas', 'warn'); return; } l.push({ p:'', r:'' }); STATE.telaEd.sujo = true; render(); }
+function telaFaqDel(i){ STATE.telaEd.config.faq.itens.splice(i, 1); STATE.telaEd.sujo = true; render(); }
+function telaFaqSet(i, campo, v){ const it = STATE.telaEd.config.faq.itens[i]; if(!it) return; it[campo] = v; STATE.telaEd.sujo = true; telaPreviaDeb(); }
 /* prévia: o mesmo arquivo que a página pública usa (tela-render.js), dentro de um quadro sem scripts */
 let _telaMod = null, _telaT = null;
 async function telaRenderizador(){
@@ -11648,12 +11765,19 @@ function telaDados(){
   const e = STATE.telaEd;
   const planos = (e.config.planos || []).map(x => {
     const p = (STATE.plans || []).find(q => q.id === x.plan_id && q.status === 'active');
-    return p ? { id:p.id, name:p.name, price:p.price, duration_days:p.durationDays, rotulo:x.rotulo, destaque:x.destaque } : null;
+    return p ? { id:p.id, name:p.name, price:p.price, duration_days:p.durationDays, rotulo:x.rotulo, destaque:x.destaque, promo:(typeof x.promo === 'boolean' ? x.promo : null), oculto:x.oculto === true } : null;
   }).filter(Boolean);
-  const ob = e.config.ofertas?.bump;
-  const bp = ob?.ativo ? (STATE.plans || []).find(q => q.id === ob.plan_id && q.status === 'active') : null;
-  const bump = bp ? { plan_id:bp.id, nome:bp.name, preco:Math.max(0.01, Math.round(Number(bp.price) * (1 - (Number(ob.desconto) || 0) / 100) * 100) / 100), texto:ob.texto || '' } : null;
-  return { slug:e.slug, nome:e.nome, config:e.config, bump, bot:{ username:(STATE.bots||[]).find(b => b.id === e.bot_id)?.username }, planos, cta:'tela-' + e.slug };
+  // extras do pagamento: order bump sempre; upsell e downsell só se o dono ligou "mostrar no pagamento da página"
+  const extras = [];
+  for(const tipo of ['bump','upsell','downsell']){
+    const ob = e.config.ofertas?.[tipo];
+    if(!ob?.ativo || (tipo !== 'bump' && ob.naPagina !== true)) continue;
+    const bp = (STATE.plans || []).find(q => q.id === ob.plan_id && q.status === 'active');
+    if(!bp || extras.some(x => x.plan_id === bp.id)) continue;
+    extras.push({ tipo, plan_id:bp.id, nome:bp.name, preco:Math.max(0.01, Math.round(Number(bp.price) * (1 - (Number(ob.desconto) || 0) / 100) * 100) / 100), texto:ob.texto || '', preco_original:Number(bp.price), desconto:Number(ob.desconto) || 0, selo:String(ob.selo || '').slice(0, 20) });
+  }
+  const bump = extras.find(x => x.tipo === 'bump') || null;
+  return { slug:e.slug, nome:e.nome, config:e.config, bump, extras, bot:{ username:(STATE.bots||[]).find(b => b.id === e.bot_id)?.username }, planos, cta:'tela-' + e.slug };
 }
 async function telaAtualizarPrevia(){
   const fr = document.getElementById('tela-previa'); if(!fr || !STATE.telaEd) return;
@@ -11726,20 +11850,24 @@ function telaForm(e){
   if(e.aba === 'planos'){
     const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
     const escolhidos = c.planos;
+    const visiveis = escolhidos.filter(x => !x.oculto);
+    const promoEf = telaPromoEf(escolhidos);
     const linhas = lista.map(p => {
-      const sel = escolhidos.find(x => x.plan_id === p.id);
+      const sel = escolhidos.find(x => x.plan_id === p.id && !x.oculto);
       const pos = escolhidos.findIndex(x => x.plan_id === p.id);
+      const posV = visiveis.findIndex(x => x.plan_id === p.id);
       return `<div class="tela-plano ${sel ? 'on' : ''}">
         <label class="tela-plano-topo"><input type="checkbox" class="tgl" ${sel ? 'checked' : ''} onchange="telaPlanoToggle('${p.id}', this.checked)" />
           <span><b>${esc(p.name)}</b><small>${esc(moeda(p.price))} · ${p.durationDays ? p.durationDays + ' dias' : 'vitalício'}</small></span></label>
         ${sel ? `<div class="tela-plano-ops"><input value="${esc(sel.rotulo)}" placeholder="Nome no botão (opcional)" maxlength="60" oninput="telaPlanoRotulo('${p.id}', this.value)" />
           <button type="button" class="btn btn-sm ${sel.destaque ? 'btn-primary' : 'btn-ghost'}" onclick="telaPlanoDestaque('${p.id}')">Mais escolhido</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', -1)" ${pos === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', 1)" ${pos === escolhidos.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button></div>` : ''}
+          <button type="button" class="btn btn-sm ${promoEf[pos] ? 'btn-primary' : 'btn-ghost'}" onclick="telaPlanoPromo('${p.id}')" title="Põe este plano dentro do grupo Promoções">${promoEf[pos] ? 'Em Promoções ✓' : 'Em Promoções'}</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', -1)" ${posV === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="telaPlanoMover('${p.id}', 1)" ${posV === visiveis.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button></div>` : ''}
       </div>`;
     }).join('');
     return `<h2 class="tela-h">Planos</h2><div class="space-y-4">
-      ${lista.length ? `<p class="text-[12px]" style="color:var(--text-dim)">Escolha os planos que aparecem na página. O preço vem do cadastro de Planos, então muda sozinho se você mudar lá.</p><div class="space-y-2">${linhas}</div>`
+      ${lista.length ? `<p class="text-[12px]" style="color:var(--text-dim)">Escolha os planos que aparecem na página. O preço vem do cadastro de Planos, então muda sozinho se você mudar lá. Em cada plano, “Em Promoções” manda ele para o grupo “Promoções” da página; os outros ficam em “Assinaturas”.</p><div class="space-y-2">${linhas}</div>`
         : `<p class="text-[13px]" style="color:var(--warn)">Este bot ainda não tem plano ativo. Crie um em Planos para ele aparecer aqui. Sem plano, a página mostra um único botão.</p>`}
       <div class="grid gap-4 sm:grid-cols-2">${telaCampoTxt('Título da seção', 'textos.planos', c.textos.planos, 'maxlength="40"')}${telaCampoTxt('Botão (se não houver planos)', 'botao', c.botao, 'maxlength="40"')}</div>
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Benefícios (um por linha, até 6)</label>
@@ -11760,6 +11888,105 @@ function telaForm(e){
       <button type="button" class="btn btn-sm btn-ghost" onclick="telaLinkAdd()"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar link</button>
       ${c.tipo === 'bio' ? `${switchLinha('Botão para o bot no Telegram', 'Mostra um botão em destaque que leva o lead para o seu bot (o clique entra na contagem da tela)', 'tela-bio-cta', !!c.bioCta, "telaSet('bioCta', this.checked); render()")}${c.bioCta ? telaCampoTxt('Texto do botão', 'botao', c.botao, 'maxlength="40"') : ''}` : telaCampoTxt('Título da seção', 'textos.links', c.textos.links, 'maxlength="40"')}</div>`;
   }
+  if(e.aba === 'video'){
+    const v = c.postVideo;
+    return `<h2 class="tela-h">Vídeo no post bloqueado</h2><div class="space-y-4">
+      <p class="text-[12px]" style="color:var(--text-dim)">Coloca um vídeo curto no lugar do cadeado, logo abaixo das abas. Ele toca sem som, em repetição, e ao tocar nele a pessoa vai para o pagamento. Os contadores ficam por cima do vídeo.</p>
+      <p class="text-[11.5px]" style="color:var(--warn)">Atenção: o vídeo enviado fica público no endereço da página. Envie só uma prévia curta (até 30 MB), nunca o conteúdo pago de verdade.</p>
+      ${switchLinha('Mostrar o vídeo no lugar do cadeado', 'Desligado, a página mostra o cadeado de sempre', 'tela-pv', !!v.ativo, "telaSet('postVideo.ativo', this.checked); render()")}
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Vídeo (MP4, WebM ou MOV)</label>
+        ${v.url ? `<video src="${esc(v.url)}#t=0.1" muted playsinline controls preload="metadata" style="width:100%;max-height:260px;border-radius:10px;background:#000;margin-bottom:8px"></video>` : ''}
+        <label class="btn btn-sm btn-ghost" style="cursor:pointer"><i data-lucide="video" style="width:12px;height:12px"></i> ${v.url ? 'Trocar vídeo' : 'Enviar vídeo'}
+          <input type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="telaVideoUpload(this)" /></label>
+        ${v.url ? `<button type="button" class="btn btn-sm btn-danger-ghost" style="margin-left:6px" onclick="telaSet('postVideo.url',''); telaSet('postVideo.ativo', false); render()">Remover</button>` : ''}</div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Ou cole o endereço (https) de um vídeo</label>
+        <input class="w-full" value="${esc(v.url || '')}" placeholder="https://…/video.mp4" oninput="telaSet('postVideo.url', this.value)" onchange="render()" /></div>
+      ${switchLinha('Desfocar o vídeo', 'Deixa o vídeo borrado, como conteúdo ainda bloqueado', 'tela-pv-bl', !!v.borrar, "telaSet('postVideo.borrar', this.checked); render()")}
+    </div>`;
+  }
+  if(e.aba === 'midias'){
+    const m = c.midias;
+    const planosSel = (c.planos || []).filter(x => !x.oculto).map(x => (STATE.plans || []).find(q => q.id === x.plan_id)).filter(Boolean);
+    return `<h2 class="tela-h">Mídias</h2><div class="space-y-4">
+      <p class="text-[12px]" style="color:var(--text-dim)">Uma grade de prévias com filtros (Todos, Fotos, Vídeos, Pagos). Itens marcados como VIP aparecem borrados e, ao tocar, abrem o pagamento.</p>
+      <p class="text-[11.5px]" style="color:var(--warn)">Atenção: toda imagem enviada aqui fica pública no endereço da página. Para itens VIP, envie só uma prévia (pode ser a foto já borrada), nunca o conteúdo pago de verdade.</p>
+      ${switchLinha('Mostrar grade na página', 'Aparece abaixo do perfil, depois das abas', 'tela-mid', !!m.ativo, "telaSet('midias.ativo', this.checked); render()")}
+      ${m.ativo ? `
+      ${telaCampoTxt('Título da seção', 'midias.titulo', m.titulo, 'maxlength="40" placeholder="Conteúdo"')}
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Plano que o toque em item VIP seleciona</label>
+        <select class="w-full" onchange="telaSet('midias.plano_id', this.value)"><option value="">Automático (o “mais escolhido” ou o primeiro)</option>
+          ${planosSel.map(p => `<option value="${p.id}" ${p.id === m.plano_id ? 'selected' : ''}>${esc(p.name)} · ${esc(moeda(p.price))}</option>`).join('')}</select></div>
+      <div class="space-y-3">${m.itens.map((it, i) => `
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><img src="${esc(it.url)}" alt="" style="width:44px;height:58px;object-fit:cover;border-radius:8px;flex:0 0 auto" />
+          <select onchange="telaMidiaSet(${i}, 'tipo', this.value); render()"><option value="foto" ${it.tipo !== 'video' ? 'selected' : ''}>Foto</option><option value="video" ${it.tipo === 'video' ? 'selected' : ''}>Vídeo</option></select>
+          ${it.tipo === 'video' ? `<input value="${esc(it.duracao || '')}" placeholder="0:38" maxlength="8" style="max-width:80px" oninput="telaMidiaSet(${i}, 'duracao', this.value)" />` : ''}
+          ${it.tipo === 'video' ? `<div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><input style="flex:1 1 180px;min-width:0" value="${esc(it.clipe || '')}" placeholder="Vídeo de prévia (https…) — opcional" oninput="telaMidiaSet(${i}, 'clipe', this.value)" />
+            <label class="btn btn-sm btn-ghost" style="cursor:pointer">${it.clipe ? 'Trocar clipe' : 'Enviar clipe'}<input type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="telaMidiaClipe(${i}, this)" /></label></div>` : ''}
+          <label class="flex items-center gap-1.5 text-[12px]"><input type="checkbox" class="tgl" ${it.vip ? 'checked' : ''} onchange="telaMidiaSet(${i}, 'vip', this.checked)" /> VIP</label>
+          <button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaMidiaDel(${i})" aria-label="Remover"><i data-lucide="x" style="width:12px;height:12px"></i></button></div>`).join('')}</div>
+      <label class="btn btn-sm btn-ghost" style="cursor:pointer"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar imagens (${m.itens.length}/12)
+        <input type="file" accept="image/*" multiple hidden onchange="telaMidiaUpload(this)" /></label>
+      <p class="text-[10.5px]" style="color:var(--text-faint)">Para vídeo, envie a imagem de capa e escreva a duração real. Se quiser que o toque no vídeo abra um player, adicione um clipe de prévia (até 30 MB, fica público). Fotos não são clicáveis. Imagens de até 5 MB.</p>` : ''}
+    </div>`;
+  }
+  if(e.aba === 'combo'){
+    const cb = c.combo;
+    const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
+    const ids = cb.plano_ids || [];
+    return `<h2 class="tela-h">Combo</h2><div class="space-y-4">
+      <p class="text-[12px]" style="color:var(--text-dim)">Um bloco no fim da página com a lista do que está incluído e botões que abrem o pagamento dos planos que você escolher. O preço vem do cadastro de Planos.</p>
+      ${switchLinha('Mostrar combo', 'Só aparece se o bot tiver ao menos um plano ativo', 'tela-cb', !!cb.ativo, "telaSet('combo.ativo', this.checked); render()")}
+      ${cb.ativo ? `
+      ${telaCampoTxt('Título', 'combo.titulo', cb.titulo, 'maxlength="50"')}
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">O que está incluído (um por linha, até 8)</label>
+        <textarea class="w-full" rows="5" maxlength="700" oninput="telaComboItens(this.value)" placeholder="Escreva só o que você realmente entrega">${esc((cb.itens || []).join('\n'))}</textarea></div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Planos que aparecem no combo (até 4)</label>
+        <div class="space-y-2">${lista.map(p => `<label class="tela-plano ${ids.includes(p.id) ? 'on' : ''}" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" class="tgl" ${ids.includes(p.id) ? 'checked' : ''} onchange="telaComboPlano('${p.id}', this.checked)" />
+          <span><b>${esc(p.name)}</b> <small>${esc(moeda(p.price))} · ${p.durationDays ? p.durationDays + ' dias' : 'vitalício'}</small></span></label>`).join('')}</div>
+        ${lista.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Este bot ainda não tem plano ativo.</p>'}
+        <button type="button" class="btn btn-sm btn-ghost mt-2" onclick="openModal('addPlan', { botId:'${e.bot_id || ''}' })"><i data-lucide="plus" style="width:12px;height:12px"></i> Criar novo plano</button>
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Qualquer plano ativo deste bot serve, mesmo que ele não esteja na lista de Assinaturas da página. Com um plano só, o botão usa o texto abaixo; com vários, cada botão mostra o nome do plano. Sem nenhum marcado, vale o “mais escolhido” ou o primeiro.</p></div>
+      ${telaCampoTxt('Texto do botão (quando há um plano só)', 'combo.botao', cb.botao, 'maxlength="40"')}` : ''}
+    </div>`;
+  }
+  if(e.aba === 'faq'){
+    const f = c.faq;
+    return `<h2 class="tela-h">FAQ</h2><div class="space-y-4">
+      <p class="text-[12px]" style="color:var(--text-dim)">Perguntas que costumam fazer a pessoa desistir (sigilo na fatura, quando o acesso chega, como cancelar, garantia). Escreva respostas que sejam verdadeiras para o seu negócio. Pergunta sem resposta não aparece.</p>
+      ${switchLinha('Mostrar FAQ', 'Aparece no fim da página', 'tela-faq', !!f.ativo, "telaSet('faq.ativo', this.checked); render()")}
+      ${f.ativo ? `
+      ${telaCampoTxt('Título', 'faq.titulo', f.titulo, 'maxlength="50"')}
+      <div class="space-y-3">${f.itens.map((it, i) => `
+        <div class="space-y-2" style="border:1px solid var(--border);border-radius:10px;padding:10px">
+          <div class="flex gap-2"><input class="w-full" value="${esc(it.p)}" placeholder="Pergunta" maxlength="120" oninput="telaFaqSet(${i}, 'p', this.value)" />
+            <button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaFaqDel(${i})" aria-label="Remover"><i data-lucide="x" style="width:12px;height:12px"></i></button></div>
+          <textarea class="w-full" rows="3" maxlength="500" placeholder="Resposta" oninput="telaFaqSet(${i}, 'r', this.value)">${esc(it.r)}</textarea></div>`).join('')}</div>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="telaFaqAdd()"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar pergunta</button>` : ''}
+    </div>`;
+  }
+  if(e.aba === 'popup'){
+    const pp = c.popup || (c.popup = { ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 });
+    const escolhidos = (c.planos || []).filter(x => !x.oculto).map(x => (STATE.plans || []).find(q => q.id === x.plan_id)).filter(Boolean);
+    return `<h2 class="tela-h">Popup de saída</h2><div class="space-y-4">
+      <p class="text-[12px]" style="color:var(--text-dim)">Uma janela que aparece uma vez por visita quando a pessoa vai sair da página (no computador) ou depois de alguns segundos (no celular). O botão escolhe um plano e abre o pagamento.</p>
+      ${switchLinha('Ativar popup', 'Só aparece se a página tiver ao menos um plano', 'tela-popup', !!pp.ativo, "telaSet('popup.ativo', this.checked); render()")}
+      ${pp.ativo ? switchLinha('Mostrar em toda visita', 'Ligado: aparece toda vez que a pessoa entra no link (e de novo ao recarregar). Desligado: uma vez por visita', 'tela-popup-sempre', pp.sempre === true, "telaSet('popup.sempre', this.checked)") : ''}
+      ${pp.ativo ? `
+      ${telaCampoTxt('Título', 'popup.titulo', pp.titulo, 'maxlength="80" placeholder="Espera um minuto!"')}
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Texto</label>
+        <textarea class="w-full" rows="3" maxlength="240" oninput="telaSet('popup.texto', this.value)" placeholder="Escreva só uma condição que exista de verdade, como o plano que mais compensa.">${esc(pp.texto)}</textarea></div>
+      <div class="grid gap-4 sm:grid-cols-2">${telaCampoTxt('Texto do botão', 'popup.botao', pp.botao, 'maxlength="40"')}${telaCampoTxt('Texto de dispensar', 'popup.dispensar', pp.dispensar, 'maxlength="40"')}</div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Plano que o botão seleciona</label>
+        <select class="w-full" onchange="telaSet('popup.plano_id', this.value)">
+          <option value="">Automático (o “mais escolhido” ou o primeiro)</option>
+          ${escolhidos.map(p => `<option value="${p.id}" ${p.id === pp.plano_id ? 'selected' : ''}>${esc(p.name)} · ${esc(moeda(p.price))}</option>`).join('')}
+        </select>
+        ${escolhidos.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Escolha os planos na etapa Planos.</p>'}</div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">No celular, abrir depois de (segundos)</label>
+        <input class="w-full" inputmode="numeric" value="${esc(pp.segundos)}" oninput="telaSet('popup.segundos', Math.min(120, parseInt(this.value.replace(/\\D/g,''), 10) || 0))" placeholder="25" />
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Use 0 para não abrir sozinho no celular. No computador ele abre quando o mouse sai pelo topo.</p></div>` : ''}
+    </div>`;
+  }
   if(e.aba === 'pixel'){
     const okM = !c.pixel.meta || /^\d{8,20}$/.test(c.pixel.meta.trim()); const okT = !c.pixel.tiktok || /^[A-Za-z0-9]{8,30}$/.test(c.pixel.tiktok.trim());
     return `<h2 class="tela-h">Pixel</h2><div class="space-y-4">
@@ -11772,8 +11999,8 @@ function telaForm(e){
     const k = e.aba, o = c.ofertas[k];
     const info = {
       bump:     ['Order bump', 'Quando o lead escolhe um plano, o bot oferece um extra por um preço especial antes de gerar o PIX. Se ele aceitar, paga um PIX só com os dois e recebe os dois acessos.', 'Aproveite: adicione {plano} por apenas {valor}.'],
-      upsell:   ['Upsell', 'Logo depois que o pagamento é confirmado, o bot oferece outro plano por um preço especial.', 'Oferta especial só para você: {plano} por apenas {valor}.'],
-      downsell: ['Downsell', 'Só aparece se o lead recusar o upsell: uma segunda chance, normalmente mais barata. Precisa do upsell ativo.', 'Última chance: {plano} por apenas {valor}.'],
+      upsell:   ['Upsell', 'Logo depois que o pagamento é confirmado, o bot oferece outro plano por um preço especial no Telegram. Se quiser, ele também aparece como cartão marcável no pagamento da página.', 'Oferta especial só para você: {plano} por apenas {valor}.'],
+      downsell: ['Downsell', 'No Telegram, só aparece se o lead recusar o upsell: uma segunda chance, normalmente mais barata (precisa do upsell ativo). Se quiser, também aparece como cartão marcável no pagamento da página, sem depender do upsell.', 'Última chance: {plano} por apenas {valor}.'],
     }[k];
     const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
     const sel = lista.find(p => p.id === o.plan_id);
@@ -11787,10 +12014,24 @@ function telaForm(e){
           <option value="">Escolha um plano</option>
           ${lista.map(p => `<option value="${p.id}" ${p.id === o.plan_id ? 'selected' : ''}>${esc(p.name)} · ${esc(moeda(p.price))}</option>`).join('')}
         </select>
-        ${lista.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Este bot não tem plano ativo. Crie um em Planos.</p>'}</div>
+        ${lista.length ? '' : '<p class="text-[11px] mt-1" style="color:var(--warn)">Este bot não tem plano ativo. Crie um em Planos.</p>'}
+        ${(() => {
+          if(!o.plan_id) return '';
+          const ordem = ['bump','upsell','downsell'], rots = { bump:'Order bump', upsell:'Upsell', downsell:'Downsell' };
+          const igual = ordem.slice(0, ordem.indexOf(k)).find(j => c.ofertas[j].ativo && c.ofertas[j].plan_id === o.plan_id && (j === 'bump' || c.ofertas[j].naPagina === true));
+          const vendido = (c.planos || []).some(x => x.plan_id === o.plan_id && !x.oculto);
+          const av = [];
+          if(igual && (k === 'bump' || o.naPagina)) av.push('Esse plano já aparece no pagamento como ' + rots[igual] + '. Um mesmo plano vira um cartão só, então este não vai aparecer na página.');
+          else if(vendido && (k === 'bump' || o.naPagina)) av.push('Esse plano também está à venda nesta tela: quem escolher ele não vê este cartão.');
+          return av.map(t => `<p class="text-[11px] mt-1" style="color:var(--warn)">${esc(t)}</p>`).join('');
+        })()}</div>
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Desconto (%)</label>
         <input class="w-full" inputmode="numeric" value="${esc(o.desconto)}" oninput="telaOf('${k}','desconto',this.value)" onchange="render()" placeholder="0" />
         ${final !== null ? `<p class="text-[11px] mt-1" style="color:var(--text-faint)">O lead paga ${esc(moeda(final))}${Number(o.desconto) > 0 ? ` (de ${esc(moeda(sel.price))})` : ''}. Gateways têm valor mínimo por PIX.</p>` : ''}</div>
+      ${k !== 'bump' ? switchLinha('Mostrar também no pagamento da página', 'Vira um cartão marcável ao lado do plano (como o order bump). Quem marcar paga tudo num PIX só e recebe os acessos. O Telegram continua oferecendo, menos o que já foi comprado.', 'tela-of-np-' + k, !!o.naPagina, `telaOf('${k}','naPagina',this.checked); render()`) : ''}
+      ${k === 'bump' || o.naPagina ? `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Selo na página (opcional)</label>
+        <input class="w-full" maxlength="20" value="${esc(o.selo || '')}" oninput="telaOf('${k}','selo',this.value)" placeholder="Ex.: Mais popular" />
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Aparece no cartão do pagamento. Com desconto maior que 0, a página também mostra “X% OFF” e o preço antigo riscado, calculados do desconto real.</p></div>` : ''}
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Mensagem</label>
         <textarea class="w-full" rows="4" maxlength="600" oninput="telaOf('${k}','texto',this.value)" placeholder="${esc(info[2])}">${esc(o.texto)}</textarea>
         <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Use {plano} e {valor}. Em branco, vale o texto padrão acima.</p></div>` : ''}
@@ -11809,7 +12050,7 @@ function telaForm(e){
     </div>`;
   }
   if(e.aba === 'publicar'){
-    const ps = c.planos.map(x => (STATE.plans || []).find(p => p.id === x.plan_id)).filter(Boolean);
+    const ps = c.planos.filter(x => !x.oculto).map(x => (STATE.plans || []).find(p => p.id === x.plan_id)).filter(Boolean);
     const okSlug = /^[a-z0-9-]{3,40}$/.test(e.slug);
     const item = (ok, txt, aba) => `<button type="button" class="tela-chk ${ok ? 'ok' : ''}" onclick="telaAba('${aba}')"><span>${ok ? '✓' : '!'}</span>${txt}</button>`;
     return `<h2 class="tela-h">Publicar</h2><div class="space-y-4">
@@ -11827,6 +12068,11 @@ function telaForm(e){
       <button class="btn btn-primary" onclick="telaSalvar('${e.status === 'published' ? 'salvar' : 'publicar'}')" ${e.salvando ? 'disabled' : ''}><i data-lucide="send" style="width:14px;height:14px"></i> ${e.status === 'published' ? 'Salvar alterações' : 'Publicar tela'}</button></div>`;
   }
   return `<h2 class="tela-h">Aparência</h2><div class="space-y-4">
+    ${c.tipo === 'venda' ? `<div style="border:1px solid var(--border);border-radius:10px;padding:12px" class="space-y-3">
+      <div class="text-[12px]" style="color:var(--text-dim)">Visual claro com degradê: fundo creme, cartões brancos, botões de plano em degradê com o preço numa pílula, e a bio com “Ler mais”.</div>
+      <button type="button" class="btn btn-sm ${c.estilo.degrade ? 'btn-primary' : 'btn-ghost'}" onclick="telaVisualDegrade(${c.estilo.degrade ? 'false' : 'true'})">${c.estilo.degrade ? 'Visual degradê ligado (tocar para desligar)' : 'Aplicar visual claro com degradê'}</button></div>
+    ${switchLinha('Selo de verificado ao lado do nome', 'Vem ligado por padrão em todas as telas. Desligue se não quiser o selo', 'tela-vf', c.perfil.verificado !== false, "telaSet('perfil.verificado', this.checked); render()")}
+` : ''}
     <div><label class="mb-2 block text-[11px] font-medium" style="color:var(--text-dim)">Cor principal</label>
       <div class="tela-cores">${TELA_CORES.map(k => `<button type="button" class="${c.estilo.cor === k ? 'on' : ''}" style="background:${k}" onclick="telaSet('estilo.cor','${k}'); render()" aria-label="Cor ${k}"></button>`).join('')}</div></div>
     <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Tema da página</label>
@@ -12224,7 +12470,7 @@ async function telaSalvar(modo){
       const o = c.ofertas[k];
       if(o.ativo && !planosBot.some(p => p.id === o.plan_id)){ toast(rot + ': escolha o plano oferecido', 'warn'); telaAba(k); return; }
     }
-    if(c.ofertas.downsell.ativo && !c.ofertas.upsell.ativo){ toast('O downsell só aparece depois do upsell: ative o upsell', 'warn'); telaAba('upsell'); return; }
+    if(c.ofertas.downsell.ativo && !c.ofertas.upsell.ativo && c.ofertas.downsell.naPagina !== true){ toast('No Telegram o downsell só aparece depois do upsell: ative o upsell ou mostre o downsell no pagamento da página', 'warn'); telaAba('upsell'); return; }
     const ent = c.ofertas.entregavel;
     if(ent.ativo){
       ent.link = (ent.link || '').trim();
@@ -12478,14 +12724,14 @@ function pageAulas(){
   const com = STATE.comunidade || [];
   const comBloco = (com.length || adm) ? `<div class="space-y-3"><div class="flex items-center justify-between gap-3"><h2 class="font-display text-[15px] font-semibold">Comunidade</h2>
       ${adm ? `<button class="btn btn-sm btn-ghost" onclick="STATE.comForm = !STATE.comForm; render()">${STATE.comForm ? 'Fechar' : 'Gerenciar links'}</button>` : ''}</div>
-    ${com.length ? `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${com.map(l => `<a class="aula-com surface rounded-xl p-4" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" style="${l.ativo ? '' : 'opacity:.5'}">
+    ${com.length ? `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))">${com.map(l => `<a class="aula-com surface rounded-xl p-4" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" style="${l.ativo ? '' : 'opacity:.5'}">
         <i data-lucide="${esc(l.icone || 'users')}" style="width:20px;height:20px;color:var(--signal)"></i>
         <div class="min-w-0"><p class="text-[13.5px] font-medium">${esc(l.titulo)}</p>${l.descricao ? `<p class="text-[12px]" style="color:var(--text-dim)">${esc(l.descricao)}</p>` : ''}</div>
         <i data-lucide="external-link" style="width:14px;height:14px;color:var(--text-faint);margin-left:auto;flex-shrink:0"></i></a>`).join('')}</div>`
       : '<div class="surface rounded-xl p-5 text-[12.5px]" style="color:var(--text-faint)">Nenhum link ainda. Use Gerenciar links para adicionar o grupo da comunidade.</div>'}
     ${adm && STATE.comForm ? comAdmin() : ''}</div>` : '';
   const mods = aulaModulos().map(([nome, aulas], mi) => `<div class="space-y-3"><h2 class="font-display text-[15px] font-semibold flex items-center gap-2"><i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:16px;height:16px;color:var(--signal)"></i> ${esc(nome)}</h2>
-    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${aulas.map(a => { const ok = STATE.aulasProg.has(a.id); return `<button type="button" class="aula-card surface rounded-xl" onclick="aulaAbrir('${a.id}')">
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))">${aulas.map(a => { const ok = STATE.aulasProg.has(a.id); return `<button type="button" class="aula-card surface rounded-xl" onclick="aulaAbrir('${a.id}')">
       <div class="aula-capa m${mi % 3}" ${a.capa ? `style="background-image:url('${esc(a.capa)}');background-size:cover;background-position:center"` : ''}>${a.capa ? '' : `<i data-lucide="${AULA_ICONES[nome] || 'book-open'}" style="width:22px;height:22px"></i>`}${ok ? '<span class="aula-ok">✓</span>' : ''}${a.publicada ? '' : '<span class="aula-ok" style="background:var(--warn)">rascunho</span>'}</div>
       <div class="p-4 text-left"><p class="text-[13.5px] font-medium">${esc(a.titulo)}</p>${a.resumo ? `<p class="text-[12px] mt-1" style="color:var(--text-dim)">${esc(a.resumo)}</p>` : ''}</div></button>`; }).join('')}</div></div>`).join('');
   return `<div class="space-y-6 fade-in">${cab}${prog}${comBloco}${A.length ? mods : '<div class="surface rounded-xl p-8 text-center"><i data-lucide="graduation-cap" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i><p class="font-display text-[15px] font-semibold">As aulas chegam em breve</p></div>'}</div>`;
@@ -12495,7 +12741,7 @@ function comAdmin(){
   const L = STATE.comunidade || [];
   return `<div class="surface rounded-xl p-5 space-y-3">
     ${L.map(l => `<div class="flex items-center justify-between gap-3 text-[12.5px]"><span class="truncate"><b>${esc(l.titulo)}</b> · ${esc(l.url)}</span><button class="btn btn-sm btn-danger-ghost" onclick="comExcluir('${l.id}')"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div>`).join('')}
-    <div class="grid gap-2" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+    <div class="grid gap-2" style="grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))">
       <input id="com-t" class="w-full" maxlength="60" placeholder="Título (ex.: Comunidade no Telegram)" />
       <input id="com-u" class="w-full" inputmode="url" placeholder="https://t.me/..." />
       <input id="com-d" class="w-full" maxlength="160" placeholder="Descrição (opcional)" /></div>
@@ -12578,7 +12824,7 @@ function aulaEditor(){
   return `<div class="space-y-5 fade-in" style="max-width:760px">
     <div class="flex items-center justify-between gap-3"><h1 class="font-display text-[20px] font-semibold">${e.id ? 'Editar aula' : 'Nova aula'}</h1><button class="btn btn-sm btn-ghost" onclick="STATE.aulaEd=null; render()">Cancelar</button></div>
     <div class="surface rounded-xl p-5 space-y-3">
-      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))">
         <div>${rot('Módulo')}<input class="w-full" list="aula-mods" maxlength="60" value="${esc(e.modulo)}" oninput="aulaEdSet('modulo', this.value)" /><datalist id="aula-mods">${mods}</datalist></div>
         <div>${rot('Ordem')}<input class="w-full" type="number" value="${esc(e.ordem)}" oninput="aulaEdSet('ordem', this.value)" /></div></div>
       <div>${rot('Título')}<input class="w-full" maxlength="120" value="${esc(e.titulo)}" oninput="aulaEdSet('titulo', this.value)" /></div>
@@ -12647,7 +12893,7 @@ function pageMetas(){
   const cab = pageHeader('target', 'Metas e prêmios', 'Defina quanto quer faturar e o prêmio que você se dá ao bater. As vendas aparecem ao vivo.',
     `<button class="btn btn-primary" onclick="STATE.metaForm = !STATE.metaForm; render()"><i data-lucide="plus" style="width:14px;height:14px"></i> Nova meta</button>`);
   const form = STATE.metaForm ? `<div id="meta-form" class="surface rounded-xl p-5 space-y-3">
-    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))">
       <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="meta-nome" class="w-full" maxlength="80" placeholder="Ex.: Placa de 10 mil" /></div>
       <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Valor (R$)</label><input id="meta-valor" class="w-full" inputmode="decimal" placeholder="10000" /></div>
       <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Período</label>
@@ -12701,7 +12947,7 @@ function pageFinanceiro(){
   if(F === null) return `<div class="space-y-6 fade-in">${cab}${filtros}<p class="text-[13px]" style="color:var(--danger)">Não consegui carregar. Tente de novo.</p></div>`;
   const kpi = (r, v, s) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p>${s ? `<p class="text-[11.5px] mt-0.5" style="color:var(--text-faint)">${s}</p>` : ''}</div>`;
   const conv = F.gerados ? Math.round(F.pagos / F.gerados * 100) : 0;
-  const kpis = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+  const kpis = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))">
     ${kpi('Receita', moeda(F.receita), `${F.pagos} venda${F.pagos === 1 ? '' : 's'} paga${F.pagos === 1 ? '' : 's'}`)}
     ${kpi('Ticket médio', moeda(F.ticket))}
     ${kpi('Clientes', F.clientes)}
@@ -12720,7 +12966,7 @@ function pageFinanceiro(){
       <span class="text-[13px] truncate">${esc(x.nome)}</span>
       <span class="text-[13px] whitespace-nowrap"><b>${moeda(x.receita)}</b> <span style="color:var(--text-faint)">· ${x.pedidos}</span></span></div>`).join('') : `<p class="text-[12.5px]" style="color:var(--text-faint)">Sem dados.</p>`}</div>`;
   return `<div class="space-y-6 fade-in">${cab}${filtros}${kpis}${grafico}
-    <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${tabela('Por plano', F.planos)}${tabela('Por gateway', F.gateways)}${tabela('Por origem do cliente', F.origens)}</div></div>`;
+    <div class="grid gap-4" style="grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))">${tabela('Por plano', F.planos)}${tabela('Por gateway', F.gateways)}${tabela('Por origem do cliente', F.origens)}</div></div>`;
 }
 
 /* ---- Clientes: ranking de quem mais comprou (pedidos aprovados), com filtro de período e busca ---- */
@@ -12756,7 +13002,7 @@ function pageClientes(){
   const totalGeral = C.reduce((t, c) => t + c.total, 0);
   const recorrentes = C.filter(c => c.compras > 1).length;
   const kpi = (r, v) => `<div class="surface rounded-xl p-4"><p class="text-[12px]" style="color:var(--text-dim)">${r}</p><p class="font-display text-[20px] font-semibold mt-1">${v}</p></div>`;
-  const resumo = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+  const resumo = `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))">
     ${kpi('Clientes que compraram', C.length)}${kpi('Receita deles', moeda(totalGeral))}${kpi('Compraram mais de uma vez', C.length ? `${recorrentes} (${Math.round(recorrentes / C.length * 100)}%)` : '0')}</div>`;
   if(!C.length) return `<div class="space-y-6 fade-in">${cab}${filtros}<div class="surface rounded-xl p-10 text-center">
     <i data-lucide="users" style="width:34px;height:34px;color:var(--text-faint);margin:0 auto 14px"></i>
@@ -12853,7 +13099,7 @@ function pageEstoque(){
   const L = STATE.estoques;
   if(L === undefined) return `<div class="space-y-6 fade-in">${cab}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
   const form = STATE.estoqueForm ? `<div class="surface rounded-xl p-5 space-y-3">
-      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))">
         <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome</label><input id="est-nome" class="w-full" maxlength="60" placeholder="Ex.: Contas Netflix" /></div>
         <div><label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
           <select id="est-bot" class="w-full">${STATE.bots.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></div></div>
@@ -15420,7 +15666,7 @@ function pageRastreio(){
   return `
     ${pageHeader('link','Rastreio','Descubra qual anúncio traz venda de verdade', botao)}
 
-    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))">
       ${STATE.links.map(cartao).join('')}
     </div>
 
@@ -16138,8 +16384,7 @@ async function alternarPush(){
         user_id: userData?.user?.id,
         endpoint: j.endpoint,
         p256dh: j.keys.p256dh,
-        auth_key: j.keys.auth,
-        user_agent: navigator.userAgent,
+        auth: j.keys.auth,
       }, { onConflict: 'endpoint' });
       if(error) throw error;
       STATE.vendasNotif.pushAtivo = true;
