@@ -2575,6 +2575,58 @@ html:not([data-theme="azul"]) body #app-root table tbody tr:hover{background:rgb
 /* barra de baixo e "Mais" no celular */
 html:not([data-theme="azul"]) body #tabbar{background:rgba(6,11,24,.92) !important;border-top:1px solid rgba(130,165,235,.14) !important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 
+/* ===== Gráficos do Dashboard com movimento ===== */
+.orb-gr{position:relative}
+.orb-gr svg{overflow:visible}
+.orb-spark,.orb-onda,.orb-area{filter:drop-shadow(0 0 5px rgba(246,139,60,.35))}
+.orb-onda{filter:drop-shadow(0 0 6px rgba(100,150,255,.45))}
+.orb-fill{animation:orbFill 1.4s ease both}
+@keyframes orbFill{from{opacity:0}to{opacity:1}}
+.orb-luz{opacity:.9;animation:orbLuz 3.2s linear infinite;stroke-dashoffset:100}
+@keyframes orbLuz{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.orb-pt{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 0 var(--c);animation:orbPt 1.8s ease-out infinite;pointer-events:none}
+.orb-pt::after{content:"";position:absolute;inset:2px;border-radius:50%;background:#fff}
+@keyframes orbPt{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 70%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+html:not([data-theme="azul"]) body #app-root .orb-card{transition:border-color .25s ease,box-shadow .25s ease,transform .25s ease}
+html:not([data-theme="azul"]) body #app-root .orb-card:hover{border-color:rgba(120,170,255,.42) !important;box-shadow:0 0 0 1px rgba(120,170,255,.12),0 10px 34px rgba(20,60,180,.22) !important;transform:translateY(-1px)}
+.orb-anel circle:last-of-type{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.7,.2,1)}
+.orb-f-b i{transition:width 1s cubic-bezier(.2,.7,.2,1);box-shadow:0 0 10px rgba(246,139,60,.45)}
+@media (prefers-reduced-motion:reduce){.orb-luz,.orb-pt,.orb-fill{animation:none}.orb-luz{display:none}}
+
+/* ===== Tela de login no mesmo tema (azul-marinho, globo e vidro) ===== */
+html:not([data-theme="azul"]) #login-screen.lg-page{background:#050913}
+html:not([data-theme="azul"]) #login-screen .lg-visual{background:radial-gradient(60% 55% at 48% 50%,rgba(40,90,220,.28),transparent 70%),radial-gradient(40% 40% at 85% 15%,rgba(246,139,60,.10),transparent 70%),#050913}
+html:not([data-theme="azul"]) #login-screen .lg-visual img{display:none}
+html:not([data-theme="azul"]) #login-screen .lg-visual::after{background:linear-gradient(90deg,transparent 60%,rgba(5,9,19,.85) 92%,#050913)}
+.lg-orb{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto}
+.lg-orb canvas{width:min(82%,640px);aspect-ratio:1;display:block}
+.lg-orbita{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(120,170,255,.18);pointer-events:none}
+.lg-orbita.o1{width:min(92%,720px);aspect-ratio:1;transform:translate(-50%,-50%) rotateX(68deg);animation:lgGira 18s linear infinite;border-top-color:rgba(246,139,60,.55)}
+.lg-orbita.o2{width:min(100%,800px);aspect-ratio:1;transform:translate(-50%,-50%) rotateX(72deg) rotateZ(40deg);animation:lgGira2 26s linear infinite reverse;border-left-color:rgba(140,190,255,.5)}
+@keyframes lgGira{from{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(0)}to{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(360deg)}}
+@keyframes lgGira2{from{transform:translate(-50%,-50%) rotateX(72deg) rotateZ(40deg)}to{transform:translate(-50%,-50%) rotateX(72deg) rotateZ(400deg)}}
+.lg-chips{position:absolute;z-index:3;left:3.4vw;bottom:7%;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.lg-chips span{display:inline-flex;align-items:center;gap:9px;width:max-content;padding:8px 14px;border-radius:99px;background:rgba(10,20,46,.72);border:1px solid rgba(120,170,255,.22);color:#dbe6ff;font-size:12.5px;font-weight:600;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:lgChip .7s ease both}
+.lg-chips span:nth-child(2){animation-delay:.15s}.lg-chips span:nth-child(3){animation-delay:.3s}
+.lg-chips i{width:7px;height:7px;border-radius:50%;background:#f68b3c;box-shadow:0 0 10px #f68b3c}
+@keyframes lgChip{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html:not([data-theme="azul"]) #login-screen .lg-frase b{background:linear-gradient(100deg,#fff 10%,#bcd2ff 55%,#f68b3c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+html:not([data-theme="azul"]) #login-screen .lg-side{background:radial-gradient(ellipse at 76% 18%,rgba(60,110,240,.16),transparent 40%),#050913}
+html:not([data-theme="azul"]) #login-screen .lg-side::before,html:not([data-theme="azul"]) #login-screen .lg-side::after{background:linear-gradient(90deg,transparent,rgba(120,170,255,.55),transparent)}
+html:not([data-theme="azul"]) #login-screen .lg-card{border:1px solid rgba(120,170,255,.24);background:linear-gradient(180deg,rgba(22,40,84,.72),rgba(8,15,34,.86));box-shadow:0 24px 90px rgba(0,0,0,.55),0 0 60px rgba(40,90,220,.16),inset 0 1px 0 rgba(255,255,255,.05)}
+html:not([data-theme="azul"]) #login-screen .lg-input{background:rgba(6,12,30,.7);border-color:rgba(120,170,255,.18)}
+html:not([data-theme="azul"]) #login-screen .lg-input:-webkit-autofill{box-shadow:0 0 0 60px #0a1430 inset}
+html:not([data-theme="azul"]) #login-screen .lg-sub{color:#b9c6e4}
+@media (max-width:767px){
+  html:not([data-theme="azul"]) #login-screen .lg-visual{position:fixed;inset:0}
+  .lg-orb{align-items:start;padding-top:2vh}
+  .lg-orb canvas{width:min(78vw,340px)}
+  .lg-orbita,.lg-chips{display:none}
+  html:not([data-theme="azul"]) #login-screen .lg-visual::after{background:linear-gradient(180deg,transparent 0%,transparent 30%,rgba(5,9,19,.75) 46%,#050913 58%)}
+  html:not([data-theme="azul"]) #login-screen .lg-card{background:linear-gradient(180deg,rgba(22,40,84,.62),rgba(8,15,34,.82))}
+}
+@media (prefers-reduced-motion:reduce){.lg-orbita{animation:none}.lg-chips span{animation:none}}
+
 /* ===== Menu como barra de ícones (igual à foto) ===== */
 html:not([data-theme="azul"]) body #app-root #sidebar.collapsed{background:rgba(7,13,30,.9) !important;padding-left:10px !important;padding-right:10px !important}
 html:not([data-theme="azul"]) body #app-root #sidebar.collapsed .nav-item{width:46px;height:42px;margin:3px auto;border-radius:12px !important;border-left:0 !important;color:rgba(200,215,255,.62)}
@@ -2924,7 +2976,7 @@ function entradaDireta(){
 }catch(e){} })();
 function mostrarEntrada(forcar){
   const lp = document.getElementById('landing'), lg = document.getElementById('login-screen');
-  if(!lp || (!forcar && (entradaDireta() || window._pulouLanding))){ lg.style.display = 'grid'; return; }
+  if(!lp || (!forcar && (entradaDireta() || window._pulouLanding))){ lg.style.display = 'grid'; iniciarGloboLogin(); return; }
   const img = document.querySelector('#login-screen .lg-visual img');
   const alvo = document.getElementById('l-hero-img');
   if(img && alvo && !alvo.style.backgroundImage) alvo.style.backgroundImage = 'url("' + img.getAttribute('src') + '")';
@@ -2989,7 +3041,7 @@ function iniciarLanding(lp){
 function abrirLogin(cadastro){
   const lp = document.getElementById('landing'), lg = document.getElementById('login-screen');
   window._pulouLanding = true;
-  lp.style.display = 'none'; lg.style.display = 'grid';
+  lp.style.display = 'none'; lg.style.display = 'grid'; iniciarGloboLogin();
   if(typeof modoCadastro !== 'undefined' && !!modoCadastro !== !!cadastro) alternarModoLogin();
   const card = lg.querySelector('.lg-card');
   if(card && !document.getElementById('lg-voltar')) card.insertAdjacentHTML('beforebegin', '<a id="lg-voltar" onclick="voltarLanding()">← Voltar ao início</a>');
@@ -3002,6 +3054,8 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
   <section class="lg-visual" aria-hidden="true">
     <p class="lg-frase"><span>Rule</span><b>the World</b></p>
     <img src="/assets/login-falcao.webp" alt="">
+    <div class="lg-orb"><span class="lg-orbita o1"></span><span class="lg-orbita o2"></span><canvas id="globo-login"></canvas></div>
+    <div class="lg-chips"><span><i></i>Vendas em tempo real</span><span><i></i>PIX na hora</span><span><i></i>Acesso VIP automático</span></div>
   </section>
 
   <section class="lg-side">
@@ -4101,6 +4155,9 @@ function graficoReceita(serie){
     </svg>`;
 }
 
+// luz que corre pela linha (pathLength=100 deixa o tracejado independente do tamanho) + ponto pulsando no último valor
+const orbLuz = (d, cor, tag = 'path') => `<${tag} ${tag === 'path' ? `d="${d}"` : `points="${d}"`} pathLength="100" class="orb-luz" fill="none" stroke="${cor}" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 93" vector-effect="non-scaling-stroke"/>`;
+const orbPonto = (x, y, W, H, cor) => `<span class="orb-pt" style="left:${(x / W * 100).toFixed(1)}%;top:${(y / H * 100).toFixed(1)}%;--c:${cor}"></span>`;
 function orbOnda(vals){
   const n = vals.length; if(n < 2) return '';
   const W = 260, H = 54, max = Math.max(1, ...vals);
@@ -4109,7 +4166,7 @@ function orbOnda(vals){
   for(let i = 1; i < n; i++){ const [x0, y0] = p[i - 1], [x1, y1] = p[i], mx = (x0 + x1) / 2; d += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`; }
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="orb-onda" aria-hidden="true">
     <defs><linearGradient id="orbOnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8cff" stop-opacity=".45"/><stop offset="1" stop-color="#5b8cff" stop-opacity="0"/></linearGradient></defs>
-    <path d="${d} L${W},${H} L0,${H} Z" fill="url(#orbOnd)"/><path d="${d}" fill="none" stroke="#8fb3ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+    <path class="orb-fill" d="${d} L${W},${H} L0,${H} Z" fill="url(#orbOnd)"/><path d="${d}" fill="none" stroke="#8fb3ff" stroke-width="2" vector-effect="non-scaling-stroke"/>${orbLuz(d, '#e3ecff')}</svg>`.replace('<svg', '<div class="orb-gr"><svg') + orbPonto(p[n - 1][0], p[n - 1][1], W, H, '#8fb3ff') + '</div>';
 }
 function orbArea(serie){
   const n = (serie || []).length; if(n < 2) return '<div style="height:70px"></div>';
@@ -4119,7 +4176,7 @@ function orbArea(serie){
   for(let i = 1; i < n; i++){ const [x0, y0] = p[i - 1], [x1, y1] = p[i], mx = (x0 + x1) / 2; d += ` C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; }
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="orb-area" aria-hidden="true">
     <defs><linearGradient id="orbAr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--signal)" stop-opacity=".45"/><stop offset="1" stop-color="var(--signal)" stop-opacity="0"/></linearGradient></defs>
-    <path d="${d} L${W},${H} L0,${H} Z" fill="url(#orbAr)"/><path d="${d}" fill="none" stroke="var(--signal)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+    <path class="orb-fill" d="${d} L${W},${H} L0,${H} Z" fill="url(#orbAr)"/><path d="${d}" fill="none" stroke="var(--signal)" stroke-width="2" vector-effect="non-scaling-stroke"/>${orbLuz(d, '#ffe2c7')}</svg>`.replace('<svg', '<div class="orb-gr"><svg') + orbPonto(p[n - 1][0], p[n - 1][1], W, H, 'var(--signal)') + '</div>';
 }
 function orbAnel(pct){
   const v = Math.min(100, Math.max(0, pct || 0)), C = 2 * Math.PI * 34;
@@ -4135,8 +4192,8 @@ function orbSpark(serie){
   const pts = serie.map((p, i) => `${(i * W / (n - 1)).toFixed(1)},${(H - 4 - (p.v / max) * (H - 10)).toFixed(1)}`);
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="orb-spark" aria-hidden="true">
     <defs><linearGradient id="orbSpk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--signal)" stop-opacity=".35"/><stop offset="1" stop-color="var(--signal)" stop-opacity="0"/></linearGradient></defs>
-    <polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#orbSpk)"/>
-    <polyline points="${pts.join(' ')}" fill="none" stroke="var(--signal)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    <polygon class="orb-fill" points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#orbSpk)"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="var(--signal)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${orbLuz(pts.join(' '), '#ffe2c7', 'polyline')}</svg>`.replace('<svg', '<div class="orb-gr"><svg') + orbPonto(n > 1 ? W : 0, H - 4 - (serie[n - 1].v / max) * (H - 10), W, H, 'var(--signal)') + '</div>';
 }
 // capitais dos estados e centro aproximado dos países mais comuns (para os pontos do globo)
 const GEO_UF = { AC:[-9.97,-67.81], AL:[-9.67,-35.74], AP:[0.03,-51.07], AM:[-3.12,-60.02], BA:[-12.97,-38.5], CE:[-3.73,-38.52], DF:[-15.78,-47.93], ES:[-20.32,-40.34], GO:[-16.68,-49.25], MA:[-2.53,-44.3], MT:[-15.6,-56.1], MS:[-20.44,-54.65], MG:[-19.92,-43.94], PA:[-1.46,-48.5], PB:[-7.12,-34.86], PR:[-25.43,-49.27], PE:[-8.05,-34.88], PI:[-5.09,-42.8], RJ:[-22.91,-43.17], RN:[-5.79,-35.21], RS:[-30.03,-51.23], RO:[-8.76,-63.9], RR:[2.82,-60.67], SC:[-27.6,-48.55], SP:[-23.55,-46.63], SE:[-10.91,-37.07], TO:[-10.18,-48.33] };
@@ -4153,17 +4210,27 @@ function globoMarcas(){
   });
   return [...m.values()];
 }
+function carregarGlobo(cb){
+  if(window.Globo) return cb();
+  (window._globoFila = window._globoFila || []).push(cb);
+  if(window._globoCarregando) return;
+  window._globoCarregando = true;
+  const s = document.createElement('script'); s.src = '/assets/globo.js?v=2'; s.async = true;
+  s.onload = () => { (window._globoFila || []).splice(0).forEach(f => { try{ f(); }catch(e){ console.error('[globo]', e); } }); };
+  s.onerror = () => { window._globoCarregando = false; };
+  document.head.appendChild(s);
+}
 function iniciarGlobo(){
-  const cv = document.getElementById('globo'); if(!cv) return;
-  const vai = () => { try{ window.Globo.iniciar(cv, globoMarcas()); }catch(e){ console.error('[globo]', e); } };
-  if(window.Globo) return vai();
-  if(!window._globoCarregando){
-    window._globoCarregando = true;
-    const s = document.createElement('script'); s.src = '/assets/globo.js?v=2'; s.async = true;
-    s.onload = () => { const c = document.getElementById('globo'); if(c) window.Globo.iniciar(c, globoMarcas()); };
-    s.onerror = () => { window._globoCarregando = false; };
-    document.head.appendChild(s);
-  }
+  if(!document.getElementById('globo')) return;
+  carregarGlobo(() => { const c = document.getElementById('globo'); if(c) window.Globo.iniciar(c, globoMarcas()); });
+}
+// tela de login: o mesmo globo girando atrás, sem marcações (ninguém logado ainda)
+function iniciarGloboLogin(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches && !document.getElementById('globo-login')) return;
+  carregarGlobo(() => {
+    const c = document.getElementById('globo-login'), lg = document.getElementById('login-screen');
+    if(c && lg && lg.style.display !== 'none') window.Globo.iniciar(c, []);
+  });
 }
 
 function pageDashboard(){
@@ -16636,6 +16703,8 @@ async function fazerLogout(){
 }
 function mostrarApp(user){
   document.getElementById('login-screen').style.display = 'none';
+  // o globo do login para; o do Dashboard liga sozinho quando a página abre
+  try{ if(window.Globo && document.getElementById('globo-login')) window.Globo.parar(); }catch(e){}
   document.getElementById('app-root').style.display = 'flex';
   STATE.currentUser = user;
   document.getElementById('user-email').textContent = user.user_metadata?.name || user.email;
@@ -17047,7 +17116,7 @@ if('serviceWorker' in navigator) window.addEventListener('load', () => { navigat
 const SEM_MOVIMENTO = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function contarNumeros(escopo){
-  escopo.querySelectorAll('.stat-card .font-display').forEach((el, i) => {
+  escopo.querySelectorAll('.stat-card .font-display, .orb-card .orb-num, .orb-tres b, .orb-base b').forEach((el, i) => {
     if(el.dataset.contado) return;
     // elemento com marcação dentro (ex.: valor desfocado em "Ocultar valores"): a contagem
     // reescreve o textContent e apagaria o desfoque, então não anima
@@ -17082,7 +17151,7 @@ function desenharTracos(escopo){
     requestAnimationFrame(() => requestAnimationFrame(() => { p.style.strokeDashoffset = destino; }));
   });
   // linhas dos gráficos: medidas em tempo real, sem dasharray no HTML
-  escopo.querySelectorAll('#main .surface svg polyline, #main .surface svg path').forEach(l => {
+  escopo.querySelectorAll('#main .surface svg polyline, #main .surface svg path, #main .orb-card svg polyline, #main .orb-card svg path').forEach(l => {
     if(l.dataset.tracado || l.getAttribute('stroke-dasharray')) return;
     const traco = l.getAttribute('stroke') || l.style.stroke;
     if(!traco || traco === 'none') return;
