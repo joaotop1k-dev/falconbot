@@ -2783,6 +2783,9 @@ html:not([data-theme="azul"]) body #app-root .orb-centro{background:radial-gradi
 @keyframes sisPulso{0%{box-shadow:0 0 0 0 rgba(46,229,157,.55),0 0 10px #2ee59d}100%{box-shadow:0 0 0 9px transparent,0 0 10px #2ee59d}}
 @media (max-width:640px){.sis-on small{display:none}.sis-on{padding:5px 9px}}
 @media (prefers-reduced-motion:reduce){.sis-on > i{animation:none}}
+.msg-barras rect[fill^="url"]{filter:drop-shadow(0 0 8px rgba(56,225,255,.45))}
+/* faixa de resumo do Dashboard (bots, assinantes, pedidos...) em cartões de vidro também */
+html:not([data-theme="azul"]) body #app-root .mstat{border-radius:14px !important}
 /* cartão "Seus bots" */
 .orb-bots{display:flex;flex-direction:column;gap:8px}
 .orb-bot{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;background:rgba(6,24,86,.45);border:1px solid rgba(96,160,255,.16)}
@@ -4571,14 +4574,15 @@ function pageDashboard(){
             <p class="text-[12px]" style="color:var(--text-faint)">Últimos 7 dias</p>
           </div>
           ${temMensagens ? `
-          <svg viewBox="0 0 560 180" preserveAspectRatio="none" class="w-full h-44">
+          <svg viewBox="0 0 560 180" preserveAspectRatio="none" class="w-full h-44 msg-barras">
+            <defs><linearGradient id="msgBarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff0ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs>
             <line x1="0" y1="179" x2="560" y2="179" stroke="var(--border-soft)" stroke-width="1"/>
             ${dias.map((d,i)=>{
               const slot = largura/dias.length, bw = Math.min(46, slot*0.5);
               const cx = slot*i + slot/2;
               const bh = 178 - pontosY[i];
               return `<rect x="${Math.round(cx-bw/2)}" y="${pontosY[i]}" width="${Math.round(bw)}" height="${Math.max(0,bh)}"
-                fill="${d.count>0?'var(--signal)':'var(--border-soft)'}" style="animation:barRise .4s ease backwards; animation-delay:${(i*0.04).toFixed(2)}s; transform-origin:bottom" />`;
+                rx="6" fill="${d.count>0?'url(#msgBarG)':'var(--border-soft)'}" style="animation:barRise .4s ease backwards; animation-delay:${(i*0.04).toFixed(2)}s; transform-origin:bottom" />`;
             }).join('')}
           </svg>` : `
           <div class="h-44 flex items-center justify-center text-[13px] text-center px-6" style="color:var(--text-faint)">Ainda não houve conversa nos últimos 7 dias. Quando um lead falar com o bot, as barras aparecem aqui.</div>
