@@ -14447,6 +14447,34 @@ async function avisarPrecoMinimo(input){
 
 function openModal(type, extras){ modal = { type, ...(extras||{}) }; render(); }
 function closeModal(){ modal = null; render(); }
+// Clicar fora do modal só fecha se nada foi preenchido. Antes, um clique
+// fora (ou arrastar o mouse selecionando texto e soltar fora) apagava o
+// plano inteiro que a pessoa estava digitando.
+let _mdAlvoModal = null;
+document.addEventListener('mousedown', ev => { _mdAlvoModal = ev.target; }, true);
+document.addEventListener('touchstart', ev => { _mdAlvoModal = ev.target; }, { capture:true, passive:true });
+document.addEventListener('input', ev => { if(ev.target.closest && ev.target.closest('.modal-root')) ev.target.dataset.mexido = '1'; }, true);
+document.addEventListener('change', ev => { if(ev.target.closest && ev.target.closest('.modal-root')) ev.target.dataset.mexido = '1'; }, true);
+function fecharModalFora(){
+  const raiz = document.querySelector('.modal-root');
+  // o clique começou dentro da janela (ex.: selecionando texto) → não é "clicar fora"
+  if(_mdAlvoModal && raiz && raiz.contains(_mdAlvoModal) && !(_mdAlvoModal.classList && _mdAlvoModal.classList.contains('modal-backdrop'))) return;
+  if(raiz && raiz.querySelector('[data-mexido]')){
+    toast('Você já preencheu dados aqui. Para fechar sem salvar, use Cancelar.', 'warn');
+    return;
+  }
+  closeModal();
+}
+// Guarda o que a pessoa digitou no modal para um render de fundo (venda
+// chegando, métricas atualizando) não apagar os campos.
+function _modalCampos(raiz){
+  const cont = {};
+  return [...raiz.querySelectorAll('input,select,textarea')].map(el => {
+    const base = (el.name || el.id || '') + '|' + (el.type || el.tagName);
+    cont[base] = (cont[base] || 0) + 1;
+    return { el, chave: base + '|' + cont[base] };
+  });
+}
 
 /* ---------------- EDITAR BOT (perfil no Telegram) ----------------
    Nome, descricao curta, descricao completa e foto de perfil moram no
@@ -14572,7 +14600,7 @@ function renderModal(){
   if(modal.type === 'codigoTg'){
     const c = (STATE.contasTg||[]).find(x=>x.id===modal.accountId);
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-sm space-y-4 surface-2 rounded-xl p-6"
               onsubmit="event.preventDefault(); confirmarCodigoTg(this)">
           <h2 class="font-display text-[16px] font-semibold">Código do Telegram</h2>
@@ -14592,7 +14620,7 @@ function renderModal(){
 
   if(modal.type === 'senhaTg'){
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-sm space-y-4 surface-2 rounded-xl p-6"
               onsubmit="event.preventDefault(); confirmarSenhaTg(this)">
           <h2 class="font-display text-[16px] font-semibold">Verificação em duas etapas</h2>
@@ -14706,7 +14734,7 @@ function renderModal(){
         </div>`;
 
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-lg space-y-4 surface-2 rounded-xl p-6"
               onsubmit="event.preventDefault(); submitEditarBot(this)">
           <h2 class="font-display text-[16px] font-semibold flex items-center gap-2">
@@ -14722,7 +14750,7 @@ function renderModal(){
 
   if(modal.type === 'addBot'){
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" onsubmit="event.preventDefault(); submitAddBot(this)">
           <h2 class="font-display text-[16px] font-semibold">Conectar Bot</h2>
           <div class="modal-rola space-y-4">
@@ -14750,7 +14778,7 @@ function renderModal(){
     const p = STATE.provedores.find(x => x.slug === modal.provider) || { nome: modal.provider };
     const t = STATE.integ.taxas.find(x => x.provider === modal.provider) || {};
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" data-provider="${esc(modal.provider)}"
               onsubmit="event.preventDefault(); salvarDestinoTaxa(this)">
           <h2 class="font-display text-[16px] font-semibold">Taxa da plataforma · ${esc(p.nome)}</h2>
@@ -14794,7 +14822,7 @@ function renderModal(){
     }
 
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" data-bot="${botAtual}" ${g?`data-gw="${g.id}"`:''}
               onsubmit="event.preventDefault(); salvarGateway(this)">
           <h2 class="font-display text-[16px] font-semibold">${g ? 'Editar gateway' : 'Adicionar gateway'}</h2>
@@ -14884,7 +14912,7 @@ function renderModal(){
 
   if(modal.type === 'integNovoProvedor'){
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" data-bot="${modal.botId}"
               onsubmit="event.preventDefault(); salvarProvedor(this)">
           <h2 class="font-display text-[16px] font-semibold">Adicionar provedor à lista</h2>
@@ -14909,7 +14937,7 @@ function renderModal(){
 
   if(modal.type === 'integCallback'){
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <div class="w-full max-w-lg space-y-4 surface-2 rounded-xl p-6">
           <h2 class="font-display text-[16px] font-semibold">URL de callback deste gateway</h2>
           <p class="text-[13px]" style="color:var(--text-dim)">Isso é só pra consulta — o FalconBot já manda essa URL sozinho em toda cobrança que gera. Só cole no painel do provedor manualmente se você também criar cobranças fora do FalconBot e quiser que elas caiam aqui também.</p>
@@ -14938,7 +14966,7 @@ function renderModal(){
     const w = STATE.integ.webhooks.find(x => x.id === modal.id);
     const marcado = e => (w ? (w.eventos||[]).includes(e) : e === 'order.approved') ? 'checked' : '';
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" ${w?`data-id="${w.id}"`:''}
               onsubmit="event.preventDefault(); salvarWebhook(this)">
           <h2 class="font-display text-[16px] font-semibold">${w ? 'Editar webhook' : 'Novo webhook'}</h2>
@@ -14974,7 +15002,7 @@ function renderModal(){
     const p = STATE.integ.tracking.find(x => x.id === modal.id);
     const tem = k => p && (p.plataformas||[]).includes(k);
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" style="max-height:88vh;overflow-y:auto" ${p?`data-id="${p.id}"`:''}
               onsubmit="event.preventDefault(); salvarTracking(this)">
           <h2 class="font-display text-[16px] font-semibold">${p ? 'Editar perfil' : 'Novo perfil de trackeamento'}</h2>
@@ -15021,7 +15049,7 @@ function renderModal(){
   if(modal.type === 'addLink'){
     const bots = (STATE.bots||[]).filter(b => !b.deleted_at);
     return `
-      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-backdrop" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6"
               onsubmit="event.preventDefault(); submitAddLink(this)">
           <h2 class="font-display text-[17px] font-semibold">Novo link de rastreio</h2>
@@ -15067,7 +15095,7 @@ function renderModal(){
 
   if(modal.type === 'addPlan'){
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" onsubmit="event.preventDefault(); submitAddPlan(this)">
           <h2 class="font-display text-[16px] font-semibold">${modal.editId ? 'Editar plano' : 'Novo Plano'}</h2>
           <div class="modal-rola space-y-4">
@@ -15125,7 +15153,7 @@ function renderModal(){
   }
   if(modal.type === 'addVipGroup'){
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" onsubmit="event.preventDefault(); submitAddVipGroup(this)">
           <h2 class="font-display text-[16px] font-semibold">Adicionar Grupo VIP</h2>
           <div class="modal-rola space-y-4">
@@ -15158,7 +15186,7 @@ function renderModal(){
   }
   if(modal.type === 'addFlow'){
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" onsubmit="event.preventDefault(); submitAddFlow(this)">
           <h2 class="font-display text-[16px] font-semibold">Criar Fluxo</h2>
           <div class="modal-rola space-y-4">
@@ -15218,7 +15246,7 @@ function renderModal(){
           <li>Nada entra nas suas métricas nem no mapa de desistência.</li>
         </ul>`;
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) closeModal()">
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
         <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" onsubmit="event.preventDefault(); submitTestFlow(this)">
           <h2 class="font-display text-[16px] font-semibold flex items-center gap-2"><i data-lucide="flask-conical" style="width:16px;height:16px;color:var(--signal)"></i> Testar como lead</h2>
           <div class="modal-rola space-y-3">${corpo}</div>
@@ -16161,12 +16189,36 @@ function render(){
   const trocou = window._paginaAnterior !== current;
   mainEl.classList.toggle('sem-anim', !trocou);
   mainEl.innerHTML = PAGES[current]();
+  const _velho = document.querySelector('.modal-root');
+  let _salvos = null, _foco = null, _rolagem = 0;
+  if(_velho && modal && window._modalObjAnterior === modal){
+    _salvos = {};
+    _modalCampos(_velho).forEach(({ el, chave }) => {
+      if(el.dataset.mexido) _salvos[chave] = { v: el.value, c: el.checked };
+      if(el === document.activeElement){ _foco = { chave, ini: el.selectionStart, fim: el.selectionEnd }; }
+    });
+    const r = _velho.querySelector('.modal-rola'); _rolagem = r ? r.scrollTop : 0;
+  }
   document.querySelectorAll('.modal-root').forEach(m=>m.remove());
+  window._modalObjAnterior = modal;
   if(modal){
     const div = document.createElement('div');
     div.className = 'modal-root';
     div.innerHTML = renderModal();
     document.body.appendChild(div);
+    if(_salvos){
+      _modalCampos(div).forEach(({ el, chave }) => {
+        const sv = _salvos[chave];
+        if(sv && el.type !== 'file'){
+          if(el.type === 'checkbox' || el.type === 'radio') el.checked = sv.c; else el.value = sv.v;
+          el.dataset.mexido = '1';
+        }
+        if(_foco && _foco.chave === chave){
+          try{ el.focus({ preventScroll:true }); if(_foco.ini != null) el.setSelectionRange(_foco.ini, _foco.fim); }catch(e){}
+        }
+      });
+      const r = div.querySelector('.modal-rola'); if(r && _rolagem) r.scrollTop = _rolagem;
+    }
     // <script> dentro de innerHTML nao executa (regra do navegador), entao
     // o calculo inicial do alcance tem que ser disparado daqui. O onchange
     // sozinho nao basta: abrir o modal ja deixa um bot selecionado, e
