@@ -2511,6 +2511,18 @@ html #app-root input, html #app-root select, html #app-root textarea{border-radi
     #app-root .text-\[10px\], #app-root .text-\[10\.5px\],
     .modal-root .text-\[9px\], .modal-root .text-\[10px\], .modal-root .text-\[10\.5px\]{ font-size:11px !important }
     .wiz-rail{ width:100% !important }
+    /* Tabelas (Vendas, Assinaturas, Leads...): rolam para o lado dentro do cartão.
+       Antes o cartão cortava as colunas da direita e os botões Aprovar/Recusar/Reenviar ficavam fora da tela. */
+    #main div:has(> table){ overflow-x:auto !important; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain }
+    #main table th, #main table td{ white-space:nowrap }
+    /* Botões do cabeçalho das páginas (filtro + Importar + Criar) quebram linha em vez de sair da tela */
+    #main .flex-wrap.justify-between.pb-4 > .flex{ flex-wrap:wrap; width:100% }
+    #main .flex-wrap.justify-between.pb-4 > .flex > select{ width:100% !important; flex:1 1 100% }
+    /* campos e listas no celular: sem preenchimento ficavam colados na borda e baixos demais para o dedo */
+    html :where(#main, .modal-root) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea){ padding:10px 12px; line-height:1.4 }
+    html :where(#main, .modal-root) select{ padding-right:34px; min-height:42px }
+    /* rótulos dos cartões de número: 10,5px era pequeno demais para ler */
+    .stat-card > div:first-child > span{ font-size:11.5px !important }
   }
 </style></head>
 <body>
@@ -3988,7 +4000,7 @@ function pageDashboard(){
         if(!pend.length){
           return noGateway ? `
             <div class="surface rounded-xl px-5 py-3.5 flex items-center gap-2.5">
-              <i data-lucide="clock" style="width:14px;height:14px;color:var(--text-faint)"></i>
+              <i data-lucide="clock" style="width:14px;height:14px;color:var(--text-faint);flex-shrink:0"></i>
               <p class="text-[12.5px]" style="color:var(--text-dim)">
                 ${noGateway} PIX aguardando pagamento. O gateway libera o acesso sozinho
                 quando o cliente pagar — você não precisa fazer nada.

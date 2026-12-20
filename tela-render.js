@@ -145,7 +145,8 @@ function form(){var reaplica,atRes;
   var bt=el('button','ck-bt','Gerar PIX');bt.type='submit';f.appendChild(bt);
   f.appendChild(el('p','ck-seg','Pagamento seguro. O acesso é liberado pelo Telegram logo após a confirmação.'));
   f.onsubmit=function(ev){ev.preventDefault();envia(er,bt);};
-  c.appendChild(f);bd.appendChild(c);
+  /* botão fixo no rodapé da folha: no celular o "Gerar PIX" ficava lá embaixo, depois dos benefícios e extras */
+  f.className='ck-f ck-fixo';bd.appendChild(c);bd.appendChild(f);
 }
 /* o cliente não digita nada: vai um contato genérico, igual ao que o bot já usa no PIX pelo Telegram (tg<id>@telegram.org) */
 function anonimo(){var r='';for(var i=0;i<10;i++)r+='abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random()*36));return 'pix'+r+'@telegram.org';}
@@ -277,6 +278,8 @@ const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5
 .ck-bt{display:block;width:100%;text-align:center;padding:15px;border:0;border-radius:999px;background:var(--ac);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
 .ck-bt:disabled{opacity:.6;cursor:wait}
 .ck-erro{min-height:20px;margin:0 0 10px;color:#b3261e;font-size:13.5px}
+.ck-fixo{position:sticky;bottom:0;z-index:3;background:var(--card);padding:10px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--bor);box-shadow:0 -6px 16px rgba(0,0,0,.06)}
+.ck-fixo .ck-erro:empty{min-height:0;margin:0}.ck-fixo .ck-seg{margin-top:8px;font-size:11.5px}
 .ck-seg{margin:12px 0 0;text-align:center;color:var(--mut);font-size:12.5px;line-height:1.5}
 .ck-qrbox{display:grid;place-items:center;margin:12px 0}.ck-qr{width:220px;height:220px;border:1px solid var(--bor);border-radius:12px;padding:8px;background:#fff}
 .ck-ajuda{margin:10px 0 14px;color:var(--mut);font-size:14px;line-height:1.5;text-align:center}
@@ -347,7 +350,7 @@ h1.gr{font-size:28px;line-height:1.15;margin-top:26px;letter-spacing:-.8px}
 .acao{margin-top:26px}
 .plano{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 22px;margin:0 0 12px;border-radius:999px;background:var(--ac);color:#fff;text-decoration:none;font-weight:500;font-size:16px;transition:transform .15s,filter .15s}.plano:hover{transform:translateY(-1px);filter:brightness(1.06)}
 .plano.dest{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}.pl-nome{display:flex;flex-direction:column;line-height:1.2;font-weight:700;font-size:18px;letter-spacing:-.2px}.plano b{font-weight:600;white-space:nowrap}
-.sel{position:absolute;top:-9px;left:18px;background:#fff;color:#111;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 9px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.plano.dest .pl-nome{margin-top:8px}.sel{position:absolute;top:-9px;left:18px;background:#fff;color:#111;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 9px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .lista{margin-top:22px;display:grid;gap:10px}
 .lk{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;border:1px solid var(--bor);background:var(--card);border-radius:16px;color:var(--txt);text-decoration:none;font-size:15px;font-weight:500;transition:transform .15s,border-color .15s}.lk:hover{transform:translateY(-1px);border-color:var(--ac)}.lk i{font-style:normal;color:var(--mut)}
 .vazio{text-align:center;color:var(--mut);font-size:13px}
@@ -772,7 +775,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
 .pl-nome{display:flex;flex-direction:column;line-height:1.2;font-weight:700;font-size:18px;letter-spacing:-.2px}
 .pl-nome small{font-weight:500;font-size:11px;opacity:.85;margin-top:2px}
 .plano b{font-weight:600;font-size:15px;white-space:nowrap}
-.sel{position:absolute;top:-9px;left:18px;background:#fff;color:#111;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 9px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.plano.dest .pl-nome{margin-top:8px}.sel{position:absolute;top:-9px;left:18px;background:#fff;color:#111;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 9px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;margin-bottom:8px;border:1px solid var(--bor);background:var(--soft);border-radius:14px;color:var(--txt);text-decoration:none;font-size:14px;font-weight:500}
 .link i{font-style:normal;color:var(--mut)}
 .rod{margin:14px 0 0;text-align:center;color:var(--mut);font-size:12.5px;line-height:1.5}
