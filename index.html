@@ -14505,6 +14505,7 @@ function _devolveCampos(raiz, g){
       else if(el.tagName === 'SELECT'){ if([...el.options].some(o => o.value === sv.v)) el.value = sv.v; else return; }
       else el.value = sv.v;
       el.dataset.mexido = '1';
+      const det = el.closest('details'); if(det) det.open = true;   // não esconde o que a pessoa digitou
     }
     if(g.foco && g.foco.chave === chave){
       try{ el.focus({ preventScroll:true }); if(g.foco.ini != null) el.setSelectionRange(g.foco.ini, g.foco.fim); }catch(e){}
