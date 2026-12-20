@@ -2599,7 +2599,8 @@ html:not([data-theme="azul"]) #login-screen .lg-visual{background:radial-gradien
 html:not([data-theme="azul"]) #login-screen .lg-visual img{display:none}
 html:not([data-theme="azul"]) #login-screen .lg-visual::after{background:linear-gradient(90deg,transparent 60%,rgba(5,9,19,.85) 92%,#050913)}
 .lg-orb{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto}
-.lg-orb canvas{width:min(82%,640px);aspect-ratio:1;display:block}
+.lg-orb canvas{width:min(82%,640px);aspect-ratio:1;display:block;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 58%,transparent 71%);mask-image:radial-gradient(circle at 50% 50%,#000 58%,transparent 71%)}
+html:not([data-theme="azul"]) #login-screen .lg-frase{top:11%;transform:none}
 .lg-orbita{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(120,170,255,.18);pointer-events:none}
 .lg-orbita.o1{width:min(92%,720px);aspect-ratio:1;transform:translate(-50%,-50%) rotateX(68deg);animation:lgGira 18s linear infinite;border-top-color:rgba(246,139,60,.55)}
 .lg-orbita.o2{width:min(100%,800px);aspect-ratio:1;transform:translate(-50%,-50%) rotateX(72deg) rotateZ(40deg);animation:lgGira2 26s linear infinite reverse;border-left-color:rgba(140,190,255,.5)}
