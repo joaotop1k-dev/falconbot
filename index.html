@@ -2574,6 +2574,36 @@ html:not([data-theme="azul"]) body #app-root table tbody tr:hover{background:rgb
 /* barra de baixo e "Mais" no celular */
 html:not([data-theme="azul"]) body #tabbar{background:rgba(6,11,24,.92) !important;border-top:1px solid rgba(130,165,235,.14) !important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 
+/* ===== Outras abas: mesmo visual do Dashboard ===== */
+/* cartões de número no topo das páginas (Vendas, Planos, Leads, Assinaturas...): eram uma faixa sem fundo; viram cartões de vidro com ícone brilhando */
+html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card,
+html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card,
+html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card:first-child{
+  background:linear-gradient(180deg, rgba(17,28,54,.82), rgba(8,14,30,.86)) !important;
+  border:1px solid rgba(130,165,235,.16) !important; border-radius:16px !important; padding:16px 18px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 12px 32px rgba(0,0,10,.38) !important; position:relative; overflow:hidden;
+}
+html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card::before{content:'';position:absolute;left:16px;right:16px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(246,139,60,.55),transparent);pointer-events:none}
+html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card::after{content:'';position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(60,110,240,.16),transparent 70%);pointer-events:none}
+html:not([data-theme="azul"]) body #app-root #main .stat-card > div:first-child > svg,
+html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card svg{
+  display:block !important; box-sizing:content-box; width:15px !important; height:15px !important; padding:6px; border-radius:10px;
+  color:var(--signal) !important; background:rgba(246,139,60,.10); border:1px solid rgba(246,139,60,.24); box-shadow:0 0 16px rgba(246,139,60,.16);
+}
+html:not([data-theme="azul"]) body #app-root #main .stat-card .font-display{color:#fff;text-shadow:0 0 24px rgba(120,160,255,.18)}
+/* cabeçalho das páginas: linha com brilho laranja → azul no lugar da linha cinza */
+html:not([data-theme="azul"]) body #app-root #main .flex-wrap.justify-between.pb-4{border-bottom:0 !important;background:linear-gradient(90deg, rgba(246,139,60,.55), rgba(90,140,255,.28) 45%, transparent 85%) left bottom / 100% 1px no-repeat}
+html:not([data-theme="azul"]) body #app-root #main h1.font-display{letter-spacing:-.015em;text-shadow:0 0 30px rgba(110,150,255,.18)}
+/* selos de status e grupos de filtro */
+html:not([data-theme="azul"]) body #app-root .badge{box-shadow:0 0 14px color-mix(in srgb, currentColor 22%, transparent), inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent)}
+html:not([data-theme="azul"]) body #app-root .seg{background:rgba(5,10,24,.7) !important;border-color:rgba(130,165,235,.18) !important}
+html:not([data-theme="azul"]) body #app-root .seg button.on{box-shadow:0 4px 16px rgba(246,139,60,.3)}
+/* listas, editores e cartões grandes ganham o mesmo brilho de borda ao passar o mouse */
+html:not([data-theme="azul"]) body #app-root #main .surface{transition:border-color .2s ease, box-shadow .2s ease}
+html:not([data-theme="azul"]) body #app-root #main .surface:hover{border-color:rgba(150,185,255,.26) !important}
+/* dicas recolhíveis e avisos */
+html:not([data-theme="azul"]) body #app-root .dica-box{background:linear-gradient(180deg, rgba(17,28,54,.7), rgba(8,14,30,.7)) !important;border-color:rgba(130,165,235,.16) !important;border-radius:14px !important}
+
 /* ===== Dashboard: globo no meio e cartões em volta ===== */
 .orb{display:grid;grid-template-columns:minmax(240px,290px) minmax(0,1fr) minmax(240px,290px);gap:16px;align-items:start}
 .orb-col{display:flex;flex-direction:column;gap:14px;min-width:0}
