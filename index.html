@@ -3757,7 +3757,10 @@ function go(id){
   if(id === 'rastreio' && STATE.links === null){
     loadRastreio().then(() => render());
   }
-  current=id; selectedNodeId=null; render();
+  current=id; selectedNodeId=null;
+  // lembra a aba aberta: o F5 volta para ela em vez de cair no Dashboard
+  try{ sessionStorage.setItem('falcon_aba', id); }catch(e){}
+  render();
   // Perfil mostra os bots arquivados, que nao vem em loadBots() (a policy de
   // SELECT esconde deleted_at). Busca na primeira visita e re-renderiza.
   // carrega sob demanda, como o resto do painel
@@ -16483,7 +16486,11 @@ async function checarSessao(){
 
 async function init(){
   renderNav();
-  render();
+  // F5: reabre a aba em que a pessoa estava (fica guardada só nesta guia do navegador)
+  let abaSalva = null;
+  try{ abaSalva = sessionStorage.getItem('falcon_aba'); }catch(e){}
+  if(abaSalva && abaSalva !== 'dashboard' && PAGES[abaSalva]) go(abaSalva);
+  else render();
   // o número ao lado de "Pendências" no menu aparece sem precisar abrir a página
   loadPendencias().then(() => { renderNav(); lucide.createIcons(); }).catch(() => {});
 
