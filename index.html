@@ -2101,6 +2101,13 @@
     html :where(#main, .modal-root) input[type="checkbox"], html :where(#main, .modal-root) input[type="radio"],
     html :where(#main, .modal-root) input[type="range"], html :where(#main, .modal-root) input[type="file"]{ padding:0 }
   }
+.dica-box{border:1px solid var(--border);background:var(--surface);border-radius:12px;font-size:12.5px;color:var(--text-dim)}
+.dica-box summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 14px}
+.dica-box summary::-webkit-details-marker{display:none}
+.dica-box summary::after{content:'Saiba mais';margin-left:auto;font-size:11.5px;color:var(--text-faint);white-space:nowrap}
+.dica-box[open] summary::after{content:'Fechar'}
+.dica-box summary i,.dica-box summary svg{color:var(--signal);flex-shrink:0}
+.dica-box p{padding:0 14px 12px 36px;line-height:1.6;color:var(--text-faint)}
 </style>
 <style id="dash-topo-css">
 /* ===== Topo do Dashboard: cumprimento + filtros num cartão só; faixa de métricas colorida ===== */
@@ -3046,7 +3053,8 @@ async function loadSubscriptions(){
 }
 
 async function activateFlow(id){
-  await sb.from('flows').update({ status:'active' }).eq('id', id);
+  const { error } = await sb.from('flows').update({ status:'active' }).eq('id', id);
+  if(error){ console.error(error); toast('Não consegui ativar o fluxo. Tente de novo.', 'danger'); return; }
   toast('Fluxo ativado');
   await loadFlows(STATE.flowBotFilter); render();
 }
@@ -3536,7 +3544,28 @@ window.addEventListener('popstate', () => {
   if(sheet?.classList.contains('aberto')) fecharMais();
 });
 
+// Editor com alteração não salva (funil ou tela): pergunta antes de sair, para nada se perder calado.
+function temAlteracaoPendente(){
+  return !!(STATE.flowEditor?.sujo || STATE.telaEd?.sujo);
+}
+function podeDescartar(){
+  if(!temAlteracaoPendente()) return true;
+  if(!confirm('Você tem alterações que ainda não foram salvas. Sair sem salvar?')) return false;
+  if(STATE.flowEditor) STATE.flowEditor.sujo = false;
+  if(STATE.telaEd) STATE.telaEd.sujo = false;
+  return true;
+}
+window.addEventListener('beforeunload', (ev) => {
+  if(temAlteracaoPendente()){ ev.preventDefault(); ev.returnValue = ''; }
+});
+function abrirSeq(id){
+  const e = ed(); if(!e) return;
+  if(e.seqAberta !== id && !podeDescartar()) return;
+  e.seqAberta = id; render();
+}
+
 function go(id){
+  if(!podeDescartar()) return;
   // Rastreio carrega sob demanda: sao duas consultas que so interessam
   // quando a tela e aberta, e nao vale pagar isso em todo login.
   if(id === 'rastreio' && STATE.links === null){
@@ -4398,7 +4427,8 @@ async function submitAddFlow(form){
 }
 
 async function pauseFlow(id){
-  await sb.from('flows').update({ status:'paused' }).eq('id', id);
+  const { error } = await sb.from('flows').update({ status:'paused' }).eq('id', id);
+  if(error){ console.error(error); toast('Não consegui pausar o fluxo. Tente de novo.', 'danger'); return; }
   toast('Fluxo pausado', 'warn');
   await loadFlows(STATE.flowBotFilter); render();
 }
@@ -4665,7 +4695,7 @@ async function openFlowEditor(flowId){
   render();
 }
 
-function closeFlowEditor(){ STATE.flowEditor = null; render(); }
+function closeFlowEditor(){ if(!podeDescartar()) return false; STATE.flowEditor = null; render(); return true; }
 
 async function migrarBasicoParaNos(flow, versaoId){
   const novos = [];
@@ -4914,7 +4944,7 @@ function renderFlowEditor(){
     </div>`;
 }
 
-function irSecao(id){ ed().secao = id; ed().seqAberta = null; ed().bumpEtapa = null; render(); }
+function irSecao(id){ if(ed().secao !== id && !podeDescartar()) return; ed().secao = id; ed().seqAberta = null; ed().bumpEtapa = null; render(); }
 
 // Brasil cobra em PIX; Global cai pro link externo do gateway. Muda o que
 // a seção Pagamentos oferece, então é decisão do funil, não do plano.
@@ -5385,9 +5415,11 @@ async function recarregarArestas(){
 // a mudança não valer no Telegram.
 async function publicarVersao(){
   const e = ed();
-  await sb.from('flows')
+  const { error } = await sb.from('flows')
     .update({ published_version_id:e.versaoId, draft_version_id:e.versaoId })
     .eq('id', e.flowId);
+  // sem publicar, a mudança fica só no painel e o bot continua com a versão antiga
+  if(error){ console.error(error); toast('A alteração foi salva, mas não consegui publicar no bot. Tente salvar de novo.', 'danger'); }
 }
 
 // Reposiciona em colunas seguindo as ligações (coluna = distância do start).
@@ -7504,7 +7536,7 @@ function cartaoPack(n, i, total){
   return `
     <div class="rounded-xl" style="background:var(--surface-2);border:1px solid ${aberto?'var(--signal)':'var(--border)'}">
       <div class="p-3.5 flex items-center gap-3">
-        <button class="btn btn-sm btn-ghost" onclick="ed().seqAberta = ${aberto?'null':`'${n.id}'`}; render()">
+        <button class="btn btn-sm btn-ghost" onclick="abrirSeq(${aberto?'null':`'${n.id}'`})">
           <i data-lucide="${aberto?'chevron-up':'chevron-down'}" style="width:12px;height:12px"></i>
         </button>
         <span class="text-[15px]">${esc(c.emoji || '📦')}</span>
@@ -8167,7 +8199,7 @@ function cartaoSeq(n, i, total, tipo){
             <i data-lucide="chevron-up" style="width:12px;height:12px"></i></button>
           <button ${i===total-1?'disabled':''} class="btn btn-sm btn-ghost" onclick="moverSeq('${n.id}','${tipo}',1)">
             <i data-lucide="chevron-down" style="width:12px;height:12px"></i></button>
-          <button class="btn btn-sm ${aberta?'btn-primary':'btn-ghost'}" onclick="ed().seqAberta = ${aberta?'null':`'${n.id}'`}; render()">
+          <button class="btn btn-sm ${aberta?'btn-primary':'btn-ghost'}" onclick="abrirSeq(${aberta?'null':`'${n.id}'`})">
             <i data-lucide="${aberta?'x':'pencil'}" style="width:12px;height:12px"></i></button>
           <button class="btn btn-sm btn-danger-ghost" onclick="apagarSeq('${n.id}','${tipo}')">
             <i data-lucide="trash-2" style="width:12px;height:12px"></i></button>
@@ -8199,7 +8231,7 @@ function formSeq(n, tipo){
           </div>
           <div>
             <label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Duração (horas, máx 24)</label>
-            <input id="sq-horas" type="number" min="1" max="24" class="w-full"
+            <input id="sq-horas" type="number" min="1" max="24" oninput="marcarSujo()" class="w-full"
                    value="${Number(c.horas || 2)}" oninput="marcarSujo()" />
           </div>
         </div>`
@@ -8497,7 +8529,7 @@ function secPagamentos(e){
         <button class="btn btn-primary" onclick="salvarPagamentos()">
           <i data-lucide="save" style="width:13px;height:13px"></i> Salvar ${aba==='gerado'?'mensagem de cobrança':'mensagem de aprovação'}
         </button>
-        <button class="btn btn-ghost btn-sm" onclick="closeFlowEditor(); go('orders')">
+        <button class="btn btn-ghost btn-sm" onclick="if(closeFlowEditor()) go('orders')">
           Ver pedidos${pend?` (${pend} aguardando)`:''}
         </button>
       </div>
@@ -9231,8 +9263,15 @@ async function moverSeq(id, tipo, delta){
   const a = itens[i], b = itens[j];
   const tmp = a.sort_order; a.sort_order = b.sort_order; b.sort_order = tmp;
 
-  await sb.from('flow_nodes').update({ sort_order: a.sort_order }).eq('id', a.id);
-  await sb.from('flow_nodes').update({ sort_order: b.sort_order }).eq('id', b.id);
+  const [r1, r2] = await Promise.all([
+    sb.from('flow_nodes').update({ sort_order: a.sort_order }).eq('id', a.id),
+    sb.from('flow_nodes').update({ sort_order: b.sort_order }).eq('id', b.id),
+  ]);
+  if(r1.error || r2.error){
+    console.error(r1.error || r2.error);
+    b.sort_order = a.sort_order; a.sort_order = tmp;   // volta a ordem da tela para a que está salva
+    toast('Não consegui mudar a ordem. Tente de novo.', 'danger'); render(); return;
+  }
   await religar();
   render();
 }
@@ -9869,12 +9908,12 @@ function pageOrders(){
         ${statCard('Assinaturas ativas', STATE.subscriptions.filter(x=>x.status==='active' && x.current_period_end && new Date(x.current_period_end) > new Date()).length, 'shield-check', 'var(--violet)')}
       </div>
 
-      <div class="rounded-lg p-3 text-[12px] leading-relaxed" style="background:var(--signal-dim); color:var(--signal-text-on-tint); border:1px solid var(--signal-border-tint)">
-        Pedidos com PIX gerado são aprovados sozinhos quando o gateway confirma o pagamento. Os que não têm
-        PIX (criados sem gateway ativo, ou quando ele recusou a cobrança) você aprova aqui. A aprovação cria
+      <details class="dica-box">
+        <summary><i data-lucide="info" style="width:14px;height:14px"></i> PIX gerado é aprovado sozinho quando o cliente paga. Só pedido sem PIX precisa de você.</summary>
+        <p>Os pedidos sem PIX (criados sem gateway ativo, ou quando ele recusou a cobrança) você aprova aqui. A aprovação cria
         a assinatura com validade, gera um link de convite de uso único, entrega no chat do lead e agenda a
-        remoção do grupo no vencimento.
-      </div>
+        remoção do grupo no vencimento.</p>
+      </details>
 
       <div class="flex flex-wrap gap-2">
         ${abas.map(([k,rot])=>`
@@ -9898,7 +9937,7 @@ function pageOrders(){
               const temGrupo = !!o.bot_plans?.vip_group_id;
               return `
               <tr>
-                <td class="font-medium">${esc(lead.name || lead.username || lead.telegram_id || '-')}</td>
+                <td class="font-medium">${o.lead_id ? esc(lead.name || lead.username || lead.telegram_id || '-') : `<span class="font-normal" style="color:var(--text-faint)" title="Pagou ou gerou o PIX na página de venda e ainda não abriu o bot no Telegram">Página de venda</span>`}</td>
                 <td style="color:var(--text-dim)">${esc(o.bot_plans?.name || '(sem plano)')}</td>
                 <td class="tabular-nums whitespace-nowrap">${moeda(Number(o.paid_amount ?? o.amount ?? 0))}</td>
                 <td><span class="badge" style="color:${cor};background:${bg}">${rot}</span></td>
@@ -11539,7 +11578,7 @@ function editarTela(id){
   render();
 }
 function telaSair(){
-  if(STATE.telaEd?.sujo && !confirm('Há alterações não salvas. Sair mesmo assim?')) return;
+  if(!podeDescartar()) return;
   STATE.telaEd = null; STATE.telas = undefined; render(); loadTelas().then(render);
 }
 async function telaExcluir(id){
@@ -12473,7 +12512,9 @@ async function comAdicionar(){
 }
 async function comExcluir(id){
   if(!confirm('Remover este link?')) return;
-  await sb.from('comunidade_links').delete().eq('id', id); await loadAulas(); render();
+  const { error } = await sb.from('comunidade_links').delete().eq('id', id);
+  if(error){ toast('Não consegui remover o link', 'danger'); return; }
+  await loadAulas(); render();
 }
 /* administrador: editor de aula */
 function aulaEditar(id){
@@ -12585,7 +12626,8 @@ async function metaSalvar(){
   await loadMetas(); render();
 }
 async function metaAlternar(id, ativo){
-  await sb.from('metas').update({ ativo }).eq('id', id);
+  const { error } = await sb.from('metas').update({ ativo }).eq('id', id);
+  if(error){ toast('Não consegui salvar a meta', 'danger'); }
   await loadMetas(); render();
 }
 async function metaExcluir(id){
@@ -13075,12 +13117,12 @@ function pagePlans(){
     <div class="space-y-6 fade-in">
       ${pageHeader('credit-card', 'Planos', 'Planos pagos que cada bot pode oferecer aos seguidores', `<button class="btn btn-primary" onclick="openModal('addPlan')" ${STATE.bots.length===0?'disabled':''}><i data-lucide="plus" style="width:15px;height:15px"></i> Novo Plano</button>`)}
       ${resumoPlanos()}
-      <div class="rounded-lg p-3 text-[12px] leading-relaxed" style="background:var(--signal-dim); color:var(--signal-text-on-tint); border:1px solid var(--signal-border-tint)">
-        Cada plano precisa de um <b>grupo VIP</b> e de uma <b>duração em dias</b>. Sem grupo vinculado, aprovar
-        o pedido cria a assinatura mas não tem para onde mandar o cliente. Com um gateway ativo em Integrações,
+      <details class="dica-box">
+        <summary><i data-lucide="info" style="width:14px;height:14px"></i> Cada plano precisa de um grupo VIP e de uma duração em dias.</summary>
+        <p>Sem grupo vinculado, aprovar o pedido cria a assinatura mas não tem para onde mandar o cliente. Com um gateway ativo em Integrações,
         o PIX é gerado e o acesso é liberado sozinho quando o pagamento cai. Confira o valor mínimo do seu
-        gateway (na maioria, R$ 1,00).
-      </div>
+        gateway (na maioria, R$ 1,00).</p>
+      </details>
       ${STATE.bots.length===0 ? `
       <div class="surface rounded-xl p-8 text-center text-[13px]" style="color:var(--text-faint)">Conecte um bot primeiro pra poder criar planos.</div>
       ` : botsComPlano.map(({bot, planos}) => `
