@@ -50,13 +50,13 @@
 
     // halo azul atrás do globo
     var h = g.createRadialGradient(cx, cy, R*0.6, cx, cy, R*1.75);
-    h.addColorStop(0, 'rgba(70,130,255,0.42)'); h.addColorStop(0.42, 'rgba(50,105,240,0.18)'); h.addColorStop(1, 'rgba(20,40,120,0)');
+    h.addColorStop(0, 'rgba(60,140,255,0.55)'); h.addColorStop(0.42, 'rgba(40,110,255,0.24)'); h.addColorStop(1, 'rgba(20,40,120,0)');
     g.fillStyle = h; g.fillRect(0, 0, W, H);
 
 
     // esfera
     var s = g.createRadialGradient(cx - R*0.35, cy - R*0.4, R*0.1, cx, cy, R);
-    s.addColorStop(0, '#16306b'); s.addColorStop(0.55, '#0b1a40'); s.addColorStop(1, '#060d24');
+    s.addColorStop(0, '#1d47b8'); s.addColorStop(0.5, '#0f2a86'); s.addColorStop(1, '#071650');
     g.beginPath(); g.arc(cx, cy, R, 0, Math.PI*2); g.fillStyle = s; g.fill();
 
     // continentes
@@ -74,7 +74,7 @@
 
     // borda com atmosfera
     var at = g.createRadialGradient(cx, cy, R*0.82, cx, cy, R*1.08);
-    at.addColorStop(0, 'rgba(90,150,255,0)'); at.addColorStop(0.75, 'rgba(110,170,255,0.30)'); at.addColorStop(1, 'rgba(110,170,255,0)');
+    at.addColorStop(0, 'rgba(90,150,255,0)'); at.addColorStop(0.75, 'rgba(110,190,255,0.42)'); at.addColorStop(1, 'rgba(110,170,255,0)');
     g.beginPath(); g.arc(cx, cy, R*1.08, 0, Math.PI*2); g.fillStyle = at; g.fill();
     g.save(); g.shadowColor = 'rgba(110,175,255,1)'; g.shadowBlur = 38*d;
     g.beginPath(); g.arc(cx, cy, R*1.01, 0, Math.PI*2); g.strokeStyle = 'rgba(140,195,255,0.85)'; g.lineWidth = 3.2*d; g.stroke();
