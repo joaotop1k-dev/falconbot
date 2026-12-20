@@ -3543,6 +3543,26 @@ async function loadOrders(){
     .order('created_at', { ascending:false }).limit(300);
   if(error){ console.error(error); toast('Erro ao carregar pedidos', 'danger'); return; }
   STATE.orders = data || [];
+  await loadAcessoPendente();
+}
+// Quem pagou na página de venda e nunca abriu o bot fica sem acesso ao VIP
+// (o acesso só é entregue quando a pessoa abre o bot pelo link do checkout).
+// Aqui o painel descobre quem são, para o dono mandar o link de acesso.
+async function loadAcessoPendente(){
+  STATE.ckPedido = {};
+  const ids = (STATE.orders || []).filter(o => o.status === 'approved' && !o.lead_id).map(o => o.id);
+  if(!ids.length) return;
+  const { data, error } = await sb.from('checkouts').select('id,order_id,nome,email,claimed_lead_id').in('order_id', ids);
+  if(error){ console.warn('[acesso pendente]', error.message); return; }
+  (data || []).forEach(c => { STATE.ckPedido[c.order_id] = c; });
+}
+function semAcesso(o){
+  const c = STATE.ckPedido && STATE.ckPedido[o.id];
+  return o.status === 'approved' && !o.lead_id && c && !c.claimed_lead_id ? c : null;
+}
+function linkAcesso(o){
+  const c = semAcesso(o), b = (STATE.bots || []).find(x => x.id === o.bot_id);
+  return c && b && b.username ? `https://t.me/${b.username}?start=ck_${c.id}` : '';
 }
 
 async function loadSubscriptions(){
@@ -4571,6 +4591,8 @@ function pageDashboard(){
           // faixa de avisos: PIX aguardando e bots pausados (dados reais); o X esconde até recarregar a página
           const parados = (STATE.bots || []).filter(b => !b.deleted_at && b.status !== 'ACTIVE');
           const itens = [];
+          const semAc = (STATE.orders || []).filter(semAcesso).length;
+          if(semAc) itens.push(`${semAc === 1 ? '1 cliente pagou' : semAc + ' clientes pagaram'} pela página de venda e ainda não ${semAc === 1 ? 'abriu' : 'abriram'} o bot, então ${semAc === 1 ? 'está' : 'estão'} sem acesso ao VIP. Em Vendas › Aprovados você copia o link de acesso de cada um.`);
           if(noGateway) itens.push(`${noGateway} PIX aguardando pagamento. O gateway libera o acesso sozinho quando o cliente pagar — você não precisa fazer nada.`);
           if(parados.length) itens.push(`${parados.length === 1 ? '1 bot está pausado' : parados.length + ' bots estão pausados'} e não responde${parados.length === 1 ? '' : 'm'} no Telegram: ${parados.slice(0, 3).map(b => '@' + String(b.username || b.name || '').replace(/^@+/, '')).join(', ')}.`);
           const chave = itens.join('|');
@@ -10662,7 +10684,7 @@ function pageOrders(){
               const temGrupo = !!o.bot_plans?.vip_group_id;
               return `
               <tr>
-                <td class="font-medium">${o.lead_id ? esc(lead.name || lead.username || lead.telegram_id || '-') : `<span class="font-normal" style="color:var(--text-faint)" title="Pagou ou gerou o PIX na página de venda e ainda não abriu o bot no Telegram">Página de venda</span>`}</td>
+                <td class="font-medium">${o.lead_id ? esc(lead.name || lead.username || lead.telegram_id || '-') : (STATE.ckPedido && STATE.ckPedido[o.id]) ? `<span>${esc(STATE.ckPedido[o.id].nome || 'Cliente')}</span><span class="block text-[11px] font-normal" style="color:var(--text-faint)">${esc(STATE.ckPedido[o.id].email || '')}</span>` : `<span class="font-normal" style="color:var(--text-faint)" title="Pagou ou gerou o PIX na página de venda e ainda não abriu o bot no Telegram">Página de venda</span>`}</td>
                 <td style="color:var(--text-dim)">${esc(o.bot_plans?.name || '(sem plano)')}</td>
                 <td class="tabular-nums whitespace-nowrap">${moeda(Number(o.paid_amount ?? o.amount ?? 0))}</td>
                 <td><span class="badge" style="color:${cor};background:${bg}">${rot}</span></td>
@@ -10680,7 +10702,10 @@ function pageOrders(){
                         : `<button class="btn btn-sm btn-primary" onclick="aprovarPedido('${o.id}')">Aprovar</button>`}
                       <button class="btn btn-sm btn-danger-ghost" onclick="recusarPedido('${o.id}')">Recusar</button>
                     </div>` : `
-                    <span class="text-[11px]" style="color:var(--text-faint)">${o.approved_at ? new Date(o.approved_at).toLocaleString('pt-BR') : ''}</span>`}
+                    ${linkAcesso(o) ? `<div class="flex gap-1.5 justify-end items-center">
+                      <span class="text-[11px]" style="color:var(--warn)" title="Pagou na página de venda e não abriu o bot. Mande o link para a pessoa: ao abrir, o acesso ao VIP é entregue na hora.">sem acesso</span>
+                      <button class="btn btn-sm btn-primary" onclick="copiarTexto('${aspas(linkAcesso(o))}', this)">Copiar link de acesso</button>
+                    </div>` : `<span class="text-[11px]" style="color:var(--text-faint)">${o.approved_at ? new Date(o.approved_at).toLocaleString('pt-BR') : ''}</span>`}`}
                 </td>
               </tr>`;
             }).join('')}
