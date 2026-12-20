@@ -2550,8 +2550,8 @@ html:not([data-theme="azul"]) #app-root .nav-item.active{background:linear-gradi
 /* cartões de vidro com borda clara em cima e brilho suave */
 html:not([data-theme="azul"]) body #app-root .surface, html:not([data-theme="azul"]) body #app-root .stat-card,
 html:not([data-theme="azul"]) body #app-root .mstat, html:not([data-theme="azul"]) body #app-root .dash-alerta, html:not([data-theme="azul"]) body #app-root .orb-card{
-  background:linear-gradient(180deg, rgba(17,28,54,.82), rgba(8,14,30,.84)) !important;
-  border:1px solid rgba(130,165,235,.16) !important; border-radius:16px !important;
+  background:linear-gradient(180deg, rgba(26,48,98,.60), rgba(10,21,48,.70)) !important;
+  border:1px solid rgba(120,170,255,.22) !important; border-radius:16px !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 12px 32px rgba(0,0,10,.38) !important;
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
 }
@@ -2574,13 +2574,35 @@ html:not([data-theme="azul"]) body #app-root table tbody tr:hover{background:rgb
 /* barra de baixo e "Mais" no celular */
 html:not([data-theme="azul"]) body #tabbar{background:rgba(6,11,24,.92) !important;border-top:1px solid rgba(130,165,235,.14) !important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 
+/* ===== Menu como barra de ícones (igual à foto) ===== */
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed{background:rgba(7,13,30,.9) !important;padding-left:10px !important;padding-right:10px !important}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed .nav-item{width:46px;height:42px;margin:3px auto;border-radius:12px !important;border-left:0 !important;color:rgba(200,215,255,.62)}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed .nav-item:hover{background:rgba(90,140,255,.12) !important;color:#fff}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed .nav-item.active{background:linear-gradient(180deg, rgba(246,139,60,.28), rgba(246,139,60,.12)) !important;color:#ffd2a8 !important;box-shadow:0 0 0 1px rgba(246,139,60,.45), 0 0 18px rgba(246,139,60,.30) !important}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed .nav-item svg{width:19px !important;height:19px !important}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed #brand-block{margin-bottom:18px}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed .nav-tooltip{background:#0f1c3b !important;border:1px solid rgba(120,170,255,.3) !important;color:#fff !important}
+/* topo do Dashboard: "Visão geral" pequeno, como na foto */
+html:not([data-theme="azul"]) body #app-root .dash-oi{font-size:19px !important}
+html:not([data-theme="azul"]) body #app-root .dash-oi-nome{font-size:13px;font-weight:500;color:var(--text-faint);letter-spacing:0}
+/* peças novas do Dashboard */
+.orb-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.orb-tres div{display:flex;flex-direction:column}
+.orb-tres b{font-size:19px;color:#fff;line-height:1.2}.orb-tres span{font-size:10.5px;color:var(--text-faint)}
+.orb-onda{display:block;width:100%;height:54px;margin:4px 0 6px}
+.orb-area{display:block;width:100%;height:76px;margin-top:10px}
+.orb-anel{position:relative;width:110px;height:110px;margin:2px auto 0}
+.orb-anel svg{width:100%;height:100%}
+.orb-anel b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;color:#fff;font-family:var(--font-display)}
+html:not([data-theme="azul"]) body #app-root .orb-centro{background:radial-gradient(58% 55% at 50% 50%, rgba(50,105,240,.26), transparent 75%) !important;border-color:rgba(120,170,255,.14) !important}
+
 /* ===== Outras abas: mesmo visual do Dashboard ===== */
 /* cartões de número no topo das páginas (Vendas, Planos, Leads, Assinaturas...): eram uma faixa sem fundo; viram cartões de vidro com ícone brilhando */
 html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card,
 html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card,
 html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card:first-child{
-  background:linear-gradient(180deg, rgba(17,28,54,.82), rgba(8,14,30,.86)) !important;
-  border:1px solid rgba(130,165,235,.16) !important; border-radius:16px !important; padding:16px 18px !important;
+  background:linear-gradient(180deg, rgba(26,48,98,.60), rgba(10,21,48,.72)) !important;
+  border:1px solid rgba(120,170,255,.22) !important; border-radius:16px !important; padding:16px 18px !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 12px 32px rgba(0,0,10,.38) !important; position:relative; overflow:hidden;
 }
 html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card::before{content:'';position:absolute;left:16px;right:16px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(246,139,60,.55),transparent);pointer-events:none}
@@ -3808,7 +3830,7 @@ function toggleSidebar(){
   lucide.createIcons();
 }
 window.addEventListener('load', () => {
-  try{ if(localStorage.getItem('falcon_menu_recolhido') === '1' && !sidebarCollapsed && document.getElementById('sidebar')) toggleSidebar(); }catch(e){}
+  try{ if(localStorage.getItem('falcon_menu_recolhido') !== '0' && !sidebarCollapsed && document.getElementById('sidebar')) toggleSidebar(); }catch(e){}
 });
 
 /* ---------------- SHARED UI ---------------- */
@@ -3988,7 +4010,7 @@ function dashHero(){
   return `
     <div class="dash-topo">
       <div class="min-w-0">
-        <p class="dash-oi">${saudacao}, <span>${esc(nome)}</span></p>
+        <p class="dash-oi">Visão geral <span class="dash-oi-nome">· ${saudacao}, ${esc(nome)}</span></p>
         <p class="dash-data">${data}</p>
       </div>
       <div class="dash-ctrl">
@@ -4072,6 +4094,34 @@ function graficoReceita(serie){
     </svg>`;
 }
 
+function orbOnda(vals){
+  const n = vals.length; if(n < 2) return '';
+  const W = 260, H = 54, max = Math.max(1, ...vals);
+  const p = vals.map((v, i) => [i * W / (n - 1), H - 6 - (v / max) * (H - 14)]);
+  let d = `M${p[0][0]},${p[0][1]}`;
+  for(let i = 1; i < n; i++){ const [x0, y0] = p[i - 1], [x1, y1] = p[i], mx = (x0 + x1) / 2; d += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`; }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="orb-onda" aria-hidden="true">
+    <defs><linearGradient id="orbOnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8cff" stop-opacity=".45"/><stop offset="1" stop-color="#5b8cff" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L${W},${H} L0,${H} Z" fill="url(#orbOnd)"/><path d="${d}" fill="none" stroke="#8fb3ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function orbArea(serie){
+  const n = (serie || []).length; if(n < 2) return '<div style="height:70px"></div>';
+  const W = 260, H = 76, max = Math.max(1e-9, ...serie.map(p => p.v));
+  const p = serie.map((q, i) => [i * W / (n - 1), H - 6 - (q.v / max) * (H - 16)]);
+  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for(let i = 1; i < n; i++){ const [x0, y0] = p[i - 1], [x1, y1] = p[i], mx = (x0 + x1) / 2; d += ` C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="orb-area" aria-hidden="true">
+    <defs><linearGradient id="orbAr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--signal)" stop-opacity=".45"/><stop offset="1" stop-color="var(--signal)" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L${W},${H} L0,${H} Z" fill="url(#orbAr)"/><path d="${d}" fill="none" stroke="var(--signal)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function orbAnel(pct){
+  const v = Math.min(100, Math.max(0, pct || 0)), C = 2 * Math.PI * 34;
+  return `<div class="orb-anel"><svg viewBox="0 0 88 88" aria-hidden="true">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="rgba(130,165,235,.16)" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="var(--signal)" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - v / 100)).toFixed(1)}" transform="rotate(-90 44 44)" style="filter:drop-shadow(0 0 6px rgba(246,139,60,.6))"/>
+    </svg><b>${v.toFixed(1).replace('.', ',')}%</b></div>`;
+}
 function orbSpark(serie){
   const n = (serie || []).length; if(n < 2) return '';
   const W = 240, H = 46, max = Math.max(1e-9, ...serie.map(p => p.v));
@@ -4102,7 +4152,7 @@ function iniciarGlobo(){
   if(window.Globo) return vai();
   if(!window._globoCarregando){
     window._globoCarregando = true;
-    const s = document.createElement('script'); s.src = '/assets/globo.js?v=1'; s.async = true;
+    const s = document.createElement('script'); s.src = '/assets/globo.js?v=2'; s.async = true;
     s.onload = () => { const c = document.getElementById('globo'); if(c) window.Globo.iniciar(c, globoMarcas()); };
     s.onerror = () => { window._globoCarregando = false; };
     document.head.appendChild(s);
@@ -4266,6 +4316,7 @@ function pageDashboard(){
     const totStarts = geo.reduce((t, r) => t + r.starts, 0), totVendas = geo.reduce((t, r) => t + r.vendas, 0);
     const regioes = new Set(geo.map(r => r.pais === 'BR' && r.uf ? 'BR-' + r.uf : r.pais)).size;
     const funil = [['Starts', startsMain], ['PIX gerados', gerados], ['Pagos', pagos]];
+    const hojeM = STATE.metrics || {};
     const maxF = Math.max(1, ...funil.map(f => f[1]));
     return `
       <div class="orb">
@@ -4278,11 +4329,14 @@ function pageDashboard(){
             ${orbSpark(serieAtual)}
           </div>
           <div class="orb-card">
-            <div class="orb-rot"><span>Funil de vendas</span><i data-lucide="filter" style="width:14px;height:14px"></i></div>
-            <div class="orb-funil">${funil.map(([n, v], i) => `
-              <div class="orb-f"><span class="orb-f-n">${n}</span><b>${v}</b>
-                <span class="orb-f-b"><i style="width:${Math.max(v ? 4 : 0, Math.round(v / maxF * 100))}%;opacity:${1 - i * 0.18}"></i></span></div>`).join('')}</div>
-            <p class="orb-sub" style="margin-top:8px">${vendas ? (startsMain / vendas).toFixed(1).replace('.', ',') + ' starts por venda' : 'Nenhuma venda no período'}</p>
+            <div class="orb-rot"><span>Hoje no bot</span><i data-lucide="activity" style="width:14px;height:14px"></i></div>
+            <div class="orb-tres">
+              <div><b>${hojeM.messagesToday || 0}</b><span>mensagens</span></div>
+              <div><b>${hojeM.activeLeadsToday || 0}</b><span>leads ativos</span></div>
+              <div><b>${hojeM.flowsStarted ? Math.round(hojeM.flowsCompleted / hojeM.flowsStarted * 100) + '%' : '—'}</b><span>fluxos concluídos</span></div>
+            </div>
+            ${orbOnda((hojeM.dailyMessages || []).map(d => d.count))}
+            <p class="orb-sub"><span>mensagens nos últimos 7 dias</span><span>${(hojeM.dailyMessages || []).reduce((t, d) => t + d.count, 0)}</span></p>
           </div>
           <div class="orb-card">
             <div class="orb-rot"><span>Vendas recentes</span><button class="orb-link" onclick="go('orders')">Ver todas</button></div>
@@ -4308,13 +4362,16 @@ function pageDashboard(){
         <div class="orb-col">
           <div class="orb-card">
             <div class="orb-rot"><span>Conversão</span><i data-lucide="trending-up" style="width:14px;height:14px"></i></div>
-            ${mediaGauge(pctPeriodo)}
-            <p class="orb-sub" style="justify-content:center">${pagos} ${pagos === 1 ? 'pago' : 'pagos'} de ${gerados} ${gerados === 1 ? 'pedido' : 'pedidos'}</p>
+            ${orbAnel(pctPeriodo)}
+            <div class="orb-funil" style="margin-top:10px">${funil.map(([n, v], i) => `
+              <div class="orb-f"><span class="orb-f-n">${n}</span><b>${v}</b>
+                <span class="orb-f-b"><i style="width:${Math.max(v ? 4 : 0, Math.round(v / maxF * 100))}%;opacity:${1 - i * 0.18}"></i></span></div>`).join('')}</div>
           </div>
           <div class="orb-card">
-            <div class="orb-rot"><span>Ticket médio</span><i data-lucide="receipt" style="width:14px;height:14px"></i></div>
-            <p class="orb-num">${mon(moeda(vendas ? confirmadaMain / vendas : 0))}</p>
-            <p class="orb-sub">${vendas} ${vendas === 1 ? 'venda aprovada' : 'vendas aprovadas'}</p>
+            <div class="orb-rot"><span>Receita no período</span><span class="orb-tag">${nomePer}</span></div>
+            <p class="orb-num">${mon(moeda(confirmadaMain))}</p>
+            <p class="orb-sub"><span>ticket médio ${mon(moeda(vendas ? confirmadaMain / vendas : 0))}</span><span>${vendas} ${vendas === 1 ? 'venda' : 'vendas'}</span></p>
+            ${orbArea(serieAtual)}
           </div>
           <div class="orb-card">
             <div class="orb-rot"><span>Top estados</span><button class="orb-link" onclick="document.getElementById('geo-bloco')?.scrollIntoView({behavior:'smooth'})">Detalhes</button></div>
@@ -16091,8 +16148,7 @@ function render(){
   // `display:grid !important` que o CSS do celular aplica à faixa.
   const faixa = document.getElementById('metrics-strip');
   if(faixa){
-    if(current !== 'dashboard') faixa.style.setProperty('display', 'none', 'important');
-    else faixa.style.removeProperty('display');
+    faixa.style.setProperty('display', 'none', 'important');   // números foram para o cartão "Hoje no bot" do Dashboard
   }
   // piscar só ao trocar de página: refazer a mesma página (editar, avançar etapa, carregar dados) não repete animações
   const mainEl = document.getElementById('main');
