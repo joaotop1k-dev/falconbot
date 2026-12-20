@@ -2799,6 +2799,87 @@ html:not([data-theme="azul"]) #login-screen .lg-visual{background:radial-gradien
 html:not([data-theme="azul"]) #login-screen .lg-visual::after{background:linear-gradient(90deg,transparent 62%,rgba(5,20,70,.6) 92%,rgba(4,16,60,.9))}
 html:not([data-theme="azul"]) #login-screen .lg-card{border-color:rgba(96,165,255,.42);background:linear-gradient(180deg,rgba(40,100,255,.22),rgba(8,28,100,.55));box-shadow:inset 0 1px 0 rgba(170,215,255,.2),0 0 40px rgba(30,100,255,.22),0 24px 80px rgba(0,6,40,.55)}
 @media (max-width:767px){html:not([data-theme="azul"]) #login-screen .lg-side{background:transparent}html:not([data-theme="azul"]) #login-screen .lg-visual::after{background:linear-gradient(180deg,transparent 0%,transparent 30%,rgba(4,16,60,.75) 46%,#030b2c 58%)}}
+
+/* ===== Falcon Bot Panel: identidade azul neon (referência final). Laranja sai do painel; azul elétrico, neon e ciano. ===== */
+html:not([data-theme="azul"]) #app-root, html:not([data-theme="azul"]) .modal-root, html:not([data-theme="azul"]) #tabbar, html:not([data-theme="azul"]) #mais-sheet{
+  --signal:#2f7bff; --signal-dim:rgba(47,123,255,.14); --signal-outline:#5b9bff; --signal-text-on-tint:#8fc3ff; --signal-deep:#173a8f;
+  --signal-ring:rgba(47,123,255,.22); --signal-ring-strong:rgba(47,123,255,.3); --signal-border-tint:rgba(47,123,255,.4); --signal-hover:#4a8dff; --signal-hover-text:#a9d2ff;
+  --violet:#5ab8ff;
+}
+html:not([data-theme="azul"]) body #app-root .btn-primary, html:not([data-theme="azul"]) body .modal-root .btn-primary{background:linear-gradient(180deg,#3d8bff,#1f5fe6) !important;color:#fff !important;border:1px solid rgba(140,200,255,.45) !important;box-shadow:0 6px 22px rgba(30,100,255,.38), inset 0 1px 0 rgba(255,255,255,.28) !important}
+html:not([data-theme="azul"]) body #app-root .btn-primary:hover:not(:disabled){filter:brightness(1.1)}
+html:not([data-theme="azul"]) body #app-root .seg button.on{background:linear-gradient(180deg,#3d8bff,#1f5fe6) !important;color:#fff !important;box-shadow:0 4px 18px rgba(30,100,255,.45) !important}
+html:not([data-theme="azul"]) body #app-root :is(input, select, textarea):focus{border-color:#4a9bff !important;box-shadow:0 0 0 3px rgba(47,123,255,.25) !important}
+/* item ativo do menu em azul neon */
+html:not([data-theme="azul"]) body #app-root .nav-item.active{background:linear-gradient(90deg, rgba(47,123,255,.42), rgba(47,123,255,.14)) !important;color:#fff !important;border:1px solid rgba(110,180,255,.65) !important;box-shadow:0 0 18px rgba(47,123,255,.45), inset 0 0 12px rgba(80,160,255,.2) !important;border-radius:12px !important}
+html:not([data-theme="azul"]) body #app-root .nav-item.active svg{color:#9fe3ff !important;filter:drop-shadow(0 0 6px rgba(56,225,255,.7))}
+html:not([data-theme="azul"]) body #app-root .nav-item{border-radius:12px !important;border:1px solid transparent}
+html:not([data-theme="azul"]) body #app-root .nav-item svg{color:#7fb2ff}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed .nav-item.active{background:linear-gradient(180deg, rgba(47,123,255,.45), rgba(47,123,255,.18)) !important;box-shadow:0 0 0 1px rgba(110,180,255,.6), 0 0 18px rgba(47,123,255,.5) !important}
+html:not([data-theme="azul"]) body #app-root .nav-grupo{display:flex;align-items:center;gap:8px;color:rgba(170,200,255,.62) !important;text-transform:none;letter-spacing:.02em !important;font-size:12px !important;opacity:1}
+html:not([data-theme="azul"]) body #app-root .nav-grupo::before{content:"";width:4px;height:4px;border-radius:50%;background:#5ab8ff;flex:0 0 auto}
+html:not([data-theme="azul"]) body #app-root .nav-grupo::after{content:"";height:1px;flex:1;max-width:50px;background:linear-gradient(90deg,rgba(90,160,255,.4),transparent)}
+/* marca, perfil e rodapé do menu */
+.sb-marca{display:flex;flex-direction:column;line-height:1}
+.sb-marca b{font-family:var(--font-display);font-size:21px;font-weight:800;letter-spacing:.04em;color:#fff}
+.sb-marca span{font-size:11.5px;font-weight:700;letter-spacing:.12em;color:#4aa8ff;margin-top:3px}
+html:not([data-theme="azul"]) body #app-root #brand-block svg{width:40px;height:40px;filter:drop-shadow(0 0 10px rgba(47,123,255,.6))}
+html:not([data-theme="azul"]) body #app-root #brand-block > div:first-child{width:44px;height:44px}
+.sb-perfil{position:relative;margin:0 2px 16px;flex-shrink:0}
+.sb-perfil-bt{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:14px;background:linear-gradient(180deg,rgba(40,100,255,.22),rgba(10,34,110,.3));border:1px solid rgba(96,165,255,.36);color:var(--text);cursor:pointer;text-align:left;box-shadow:inset 0 1px 0 rgba(170,215,255,.16)}
+.sb-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;background:radial-gradient(circle at 35% 30%,#3d8bff,#0b2a80);border:2px solid rgba(110,180,255,.6);flex:0 0 auto}
+.sb-pn{display:flex;flex-direction:column;min-width:0;flex:1}.sb-pn b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-pn small{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#2ee59d}.sb-pn small i{width:7px;height:7px;border-radius:50%;background:#2ee59d;box-shadow:0 0 8px #2ee59d}
+.sb-seta{color:var(--text-faint);transition:transform .2s}.sb-perfil.aberto .sb-seta{transform:rotate(180deg)}
+.sb-menu{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;padding:6px;border-radius:12px;background:#0b2272;border:1px solid rgba(96,165,255,.4);box-shadow:0 18px 40px rgba(0,6,40,.6)}
+.sb-perfil.aberto .sb-menu{display:block}
+.sb-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:8px;background:none;border:0;color:var(--text-dim);font-size:13px;cursor:pointer;text-align:left}
+.sb-menu button:hover{background:rgba(60,130,255,.18);color:#fff}
+.sb-rodape{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(6,24,86,.5);border:1px solid rgba(96,165,255,.24);flex-shrink:0}
+.sb-rd-t{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}.sb-rd-t b{font-size:12.5px;color:#fff}.sb-rd-t small{font-size:10.5px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-rd-on{width:9px;height:9px;border-radius:50%;background:#2ee59d;box-shadow:0 0 10px #2ee59d;flex:0 0 auto}
+#sidebar.collapsed .sb-pn, #sidebar.collapsed .sb-seta, #sidebar.collapsed .sb-rd-t, #sidebar.collapsed .sb-rd-on{display:none}
+#sidebar.collapsed .sb-perfil-bt{justify-content:center;padding:6px;background:none;border-color:transparent;box-shadow:none}
+#sidebar.collapsed .sb-rodape{justify-content:center;padding:8px 0;background:none;border-color:transparent}
+#sidebar.collapsed .sb-menu{left:0;right:auto;width:180px}
+/* topo sem linha, com avatar */
+html:not([data-theme="azul"]) body #app-root > div > header, html:not([data-theme="azul"]) body #app-root header.h-14{background:transparent !important;border-bottom:0 !important;backdrop-filter:none;-webkit-backdrop-filter:none;height:64px}
+.topo-av{width:38px;height:38px;margin-left:6px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:radial-gradient(circle at 35% 30%,#3d8bff,#0b2a80);border:2px solid rgba(110,180,255,.65);box-shadow:0 0 14px rgba(47,123,255,.45);cursor:pointer}
+@media (min-width:768px){.topo-sair{display:none !important}}
+/* cabeçalho do Dashboard */
+html:not([data-theme="azul"]) body #app-root .dash-oi{font-size:28px !important;font-weight:700;letter-spacing:-.02em;margin:0;color:#fff}
+html:not([data-theme="azul"]) body #app-root .dash-data{font-size:14px !important;text-transform:none !important;letter-spacing:0 !important;color:rgba(200,222,255,.72) !important;margin-top:4px}
+/* faixa de avisos */
+.dash-aviso{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(47,123,255,.22),rgba(14,46,150,.18));border:1px solid rgba(96,165,255,.45);color:#9fd0ff;box-shadow:0 0 22px rgba(30,100,255,.16)}
+.dash-aviso p{margin:0;font-size:13px;color:var(--text)}.dash-aviso p+p{margin-top:4px}
+.dash-aviso-bt{flex:0 0 auto;font-size:12px;font-weight:600;padding:6px 12px;border-radius:9px;background:rgba(47,123,255,.25);border:1px solid rgba(110,180,255,.5);color:#fff;cursor:pointer}
+.dash-aviso-x{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:none;border:0;color:rgba(200,222,255,.7);cursor:pointer}.dash-aviso-x:hover{background:rgba(60,130,255,.18);color:#fff}
+/* cartões do Dashboard */
+.orb-tt{display:inline-flex;align-items:center;gap:9px;font-size:14.5px;font-weight:600;color:#fff}
+.orb-tt svg{color:var(--dado);filter:drop-shadow(0 0 6px rgba(56,225,255,.55))}
+html:not([data-theme="azul"]) body #app-root .orb-rot{margin-bottom:12px}
+html:not([data-theme="azul"]) body #app-root .orb-tag{background:rgba(47,123,255,.18);color:#cfe4ff;border:1px solid rgba(110,180,255,.55);padding:3px 10px}
+html:not([data-theme="azul"]) body #app-root .orb-link{color:#5ab8ff;font-weight:600}
+html:not([data-theme="azul"]) body #app-root .orb-item-v{color:#fff}
+.orb-ico-tg{background:linear-gradient(135deg,#2f7bff,#38b6ff) !important;color:#fff !important;border:0 !important;border-radius:50% !important;box-shadow:0 0 10px rgba(47,123,255,.5)}
+.orb-ok{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(46,229,157,.15);color:#2ee59d;flex:0 0 auto}
+.orb-sel{font-size:12px;padding:3px 24px 3px 10px !important;height:auto !important;border-radius:99px !important;background-color:rgba(47,123,255,.18) !important;border:1px solid rgba(110,180,255,.55) !important;color:#cfe4ff}
+/* globo solto no meio, sem caixa, e estatísticas dos bots embaixo */
+html:not([data-theme="azul"]) body #app-root .orb-centro{background:radial-gradient(55% 52% at 50% 50%, rgba(40,110,255,.35), transparent 75%) !important;border:0 !important;box-shadow:none !important;overflow:visible}
+.orb-base{pointer-events:auto;padding:10px 8px !important;gap:0 !important;border-radius:16px !important;background:linear-gradient(180deg,rgba(40,100,255,.22),rgba(8,28,100,.55)) !important;border:1px solid rgba(96,165,255,.42) !important;box-shadow:inset 0 1px 0 rgba(170,215,255,.2),0 0 26px rgba(30,100,255,.25)}
+.orb-base > div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:110px;padding:2px 14px}
+.orb-base > div + div{border-left:1px solid rgba(96,165,255,.25)}
+.orb-base > div svg{color:#5ab8ff;filter:drop-shadow(0 0 6px rgba(56,180,255,.6));margin-bottom:2px}
+.orb-base b{font-size:20px;color:#fff}.orb-base span{font-size:11.5px;color:var(--text-dim)}
+@media (max-width:767px){.orb-base > div{min-width:0;padding:2px 8px}.orb-base span{font-size:10px}.dash-oi{font-size:23px !important}}
+/* login no mesmo azul */
+html:not([data-theme="azul"]) #login-screen .lg-submit{background:linear-gradient(180deg,#3d8bff,#1f5fe6);box-shadow:0 10px 28px rgba(30,100,255,.4),inset 0 1px 0 rgba(255,255,255,.25)}
+html:not([data-theme="azul"]) #login-screen .lg-name .bot{color:#4aa8ff}
+html:not([data-theme="azul"]) #login-screen .lg-forgot{color:#7cc4ff}
+html:not([data-theme="azul"]) #login-screen .lg-frase b{background:linear-gradient(100deg,#fff 10%,#bcd2ff 55%,#38e1ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+html:not([data-theme="azul"]) #login-screen .lg-input:focus{border-color:#4a9bff;box-shadow:0 0 0 3px rgba(47,123,255,.25)}
+.lg-chips i{background:#38e1ff !important;box-shadow:0 0 10px #38e1ff !important}
+.lg-orbita.o1{border-top-color:rgba(56,225,255,.6) !important}
 </style></head>
 <body>
 
@@ -3214,17 +3295,24 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
   <aside id="sidebar" class="hidden md:flex w-60 shrink-0 flex-col px-3 py-5 relative transition-all duration-200" style="background:var(--surface); border-right:1px solid var(--border-soft); overflow-y:auto">
     <div class="mb-7 px-2 flex items-center gap-2.5 shrink-0" id="brand-block">
       <div class="relative h-8 w-8 flex items-center justify-center shrink-0">
-        <svg viewBox="0 0 100 100" width="30" height="30" aria-label="FalconBot" role="img" style="display:block"><defs><linearGradient id="fbLogoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#e8731a"/></linearGradient></defs><path fill="url(#fbLogoG)" d="M47 72L5 22L20 30L12 12L30 26L26 8L45 40Z M53 72L95 22L80 30L88 12L70 26L74 8L55 40Z M50 95C44 87 42 75 43 60L43 30L46 7L50 15L54 7L57 30L57 60C58 75 56 87 50 95Z"/></svg>
+        <svg viewBox="0 0 100 100" width="30" height="30" aria-label="FalconBot" role="img" style="display:block"><defs><linearGradient id="fbLogoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#e8731a"/></linearGradient><linearGradient id="fbLogoAz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe9ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs><path fill="url(#fbLogoAz)" d="M47 72L5 22L20 30L12 12L30 26L26 8L45 40Z M53 72L95 22L80 30L88 12L70 26L74 8L55 40Z M50 95C44 87 42 75 43 60L43 30L46 7L50 15L54 7L57 30L57 60C58 75 56 87 50 95Z"/></svg>
       </div>
       <div class="hidden" style="display:none">
         <svg class="marca-falcao" viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M12 2.2c-1.2 1.5-1.9 3.1-2.2 4.8L3.4 5.3c-.5-.1-.9.4-.6.8l3.3 4.6-4.4 2c-.5.2-.4.9.1 1l5.3.9-1.6 4.4c-.2.5.4 1 .8.6l4-3.2 2.3 3.9c.3.4.9.3 1-.2l1.1-4.9 4.6.6c.5.1.8-.5.5-.9l-3-3.6 3-2.6c.4-.3.2-1-.3-1l-5.4-.3-.6-4.6c-.1-.5-.7-.7-1-.3L12 2.2z"/></svg>
       </div>
       <div id="brand-text">
-        <div class="font-display font-bold text-[15px] leading-none tracking-tight">FalconBot</div>
-        <div class="flex items-center gap-1 mt-1">
-          <span class="h-1.5 w-1.5 rounded-full pulse-dot" style="background:var(--pulse)"></span>
-          <span class="text-[11.5px]" id="bots-online-label" style="color:var(--text-dim)">0 bots online</span>
-        </div>
+        <div class="sb-marca"><b>FALCON</b><span>BOT PANEL</span></div>
+      </div>
+    </div>
+    <div class="sb-perfil" id="sb-perfil">
+      <button type="button" class="sb-perfil-bt" onclick="event.stopPropagation(); document.getElementById('sb-perfil').classList.toggle('aberto')" aria-label="Menu do usuário">
+        <span class="sb-av" id="sb-av">?</span>
+        <span class="sb-pn"><b id="sb-nome">Usuário</b><small><i></i>Online</small></span>
+        <i data-lucide="chevron-down" class="sb-seta" style="width:15px;height:15px"></i>
+      </button>
+      <div class="sb-menu">
+        <button type="button" onclick="document.getElementById('sb-perfil').classList.remove('aberto'); go('perfil')"><i data-lucide="settings" style="width:14px;height:14px"></i> Configurações</button>
+        <button type="button" onclick="fazerLogout()"><i data-lucide="log-out" style="width:14px;height:14px"></i> Sair</button>
       </div>
     </div>
     <nav class="flex flex-1 flex-col gap-0.5" id="nav" style="min-height:0"></nav>
@@ -3232,6 +3320,11 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
       <i data-lucide="panel-left-close" id="collapse-icon" style="width:14px;height:14px"></i>
       <span id="collapse-label">Recolher menu</span>
     </button>
+    <div class="sb-rodape" title="Versão do painel">
+      <svg viewBox="0 0 100 100" width="24" height="24" aria-hidden="true"><path fill="url(#fbLogoAz)" d="M47 72L5 22L20 30L12 12L30 26L26 8L45 40Z M53 72L95 22L80 30L88 12L70 26L74 8L55 40Z M50 95C44 87 42 75 43 60L43 30L46 7L50 15L54 7L57 30L57 60C58 75 56 87 50 95Z"/></svg>
+      <span class="sb-rd-t"><b>Falcon Bot Panel</b><small>v1.0.0 · <span id="bots-online-label">0 bots online</span></small></span>
+      <i class="sb-rd-on"></i>
+    </div>
   </aside>
 
   <!-- Main -->
@@ -3247,9 +3340,10 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
           <i data-lucide="bell" style="width:16px;height:16px"></i>
           <span id="sino-ponto" style="display:none;position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--pulse)"></span>
         </button>
-        <button onclick="fazerLogout()" class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px]" style="color:var(--text-dim)" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'">
+        <button onclick="fazerLogout()" class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] topo-sair" style="color:var(--text-dim)" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'">
         <i data-lucide="log-out" style="width:15px;height:15px"></i> Sair
       </button>
+        <button type="button" class="topo-av" id="topo-av" onclick="go('perfil')" title="Minha conta">?</button>
       </div>
     </header>
     <div id="metrics-strip" class="flex flex-wrap items-stretch gap-3 px-6 py-4 shrink-0" style="border-bottom:1px solid var(--border-soft); background:var(--surface)"></div>
@@ -3779,7 +3873,7 @@ function renderNav(){
   const itemHtml = (item) => `
       <div class="nav-item ${current===item.id?'active':''}" onclick="go('${item.id}')" title="${item.label}">
         <i data-lucide="${item.icon}" style="width:16px;height:16px; flex-shrink:0"></i>
-        <span class="nav-label">${item.label}</span>${item.id === 'pendencias' && STATE.pendencias?.length ? `<span class="nav-badge" style="margin-left:auto;background:var(--signal);color:#1b1209;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px">${STATE.pendencias.length}</span>` : ''}
+        <span class="nav-label">${item.label}</span>${item.id === 'pendencias' && STATE.pendencias?.length ? `<span class="nav-badge" style="margin-left:auto;background:#ff3b5c;color:#fff;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px;box-shadow:0 0 12px rgba(255,59,92,.55)">${STATE.pendencias.length}</span>` : ''}
         <span class="nav-tooltip">${item.label}</span>
       </div>`;
   let grupoAtual = null;
@@ -3980,7 +4074,7 @@ function toggleSidebar(){
   lucide.createIcons();
 }
 window.addEventListener('load', () => {
-  try{ if(localStorage.getItem('falcon_menu_recolhido') !== '0' && !sidebarCollapsed && document.getElementById('sidebar')) toggleSidebar(); }catch(e){}
+  try{ if(localStorage.getItem('falcon_menu_recolhido') === '1' && !sidebarCollapsed && document.getElementById('sidebar')) toggleSidebar(); }catch(e){}
 });
 
 /* ---------------- SHARED UI ---------------- */
@@ -4154,14 +4248,15 @@ function dashHero(){
   const nome = u.user_metadata?.name || (u.email || '').split('@')[0] || '';
   const h = Number(new Intl.DateTimeFormat('pt-BR', { hour:'numeric', hour12:false, timeZone:'America/Sao_Paulo' }).format(new Date()));
   const saudacao = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  const data = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'2-digit', month:'long', year:'numeric', timeZone:'America/Sao_Paulo' }).toUpperCase();
+  const data0 = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'2-digit', month:'long', year:'numeric', timeZone:'America/Sao_Paulo' });
+  const data = data0.charAt(0).toUpperCase() + data0.slice(1);
   const ocu = STATE.dashOculto;
   const bots = (STATE.bots || []).filter(b => !b.deleted_at);
   return `
     <div class="dash-topo">
       <div class="min-w-0">
-        <p class="dash-oi">Visão geral <span class="dash-oi-nome">· ${saudacao}, ${esc(nome)}</span></p>
-        <p class="dash-data">${data}</p>
+        <h1 class="dash-oi">Visão geral</h1>
+        <p class="dash-data">${saudacao}, ${esc(nome)} · ${data}</p>
       </div>
       <div class="dash-ctrl">
         ${bots.length > 1 ? `
@@ -4373,14 +4468,20 @@ function pageDashboard(){
           o.status === 'pending' && o.pix_copia_cola).length;
 
         if(!pend.length){
-          return noGateway ? `
-            <div class="surface rounded-xl px-5 py-3.5 flex items-center gap-2.5">
-              <i data-lucide="clock" style="width:14px;height:14px;color:var(--text-faint);flex-shrink:0"></i>
-              <p class="text-[12.5px]" style="color:var(--text-dim)">
-                ${noGateway} PIX aguardando pagamento. O gateway libera o acesso sozinho
-                quando o cliente pagar — você não precisa fazer nada.
-              </p>
-            </div>` : '';
+          // faixa de avisos: PIX aguardando e bots pausados (dados reais); o X esconde até recarregar a página
+          const parados = (STATE.bots || []).filter(b => !b.deleted_at && b.status !== 'ACTIVE');
+          const itens = [];
+          if(noGateway) itens.push(`${noGateway} PIX aguardando pagamento. O gateway libera o acesso sozinho quando o cliente pagar — você não precisa fazer nada.`);
+          if(parados.length) itens.push(`${parados.length === 1 ? '1 bot está pausado' : parados.length + ' bots estão pausados'} e não responde${parados.length === 1 ? '' : 'm'} no Telegram: ${parados.slice(0, 3).map(b => '@' + String(b.username || b.name || '').replace(/^@+/, '')).join(', ')}.`);
+          const chave = itens.join('|');
+          if(!itens.length || window._avisoFechado === chave) return '';
+          return `
+            <div class="dash-aviso" role="status">
+              <i data-lucide="info" style="width:17px;height:17px;flex-shrink:0"></i>
+              <div class="min-w-0 flex-1">${itens.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+              ${parados.length ? `<button class="dash-aviso-bt" onclick="go('bots')">Ver bots</button>` : ''}
+              <button class="dash-aviso-x" aria-label="Fechar aviso" onclick="window._avisoFechado = ${esc(JSON.stringify(chave))}; render()"><i data-lucide="x" style="width:15px;height:15px"></i></button>
+            </div>`;
         }
         return `
         <div class="surface rounded-xl p-5 dash-alerta">
@@ -4485,14 +4586,14 @@ function pageDashboard(){
       <div class="orb">
         <div class="orb-col">
           <div class="orb-card">
-            <div class="orb-rot"><span>Receita confirmada</span><span class="orb-tag">${nomePer}</span></div>
+            <div class="orb-rot"><span class="orb-tt"><i data-lucide="bar-chart-3" style="width:17px;height:17px"></i>Receita confirmada</span><span class="orb-tag">${nomePer}</span></div>
             <p class="orb-num">${mon(moeda(confirmadaMain))}</p>
             <div class="orb-barra"><i style="width:${Math.min(100, pctConfirmada).toFixed(1)}%"></i></div>
             <div class="orb-sub"><span>${mon(moeda(geradaMain))} gerado</span><span>${pctConfirmada.toFixed(0)}% pago</span></div>
             ${orbSpark(serieAtual)}
           </div>
           <div class="orb-card">
-            <div class="orb-rot"><span>Hoje no bot</span><i data-lucide="activity" style="width:14px;height:14px"></i></div>
+            <div class="orb-rot"><span class="orb-tt"><i data-lucide="activity" style="width:17px;height:17px"></i>Hoje no bot</span><i data-lucide="trending-up" style="width:14px;height:14px;color:var(--dado)"></i></div>
             <div class="orb-tres">
               <div><b>${hojeM.messagesToday || 0}</b><span>mensagens</span></div>
               <div><b>${hojeM.activeLeadsToday || 0}</b><span>leads ativos</span></div>
@@ -4502,49 +4603,51 @@ function pageDashboard(){
             <p class="orb-sub"><span>mensagens nos últimos 7 dias</span><span>${(hojeM.dailyMessages || []).reduce((t, d) => t + d.count, 0)}</span></p>
           </div>
           <div class="orb-card">
-            <div class="orb-rot"><span>Vendas recentes</span><button class="orb-link" onclick="go('orders')">Ver todas</button></div>
+            <div class="orb-rot"><span class="orb-tt"><i data-lucide="shopping-cart" style="width:17px;height:17px"></i>Vendas recentes</span><button class="orb-link" onclick="go('orders')">Ver todas →</button></div>
             ${recentes.length ? `<div class="orb-lista">${recentes.map(o => `
-              <div class="orb-item"><span class="orb-ico"><i data-lucide="check" style="width:13px;height:13px"></i></span>
+              <div class="orb-item"><span class="orb-ico orb-ico-tg"><i data-lucide="send" style="width:13px;height:13px"></i></span>
                 <span class="orb-item-t"><b>${esc(o.bot_plans?.name || 'Venda')}</b><small>${esc(o.leads?.name || o.leads?.username || 'Página de venda')} · ${tempoRelativo(o.approved_at)}</small></span>
-                <span class="orb-item-v">${mon(moeda(Number(o.paid_amount ?? o.amount ?? 0)))}</span></div>`).join('')}</div>`
+                <span class="orb-item-v">${mon(moeda(Number(o.paid_amount ?? o.amount ?? 0)))}</span><span class="orb-ok"><i data-lucide="check" style="width:12px;height:12px"></i></span></div>`).join('')}</div>`
               : `<p class="orb-vazio">As vendas aprovadas aparecem aqui.</p>`}
           </div>
         </div>
 
         <div class="orb-centro">
           <div class="orb-globo"><canvas id="globo" aria-label="Globo com os lugares de onde vêm seus leads e vendas"></canvas></div>
-          <div class="orb-topo"><span class="orb-vivo"><i></i>Ao vivo</span><span>Leads e vendas por região · ${nomePer}</span></div>
+          <div class="orb-topo"><span class="orb-vivo"><i></i>Ao vivo</span><span>${totStarts} ${totStarts === 1 ? 'lead' : 'leads'} com local · ${totVendas} ${totVendas === 1 ? 'venda' : 'vendas'} · ${regioes} ${regioes === 1 ? 'região' : 'regiões'} · ${nomePer}</span></div>
+          ${(() => { const bs = (STATE.bots || []).filter(b => !b.deleted_at); const on = bs.filter(b => b.status === 'ACTIVE').length; return `
           <div class="orb-base">
-            <div><b>${totStarts}</b><span>starts com local</span></div>
-            <div><b>${totVendas}</b><span>${totVendas === 1 ? 'venda' : 'vendas'}</span></div>
-            <div><b>${regioes}</b><span>${regioes === 1 ? 'região' : 'regiões'}</span></div>
-          </div>
+            <div><i data-lucide="bot" style="width:17px;height:17px"></i><b>${bs.length}</b><span>Total de bots</span></div>
+            <div><i data-lucide="radio" style="width:17px;height:17px"></i><b>${on}</b><span>Bots online</span></div>
+            <div><i data-lucide="zap" style="width:17px;height:17px"></i><b>${hojeM.activeLeadsToday || 0}</b><span>Leads ativos hoje</span></div>
+          </div>`; })()}
           ${STATE.geo === undefined ? '' : !geo.length ? `<p class="orb-dica">Os pontos aparecem quando os leads chegam por um link de rastreio.</p>` : ''}
         </div>
 
         <div class="orb-col">
           <div class="orb-card">
-            <div class="orb-rot"><span>Conversão</span><i data-lucide="trending-up" style="width:14px;height:14px"></i></div>
+            <div class="orb-rot"><span class="orb-tt"><i data-lucide="trending-up" style="width:17px;height:17px"></i>Conversão</span></div>
             ${orbAnel(pctPeriodo)}
             <div class="orb-funil" style="margin-top:10px">${funil.map(([n, v], i) => `
               <div class="orb-f"><span class="orb-f-n">${n}</span><b>${v}</b>
                 <span class="orb-f-b"><i style="width:${Math.max(v ? 4 : 0, Math.round(v / maxF * 100))}%;opacity:${1 - i * 0.18}"></i></span></div>`).join('')}</div>
           </div>
           <div class="orb-card">
-            <div class="orb-rot"><span>Receita no período</span><span class="orb-tag">${nomePer}</span></div>
+            <div class="orb-rot"><span class="orb-tt"><i data-lucide="clock" style="width:17px;height:17px"></i>Receita no período</span>
+              <select class="orb-sel" aria-label="Período" onchange="setDashPeriodo(this.value)">${[['hoje','Hoje'],['7d','7 dias'],['30d','30 dias']].map(([v, r]) => `<option value="${v}" ${per === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
             <p class="orb-num">${mon(moeda(confirmadaMain))}</p>
             <p class="orb-sub"><span>ticket médio ${mon(moeda(vendas ? confirmadaMain / vendas : 0))}</span><span>${vendas} ${vendas === 1 ? 'venda' : 'vendas'}</span></p>
             ${orbArea(serieAtual)}
           </div>
           <div class="orb-card">
-            <div class="orb-rot"><span>Top estados</span><button class="orb-link" onclick="document.getElementById('geo-bloco')?.scrollIntoView({behavior:'smooth'})">Detalhes</button></div>
+            <div class="orb-rot"><span class="orb-tt"><i data-lucide="map-pin" style="width:17px;height:17px"></i>Top estados</span><button class="orb-link" onclick="document.getElementById('geo-bloco')?.scrollIntoView({behavior:'smooth'})">Detalhes</button></div>
             ${porUf.length ? `<div class="orb-lista">${porUf.map(r => `
               <div class="orb-uf"><b>${esc(r.uf)}</b><span class="orb-f-b"><i style="width:${Math.max(4, Math.round(r.starts / maxUf * 100))}%"></i></span>
                 <small>${r.starts} · ${r.vendas} ${r.vendas === 1 ? 'venda' : 'vendas'}</small></div>`).join('')}</div>`
               : `<p class="orb-vazio">${STATE.geo === undefined ? 'Carregando…' : 'Sem leads com localização no período.'}</p>`}
           </div>
           ${(STATE.bots || []).length ? `<div class="orb-card">
-            <div class="orb-rot"><span>Seus bots</span><button class="orb-link" onclick="go('bots')">Ver todos</button></div>
+            <div class="orb-rot"><span class="orb-tt"><i data-lucide="bot" style="width:17px;height:17px"></i>Seus bots</span><button class="orb-link" onclick="go('bots')">Ver todos</button></div>
             <div class="orb-bots">${(STATE.bots || []).slice(0, 5).map(b => { const on = b.status === 'ACTIVE'; return `
               <div class="orb-bot"><span class="orb-bot-av">${esc(String(b.name || b.username || '?').trim().charAt(0).toUpperCase())}</span>
                 <span class="orb-bot-n"><b>${esc(b.name || b.username || 'Bot')}</b><small>@${esc(String(b.username || '').replace(/^@+/, ''))}</small></span>
@@ -16805,6 +16908,7 @@ function mostrarApp(user){
   document.getElementById('app-root').style.display = 'flex';
   STATE.currentUser = user;
   document.getElementById('user-email').textContent = user.user_metadata?.name || user.email;
+  preencherPerfil(user);
   vincularIndicacaoPendente();
   aceitarConvitePendente().then(() => init());
 }
@@ -17108,6 +17212,13 @@ function alternarMudoVendas(){
   render();
 }
 
+document.addEventListener('click', ev => { const p = document.getElementById('sb-perfil'); if(p && !p.contains(ev.target)) p.classList.remove('aberto'); });
+function preencherPerfil(user){
+  const nome = String(user?.user_metadata?.name || (user?.email || '').split('@')[0] || 'Usuário');
+  const n = document.getElementById('sb-nome'); if(n) n.textContent = nome;
+  const a = document.getElementById('sb-av'); if(a) a.textContent = nome.trim().charAt(0).toUpperCase() || '?';
+  const t = document.getElementById('topo-av'); if(t) t.textContent = nome.trim().charAt(0).toUpperCase() || '?';
+}
 function abrirSinoVendas(){
   const aberto = document.getElementById('sino-painel');
   if(aberto){ aberto.remove(); STATE.vendasNotif.vistosAoAbrir = STATE.vendasNotif.historico.length; return; }
