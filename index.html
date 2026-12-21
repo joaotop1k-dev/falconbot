@@ -12518,11 +12518,11 @@ function acompanharCampanha(id){
     c.status = data.status;
     c.sent = data.sent_count;
     c.total = data.total_count || c.total;
-    render();
-    if(data.status==='RUNNING'){ setTimeout(tick, 1200); }
-    else if(data.status==='FINISHED'){ toast(`Campanha "${c.name}" concluída`); await registrarLog('campanha', `Campanha "${c.name}" concluída — ${c.sent} mensagens enviadas`); await loadLogs(); render(); }
+    if(current === 'campaigns' && !document.hidden) render();
+    if(data.status==='RUNNING'){ setTimeout(tick, document.hidden ? 10000 : 4000); }
+    else if(data.status==='FINISHED'){ toast(`Campanha "${c.name}" concluída`); await registrarLog('campanha', `Campanha "${c.name}" concluída — ${c.sent} mensagens enviadas`); await loadLogs(); if(current === 'campaigns' && !document.hidden) render(); }
   };
-  setTimeout(tick, 1200);
+  setTimeout(tick, 1500);
 }
 
 /* ---------------- TAGS ---------------- */
@@ -14304,8 +14304,10 @@ function metasIniciar(){
   clearInterval(_metasTimer);
   _metasTimer = setInterval(() => {
     if(current !== 'metas'){ clearInterval(_metasTimer); return; }
-    Promise.all([loadVendasLog(), loadMetas()]).then(() => { if(current === 'metas' && !STATE.metaForm) render(); });
-  }, 15000);
+    // aba em segundo plano não busca nada: cada busca vira requisição e log no servidor
+    if(document.hidden) return;
+    Promise.all([loadVendasLog(), loadMetas()]).then(() => { if(current === 'metas' && !STATE.metaForm && !document.hidden) render(); });
+  }, 30000);
 }
 async function metaSalvar(){
   const nome = (document.getElementById('meta-nome')?.value || '').trim();

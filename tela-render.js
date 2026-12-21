@@ -72,7 +72,7 @@ function exVis(){var r=[];for(var i=0;i<EX.length;i++){if(EX[i].plan_id!==st.pla
 function exSel(){var r=[],v=exVis();for(var i=0;i<v.length;i++){if(st.ex[v[i].tipo])r.push(v[i]);}return r;}
 function exTipos(){var r=[],s=exSel();for(var i=0;i<s.length;i++)r.push(s[i].tipo);return r;}
 function total(){var t=Number(st.plano.price),s=exSel();for(var i=0;i<s.length;i++)t+=Number(s[i].preco);t=Math.round(t*100)/100;if(st.cupom&&st.totalCupom!=null)return st.totalCupom;return t;}
-function limpa(){if(st.timer){clearInterval(st.timer);st.timer=null;}}
+function limpa(){if(st.timer){clearTimeout(st.timer);st.timer=null;}}
 /* o popup "Espera um minuto" pode já estar aberto (timer) quando o pagamento abre: fecha para não ficar por cima */
 function semPopup(){var pp=document.getElementById('pp');if(pp)pp.classList.remove('on');}
 function fecha(){limpa();ov.classList.remove('on');document.body.style.overflow='';}
@@ -187,13 +187,19 @@ function pix(){
   c.appendChild(bt);
   var s=el('p','ck-esp','Aguardando o pagamento...');s.id='ck-esp';c.appendChild(s);
   bd.appendChild(c);
-  limpa();var tent=0;
-  st.timer=setInterval(function(){
-    tent++;if(tent>540){limpa();s.textContent='Tempo esgotado. Gere um novo PIX.';return;}
+  limpa();var tent=0,desde=Date.now();
+  function conferePix(){
+    tent++;
+    var passou=Date.now()-desde;
+    if(passou>1620000){limpa();s.textContent='Tempo esgotado. Gere um novo PIX.';return;}
     fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(x.checkout_id)).then(function(r){return r.json();}).then(function(j){
-      if(j&&j.pago){limpa();j.ck=x.checkout_id;ok(j);}else if(j&&j.expirado){limpa();s.textContent='Este PIX expirou. Gere um novo.';}
-    }).catch(function(){});
-  },3000);
+      if(j&&j.pago){limpa();j.ck=x.checkout_id;ok(j);return;}
+      if(j&&j.expirado){limpa();s.textContent='Este PIX expirou. Gere um novo.';return;}
+      // começa rápido (3s) e vai espaçando: PIX abandonado não fica batendo no servidor a cada 3s por meia hora
+      st.timer=setTimeout(conferePix, passou<120000?3000:(passou<600000?8000:15000));
+    }).catch(function(){st.timer=setTimeout(conferePix, passou<120000?3000:(passou<600000?8000:15000));});
+  }
+  st.timer=setTimeout(conferePix, 3000);
 }
 /* checkout guardado no aparelho: quem sai para o app do banco e volta (a página recarrega) não perde o acesso */
 var CHAVE='fb_ck_'+D.slug;
@@ -238,13 +244,18 @@ function ok(j){
   if(D.preview)return;var g=null;
   try{g=JSON.parse(localStorage.getItem(CHAVE)||'null');}catch(x){}
   if(!g||!g.id||Date.now()-g.t>24*3600000)return;
-  var n=0;
+  var n=0, desde=Date.now();
   function confere(){
+    if(st.pix||st.plano)return;
     fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(g.id)).then(function(r){return r.json();}).then(function(j){
       if(j&&j.pago){j.retomado=true;j.ck=g.id;ok(j);return;}
       if(j&&(j.expirado||j.error)){try{localStorage.removeItem(CHAVE);}catch(x){}return;}
-      if(++n<600&&!st.pix&&!st.plano)setTimeout(confere,4000);
-    }).catch(function(){if(++n<600)setTimeout(confere,6000);});
+      var passou=Date.now()-desde;
+      if(++n<600&&passou<2400000&&!st.pix&&!st.plano)setTimeout(confere, passou<120000?4000:(passou<600000?10000:20000));
+    }).catch(function(){
+      var passou=Date.now()-desde;
+      if(++n<600&&passou<2400000&&!st.pix&&!st.plano)setTimeout(confere, passou<120000?6000:20000);
+    });
   }
   confere();
 })();
