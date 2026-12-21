@@ -8,6 +8,8 @@
   var S = { T:null, pronto:null, cv:null, r:null, cena:null, cam:null, grupo:null, terra:null, pontos:null,
             marcas:[], raf:0, ro:null, ultimo:0, rotY:0, inclin:0.24, vel:0.06, arr:null, quieto:false, t:0, mat:null };
   try{ S.quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  // pausa pedida pela pessoa (WCAG 2.2.2): para o giro e o pulso dos pontos, e fica lembrada no aparelho
+  try{ S.pausado = localStorage.getItem('falcon_globo_pausado') === '1'; }catch(e){}
 
   function temWebGL(){
     try{ var c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); }
@@ -104,8 +106,8 @@
     if(!S.cv || !S.cv.isConnected){ return; }
     if(document.hidden){ S.raf = requestAnimationFrame(quadro); S.ultimo = ts; return; }
     if(S.ultimo && ts - S.ultimo < 30){ S.raf = requestAnimationFrame(quadro); return; }
-    var dt = Math.min(0.08, (ts - (S.ultimo || ts)) / 1000); S.ultimo = ts; S.t += dt;
-    if(!S.arr && !S.quieto) S.rotY += S.vel * dt;
+    var dt = Math.min(0.08, (ts - (S.ultimo || ts)) / 1000); S.ultimo = ts;
+    if(!S.pausado){ S.t += dt; if(!S.arr && !S.quieto) S.rotY += S.vel * dt; }
     desenha();
     S.raf = requestAnimationFrame(quadro);
   }
@@ -158,7 +160,9 @@
       aplicaMarcas();
       if(velho) velho.marcas(S.marcas);
     },
-    parar: parar
+    parar: parar,
+    girar: function(liga){ S.pausado = !liga; try{ localStorage.setItem('falcon_globo_pausado', liga ? '0' : '1'); }catch(e){} },
+    girando: function(){ return !S.pausado && !S.quieto; }
   };
   window.Globo = API;
 })();
