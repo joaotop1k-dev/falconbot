@@ -12,13 +12,19 @@ self.addEventListener('push', (event) => {
   }
 
   const title = data.title || 'FalconBot';
+  // ícone = logo do falcão; badge = falcão branco da barra de status (Android);
+  // image = faixa "FalconBot · Venda aprovada" (Android e computador; o iPhone não mostra imagem grande)
   const options = {
     body: data.body || '',
-    icon: data.icon || './assets/marca-falcao.png',
-    badge: data.icon || './assets/marca-falcao.png',
+    icon: data.icon || './assets/icon-192.png',
+    badge: data.badge || './assets/badge-falcao.png',
     tag: data.tag || 'falconbot-venda',
+    renotify: true,
+    vibrate: [120, 60, 120],
     data: { url: data.url || './' },
   };
+  if (data.image) options.image = data.image;
+  if (Array.isArray(data.actions)) options.actions = data.actions;
 
   event.waitUntil(self.registration.showNotification(title, options));
 });
