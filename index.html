@@ -2989,9 +2989,6 @@ html:not([data-theme="azul"]) body #app-root{
     linear-gradient(135deg,#020817 0%,#030b1c 54%,#020817 100%) !important;
 }
 html:not([data-theme="azul"]) body #app-root #main{position:relative;isolation:isolate}
-html:not([data-theme="azul"]) body #app-root #main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
-  background-image:linear-gradient(rgba(65,128,206,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(65,128,206,.045) 1px,transparent 1px);background-size:34px 34px;
-  -webkit-mask-image:radial-gradient(ellipse at 55% 45%, #000 0%, transparent 72%);mask-image:radial-gradient(ellipse at 55% 45%, #000 0%, transparent 72%)}
 
 /* menu lateral */
 html:not([data-theme="azul"]) body #app-root #sidebar{background:#020a19 !important;border-right:1px solid #0864ce !important;box-shadow:5px 0 22px rgba(0,94,255,.16) !important}
@@ -3018,8 +3015,8 @@ html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-ca
   border:1px solid rgba(35,105,183,.68) !important;
   box-shadow:0 8px 24px rgba(0,0,0,.18), 0 0 14px rgba(0,101,255,.07), inset 0 1px rgba(255,255,255,.045) !important;
 }
-html:not([data-theme="azul"]) body #app-root .orb-card:hover, html:not([data-theme="azul"]) body #app-root #main .surface:hover{
-  border-color:rgba(50,140,230,.9) !important;box-shadow:0 12px 28px rgba(0,0,0,.22), 0 0 19px rgba(0,110,255,.14), inset 0 1px rgba(255,255,255,.06) !important}
+@media (hover:hover){html:not([data-theme="azul"]) body #app-root .orb-card:hover, html:not([data-theme="azul"]) body #app-root #main .surface:hover{
+  border-color:rgba(50,140,230,.9) !important;box-shadow:0 12px 28px rgba(0,0,0,.22), 0 0 19px rgba(0,110,255,.14), inset 0 1px rgba(255,255,255,.06) !important}}
 html:not([data-theme="azul"]) body #app-root .dash-aviso{background:linear-gradient(100deg,rgba(8,43,99,.96),rgba(5,25,59,.97)) !important;border:1px solid rgba(16,125,255,.88) !important;box-shadow:0 0 18px rgba(0,111,255,.12), inset 0 1px rgba(255,255,255,.06) !important}
 
 /* botões, filtros e campos */
@@ -3071,7 +3068,9 @@ html:not([data-theme="azul"]) body #app-root .orb.fx .orb-globo::after{content:"
 .fx-lista{display:flex;flex-direction:column;margin-top:6px}
 .fx-item{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 2px;border:0;border-bottom:1px solid rgba(39,79,132,.38);background:none;color:inherit;text-align:left;cursor:pointer;border-radius:8px}
 .fx-item:last-child{border-bottom:0}
-.fx-item:hover{background:rgba(0,82,180,.14)}
+@media (hover:hover){.fx-item:hover{background:rgba(0,82,180,.14)}}
+.fx-item{-webkit-tap-highlight-color:transparent}
+.fx-item:focus-visible,.fx-link:focus-visible{outline:2px solid #25cfff;outline-offset:2px}
 .fx-fi{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(71,150,255,.14)}
 .fx-c0{color:#36baff;background:rgba(0,120,255,.18)}.fx-c1{color:#20d8ff;background:rgba(0,201,255,.13)}.fx-c2{color:#31e8b0;background:rgba(0,210,148,.13)}.fx-c3{color:#93a4ff;background:rgba(104,121,255,.14)}
 .fx-it{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
@@ -4907,11 +4906,10 @@ function pageDashboard(){
 
         <div class="orb-centro">
           <div class="orb-globo"><canvas id="globo" aria-label="Globo com os lugares de onde vêm seus leads e vendas"></canvas></div>
-          <div class="orb-topo"><span class="orb-vivo"><i></i>Ao vivo</span><span>${totStarts} ${totStarts === 1 ? 'lead' : 'leads'} com local · ${totVendas} ${totVendas === 1 ? 'venda' : 'vendas'} · ${regioes} ${regioes === 1 ? 'região' : 'regiões'}</span></div>
-          <div class="orb-base">
-            <div>${ico('bot')}<b>${bots.length}</b><span>Total de bots</span></div>
-            <div>${ico('radio')}<b>${on}</b><span>Online agora</span></div>
-            <div>${ico('zap')}<b>${num(hojeM.activeLeadsToday)}</b><span>Leads ativos hoje</span></div>
+          <div class="orb-base" title="De onde vêm os leads que chegaram por link de rastreio">
+            <div>${ico('map-pin')}<b>${num(totStarts)}</b><span>Leads com local</span></div>
+            <div>${ico('shopping-cart')}<b>${num(totVendas)}</b><span>${totVendas === 1 ? 'Venda' : 'Vendas'} com local</span></div>
+            <div>${ico('globe')}<b>${num(regioes)}</b><span>${regioes === 1 ? 'Região' : 'Regiões'}</span></div>
           </div>
           ${STATE.geo === undefined ? '' : !geo.length ? `<p class="orb-dica">Os pontos aparecem quando os leads chegam por um link de rastreio.</p>` : ''}
         </div>
@@ -4930,7 +4928,7 @@ function pageDashboard(){
           </div>
 
           <div class="orb-card fx-rec">
-            ${titulo('trending-up', 'Receita', `<select class="fx-chip" aria-label="Período" onchange="setDashPeriodo(this.value)">${[['hoje','Hoje'],['7d','7 dias'],['30d','30 dias']].map(([v, r]) => `<option value="${v}" ${per === v ? 'selected' : ''}>${r}</option>`).join('')}</select>`)}
+            ${titulo('trending-up', 'Receita', `<span class="fx-chip">${nomePer}</span>`)}
             <p class="fx-valor">${mon(moeda(confirmadaMain))}</p>
             <p class="fx-sub"><span>${mon(moeda(geradaMain))} em PIX gerados</span><span>${pctConfirmada.toFixed(0)}% pago</span></p>
             ${vendas ? orbArea(sv) : `<p class="fx-vazio-t">Nenhuma venda ${per === 'hoje' ? 'hoje' : 'no período'}. A curva aparece quando o primeiro PIX for pago.</p>`}
