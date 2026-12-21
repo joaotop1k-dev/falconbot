@@ -2973,6 +2973,141 @@ html:not([data-theme="azul"]) body #app-root #main input:focus, html:not([data-t
 @media (max-width:640px){
   html:not([data-theme="azul"]) body #app-root .ph-ico{width:36px;height:36px;border-radius:11px}
 }
+
+/* ===== Falcon Pro: visual do arquivo de referência (azul-marinho quase preto, cartões escuros com borda azul acesa) em todo o painel ===== */
+html:not([data-theme="azul"]) #app-root, html:not([data-theme="azul"]) .modal-root, html:not([data-theme="azul"]) #tabbar, html:not([data-theme="azul"]) #mais-sheet{
+  --bg:#020817; --surface:#06152f; --surface-2:#041027; --surface-3:#09204a;
+  --border:rgba(40,110,190,.55); --border-soft:rgba(32,81,143,.40); --border-strong:rgba(60,150,240,.75);
+  --text:#f3f7ff; --text-dim:#a8b9d6; --text-faint:#7f97bd;
+  --signal:#087bff; --dado:#16caff; --sobe:#00e58a;
+}
+html:not([data-theme="azul"]) body #app-root{
+  background-color:#020817 !important;
+  background-image:
+    radial-gradient(900px 640px at 58% 46%, rgba(0,72,200,.20), transparent 66%),
+    radial-gradient(700px 520px at 100% 0%, rgba(0,103,255,.09), transparent 70%),
+    linear-gradient(135deg,#020817 0%,#030b1c 54%,#020817 100%) !important;
+}
+html:not([data-theme="azul"]) body #app-root #main{position:relative;isolation:isolate}
+html:not([data-theme="azul"]) body #app-root #main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(65,128,206,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(65,128,206,.045) 1px,transparent 1px);background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(ellipse at 55% 45%, #000 0%, transparent 72%);mask-image:radial-gradient(ellipse at 55% 45%, #000 0%, transparent 72%)}
+
+/* menu lateral */
+html:not([data-theme="azul"]) body #app-root #sidebar{background:#020a19 !important;border-right:1px solid #0864ce !important;box-shadow:5px 0 22px rgba(0,94,255,.16) !important}
+html:not([data-theme="azul"]) body #app-root .nav-item.active{background:linear-gradient(100deg,#0755c2,#06429e 75%,#073b8a) !important;border:1px solid #148cff !important;color:#fff !important;
+  box-shadow:0 0 12px rgba(0,119,255,.6), inset 0 0 13px rgba(34,145,255,.2) !important}
+html:not([data-theme="azul"]) body #app-root .nav-item:not(.active):hover{background:rgba(0,82,180,.22) !important}
+html:not([data-theme="azul"]) body #app-root .nav-item svg{color:#47bfff}
+html:not([data-theme="azul"]) body #app-root .nav-item.active svg{color:#fff}
+.sb-falcao img{width:44px;height:40px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(0,117,255,.35))}
+html:not([data-theme="azul"]) body #app-root .sb-rodape img{width:28px;height:26px;object-fit:contain}
+html:not([data-theme="azul"]) body #app-root .sb-perfil-bt, html:not([data-theme="azul"]) body #app-root .sb-rodape{background:linear-gradient(105deg,rgba(9,34,75,.97),rgba(5,19,43,.97)) !important;border:1px solid #164f9c !important;box-shadow:0 0 16px rgba(0,109,255,.13) !important}
+#login-screen .lg-falcao{width:48px;height:44px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(0,117,255,.45))}
+
+/* topo */
+html:not([data-theme="azul"]) body #app-root > div > header, html:not([data-theme="azul"]) body #app-root header.h-14{background:rgba(2,8,23,.72) !important;border-bottom:1px solid rgba(23,75,145,.45) !important;backdrop-filter:blur(8px)}
+html:not([data-theme="azul"]) body #app-root .sis-on{background:linear-gradient(125deg,rgba(8,34,75,.96),rgba(4,17,39,.97));border-color:rgba(32,117,203,.72)}
+
+/* cartões: escuros, borda azul fina e acesa, reflexo no topo */
+html:not([data-theme="azul"]) body #app-root .surface, html:not([data-theme="azul"]) body #app-root .stat-card,
+html:not([data-theme="azul"]) body #app-root .mstat, html:not([data-theme="azul"]) body #app-root .dash-alerta, html:not([data-theme="azul"]) body #app-root .orb-card,
+html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card, html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card,
+html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card:first-child, html:not([data-theme="azul"]) body #app-root .dica-box{
+  background:linear-gradient(145deg,rgba(8,29,66,.97) 0%,rgba(4,17,40,.985) 55%,rgba(3,12,29,.99) 100%) !important;
+  border:1px solid rgba(35,105,183,.68) !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.18), 0 0 14px rgba(0,101,255,.07), inset 0 1px rgba(255,255,255,.045) !important;
+}
+html:not([data-theme="azul"]) body #app-root .orb-card:hover, html:not([data-theme="azul"]) body #app-root #main .surface:hover{
+  border-color:rgba(50,140,230,.9) !important;box-shadow:0 12px 28px rgba(0,0,0,.22), 0 0 19px rgba(0,110,255,.14), inset 0 1px rgba(255,255,255,.06) !important}
+html:not([data-theme="azul"]) body #app-root .dash-aviso{background:linear-gradient(100deg,rgba(8,43,99,.96),rgba(5,25,59,.97)) !important;border:1px solid rgba(16,125,255,.88) !important;box-shadow:0 0 18px rgba(0,111,255,.12), inset 0 1px rgba(255,255,255,.06) !important}
+
+/* botões, filtros e campos */
+html:not([data-theme="azul"]) body #app-root .btn-ghost{background:linear-gradient(180deg,rgba(7,24,52,.97),rgba(3,14,33,.97)) !important;border-color:rgba(36,79,137,.75) !important}
+html:not([data-theme="azul"]) body #app-root .btn-ghost:hover{border-color:#1388ff !important;box-shadow:0 0 11px rgba(0,123,255,.2)}
+html:not([data-theme="azul"]) body #app-root .btn-primary{background:linear-gradient(115deg,#0a70ff,#0753d9) !important;border-color:#168aff !important;box-shadow:0 4px 17px rgba(0,102,255,.27), inset 0 1px rgba(255,255,255,.12) !important}
+html:not([data-theme="azul"]) body #app-root .seg{background:rgba(4,16,38,.93) !important;border-color:rgba(36,79,137,.75) !important}
+html:not([data-theme="azul"]) body #app-root .seg button.on{background:linear-gradient(115deg,#0a70ff,#0753d9) !important;box-shadow:0 4px 14px rgba(0,102,255,.3) !important;color:#fff !important}
+html:not([data-theme="azul"]) body #app-root :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea),
+html:not([data-theme="azul"]) body .modal-root :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea){background-color:#020d20 !important;border-color:#1b477e !important}
+html:not([data-theme="azul"]) body #app-root table thead th{background:rgba(6,28,66,.85) !important}
+html:not([data-theme="azul"]) body .modal-root .surface-2, html:not([data-theme="azul"]) body .modal-root .surface{background:linear-gradient(160deg,#081c40,#041027) !important;border:1px solid #1a5aa6 !important;box-shadow:0 20px 70px rgba(0,0,0,.7), 0 0 30px rgba(0,100,255,.12) !important}
+html:not([data-theme="azul"]) body #tabbar{background:rgba(2,10,25,.96) !important;border-top:1px solid rgba(8,100,206,.6) !important}
+
+/* ---- Dashboard no layout da referência ---- */
+html:not([data-theme="azul"]) body #app-root .orb.fx{grid-template-columns:minmax(290px,.94fr) minmax(380px,1.36fr) minmax(280px,.86fr);gap:16px}
+html:not([data-theme="azul"]) body #app-root .orb.fx .orb-centro{background:transparent !important;border:0 !important;box-shadow:none !important}
+html:not([data-theme="azul"]) body #app-root .orb.fx .orb-globo::after{content:"";position:absolute;left:50%;top:50%;width:104%;height:96%;transform:translate(-50%,-50%) rotate(-13deg);border-radius:50%;pointer-events:none;
+  border:1px solid rgba(20,125,255,.16);border-left-color:rgba(18,202,255,.34);border-right-color:rgba(18,202,255,.3)}
+.orb.fx .orb-globo{position:relative}
+.orb.fx .orb-card{padding:15px 17px}
+.fx-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.fx-tt{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:650;color:#e4efff;min-width:0}
+.fx-sym{width:28px;height:28px;flex:0 0 28px;border-radius:8px;display:grid;place-items:center;color:#18c8ff;border:1px solid rgba(29,140,255,.24);background:linear-gradient(145deg,rgba(0,128,255,.2),rgba(0,49,119,.1))}
+.fx-sym svg{filter:drop-shadow(0 0 6px rgba(0,170,255,.55))}
+.fx-link{border:0;background:none;color:#17caff;font-size:11.5px;font-weight:600;cursor:pointer;padding:4px 0;white-space:nowrap}
+.fx-link:hover{color:#8fe9ff;text-decoration:underline;text-underline-offset:3px}
+.fx-link-b{display:block;margin:10px 0 0 auto}
+.fx-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.fx-linha .orb-gr{width:118px;flex:0 0 118px}
+.fx-grande{font-size:31px;line-height:1.05;font-weight:760;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px rgba(0,110,255,.16)}
+.fx-pos,.fx-neg{font-size:12px;font-weight:700;margin-left:8px;white-space:nowrap}
+.fx-pos{color:#00e5a0}.fx-neg{color:#ff6b8a}
+.fx-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(45,94,153,.45)}
+.fx-tres div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fx-tres span{font-size:10.5px;color:#91a9cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-tres b{font-size:14px;font-weight:650;color:#e4efff;font-variant-numeric:tabular-nums}
+.fx-tres-g{border-top:0;padding-top:0;margin-top:12px}
+.fx-tres-g b{font-size:22px;letter-spacing:-.02em;line-height:1.1}
+.fx-tres-g b small{font-size:13px;color:#8ca4ca;font-weight:500}
+.fx-tres-g em{font-style:normal;font-size:10px;color:#8199bf;white-space:nowrap}
+.fx-vivo{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:20px;border:1px solid rgba(0,220,153,.28);background:rgba(0,180,130,.09);color:#6fffc7;font-size:11px;white-space:nowrap}
+.fx-vivo i,.fx-st i{width:7px;height:7px;border-radius:50%;background:#00e69a;box-shadow:0 0 7px #00e69a;display:inline-block}
+.fx-vivo.off{border-color:rgba(255,107,138,.3);background:rgba(255,80,120,.08);color:#ff9fb4}
+.fx-vivo.off i{background:#ff6b8a;box-shadow:0 0 7px #ff6b8a}
+.fx-trilho{height:6px;border-radius:10px;background:rgba(21,65,124,.72);margin-top:12px;overflow:hidden}
+.fx-trilho i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#3de5ff,#087aff 72%,#14a5ff);box-shadow:0 0 8px #087fff;transition:width .5s ease}
+.fx-nota{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:#8ea6ca}
+.fx-nota b{color:#c7dcfa}
+.fx-lista{display:flex;flex-direction:column;margin-top:6px}
+.fx-item{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 2px;border:0;border-bottom:1px solid rgba(39,79,132,.38);background:none;color:inherit;text-align:left;cursor:pointer;border-radius:8px}
+.fx-item:last-child{border-bottom:0}
+.fx-item:hover{background:rgba(0,82,180,.14)}
+.fx-fi{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(71,150,255,.14)}
+.fx-c0{color:#36baff;background:rgba(0,120,255,.18)}.fx-c1{color:#20d8ff;background:rgba(0,201,255,.13)}.fx-c2{color:#31e8b0;background:rgba(0,210,148,.13)}.fx-c3{color:#93a4ff;background:rgba(104,121,255,.14)}
+.fx-it{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.fx-it b{font-size:12.5px;font-weight:650;color:#e8f2ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-it small{font-size:10.5px;color:#819cc4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-st{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:#65f0bd;white-space:nowrap}
+.fx-st.pausa{color:#8cc6ff}.fx-st.pausa i{background:#16a9ff;box-shadow:0 0 7px #16a9ff}
+.fx-rodape{display:flex;justify-content:space-between;border-top:1px solid rgba(43,87,143,.42);padding-top:9px;margin-top:4px;font-size:10.5px;color:#8199bf}
+.fx-vazio{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:10px}
+.fx-vazio p,.fx-vazio-t{font-size:12px;color:#93a9cc;line-height:1.5;margin:10px 0 4px}
+.fx-conv-c{display:flex;align-items:center;gap:18px;margin-top:10px}
+.fx-conv-c .orb-anel{flex:0 0 auto;margin:0}
+.fx-conv-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fx-conv-t b{font-size:14px;color:#dbeaff}
+.fx-conv-t span{font-size:12px;color:#a8b9d6}
+.fx-conv-t small{font-size:10.5px;color:#8199bf;margin-top:4px}
+.fx-chip{font-size:11px;color:#d9edff;background:#073477;border:1px solid #164c9a;border-radius:15px;padding:4px 10px;white-space:nowrap}
+select.fx-chip{appearance:auto;cursor:pointer;background-color:#073477 !important;border-color:#164c9a !important;padding:3px 6px !important;height:auto !important;min-height:0 !important}
+.fx-valor{font-size:27px;line-height:1.15;font-weight:760;letter-spacing:-.03em;margin-top:10px;text-shadow:0 2px 12px rgba(0,112,255,.14);font-variant-numeric:tabular-nums}
+.fx-sub{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#91a9cf;margin:4px 0 2px}
+.fx-eixo{display:flex;justify-content:space-between;font-size:9.5px;color:#829bc2;margin-top:2px}
+.fx-tot{display:flex;align-items:baseline;gap:7px;margin-top:10px}
+.fx-tot b{font-size:29px;line-height:1.05;font-weight:760;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.fx-tot span{font-size:11px;color:#90a8ce}
+.fx-tot em{margin-left:auto;font-style:normal;color:#51dfff;font-size:12px;font-weight:650}
+.fx-barra{display:flex;gap:2px;height:7px;margin-top:10px;border-radius:10px;background:#0b2f68;overflow:hidden}
+.fx-barra i{display:block;height:100%;box-shadow:0 0 8px rgba(3,170,255,.5)}
+.fx-quebra{display:flex;flex-direction:column;gap:7px;margin-top:11px}
+.fx-quebra div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:#9eb4d7}
+.fx-quebra span{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-quebra span i{width:7px;height:7px;border-radius:50%;flex:0 0 7px}
+.fx-quebra b{color:#e5f0ff;font-variant-numeric:tabular-nums}
+@media (max-width:1240px){ html:not([data-theme="azul"]) body #app-root .orb.fx{grid-template-columns:1fr 1fr} }
+@media (max-width:767px){ html:not([data-theme="azul"]) body #app-root .orb.fx{grid-template-columns:1fr} .fx-grande{font-size:27px} }
+@media (prefers-reduced-motion:reduce){ .fx-trilho i{transition:none} }
 </style></head>
 <body>
 
@@ -3308,6 +3443,7 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
     <form id="login-form" class="lg-card" onsubmit="event.preventDefault(); fazerLogin(this)">
 
       <div class="lg-brand" aria-label="FalconBot">
+        <img src="/assets/falcao.png" alt="" width="48" height="44" class="lg-falcao" decoding="async">
         <div class="lg-name"><span>Falcon</span><span class="bot">Bot</span></div>
       </div>
 
@@ -3387,9 +3523,7 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
   <!-- Sidebar -->
   <aside id="sidebar" class="hidden md:flex w-60 shrink-0 flex-col px-3 py-5 relative transition-all duration-200" style="background:var(--surface); border-right:1px solid var(--border-soft); overflow-y:auto">
     <div class="mb-7 px-2 flex items-center gap-2.5 shrink-0" id="brand-block">
-      <div class="relative h-8 w-8 flex items-center justify-center shrink-0">
-        <svg viewBox="0 0 100 100" width="30" height="30" aria-label="FalconBot" role="img" style="display:block"><defs><linearGradient id="fbLogoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#e8731a"/></linearGradient><linearGradient id="fbLogoAz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe9ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs><path fill="url(#fbLogoAz)" d="M47 72L5 22L20 30L12 12L30 26L26 8L45 40Z M53 72L95 22L80 30L88 12L70 26L74 8L55 40Z M50 95C44 87 42 75 43 60L43 30L46 7L50 15L54 7L57 30L57 60C58 75 56 87 50 95Z"/></svg>
-      </div>
+      <div class="relative flex items-center justify-center shrink-0 sb-falcao"><img src="/assets/falcao.png" alt="FalconBot" width="44" height="40" decoding="async"></div>
       <div class="hidden" style="display:none">
         <svg class="marca-falcao" viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M12 2.2c-1.2 1.5-1.9 3.1-2.2 4.8L3.4 5.3c-.5-.1-.9.4-.6.8l3.3 4.6-4.4 2c-.5.2-.4.9.1 1l5.3.9-1.6 4.4c-.2.5.4 1 .8.6l4-3.2 2.3 3.9c.3.4.9.3 1-.2l1.1-4.9 4.6.6c.5.1.8-.5.5-.9l-3-3.6 3-2.6c.4-.3.2-1-.3-1l-5.4-.3-.6-4.6c-.1-.5-.7-.7-1-.3L12 2.2z"/></svg>
       </div>
@@ -3414,7 +3548,7 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
       <span id="collapse-label">Recolher menu</span>
     </button>
     <div class="sb-rodape" title="Versão do painel">
-      <svg viewBox="0 0 100 100" width="24" height="24" aria-hidden="true"><path fill="url(#fbLogoAz)" d="M47 72L5 22L20 30L12 12L30 26L26 8L45 40Z M53 72L95 22L80 30L88 12L70 26L74 8L55 40Z M50 95C44 87 42 75 43 60L43 30L46 7L50 15L54 7L57 30L57 60C58 75 56 87 50 95Z"/></svg>
+      <img src="/assets/falcao.png" alt="" width="28" height="26" decoding="async">
       <span class="sb-rd-t"><b>Falcon Bot Panel</b><small>v1.0.0 · <span id="bots-online-label">0 bots online</span></small></span>
       <i class="sb-rd-on"></i>
     </div>
@@ -3582,7 +3716,7 @@ async function activateFlow(id){
 
 async function loadLeads(){
   const { data, error } = await sb.from('leads')
-    .select('id,name,username,telegram_id,status,last_interaction,bot_id,lead_tags(tag_id)')
+    .select('id,name,username,telegram_id,status,last_interaction,created_at,bot_id,lead_tags(tag_id)')
     .order('last_interaction', { ascending:false });
   if(error){ console.error(error); toast('Erro ao carregar leads', 'danger'); return; }
   // tagIds vinha fixo em [] , entao o filtro por tag da tela de Leads
@@ -4693,88 +4827,126 @@ function pageDashboard(){
 
   /* ORBITAL: globo no meio com os pontos de leads/vendas e os números principais em volta (visual do painel novo) */
   B.orbital = () => {
-    const nomePer = { hoje:'hoje', '7d':'7 dias', '30d':'30 dias' }[per] || 'hoje';
-    const recentes = (STATE.orders || []).filter(o => o.status === 'approved' && o.approved_at)
-      .sort((a, b) => new Date(b.approved_at) - new Date(a.approved_at)).slice(0, 5);
+    const nomePer = { hoje:'Hoje', '7d':'7 dias', '30d':'30 dias' }[per] || 'Hoje';
+    const botF = STATE.dashBot || '';
+    const hojeM = STATE.metrics || {};
     const geo = (STATE.geo?.rows || []).filter(r => r.pais);
-    const porUf = geo.filter(r => r.pais === 'BR' && r.uf).sort((a, b) => b.starts - a.starts).slice(0, 5);
-    const maxUf = Math.max(1, ...porUf.map(r => r.starts));
     const totStarts = geo.reduce((t, r) => t + r.starts, 0), totVendas = geo.reduce((t, r) => t + r.vendas, 0);
     const regioes = new Set(geo.map(r => r.pais === 'BR' && r.uf ? 'BR-' + r.uf : r.pais)).size;
-    const funil = [['Starts', startsMain], ['PIX gerados', gerados], ['Pagos', pagos]];
-    const hojeM = STATE.metrics || {};
-    const maxF = Math.max(1, ...funil.map(f => f[1]));
+    const dia0 = new Date(); dia0.setHours(0, 0, 0, 0);
+    const D = 864e5, t0 = dia0.getTime();
+    const desde = per === 'hoje' ? t0 : Date.now() - (per === '7d' ? 7 : 30) * D;
+    const num = n => Number(n || 0).toLocaleString('pt-BR');
+
+    // Leads: total, novos por dia (7 dias) e a comparação com a semana anterior, só quando há base para comparar
+    const leads = (STATE.leads || []).filter(l => !botF || l.bot_id === botF);
+    const criado = l => l.created_at ? new Date(l.created_at).getTime() : NaN;
+    const novosDia = Array.from({ length:7 }, (_, i) => { const ini = t0 - (6 - i) * D; return { v: leads.filter(l => criado(l) >= ini && criado(l) < ini + D).length }; });
+    const novos7 = novosDia.reduce((t, p) => t + p.v, 0);
+    const ant7 = leads.filter(l => criado(l) >= t0 - 13 * D && criado(l) < t0 - 6 * D).length;
+    const cresc = ant7 ? Math.round((novos7 - ant7) / ant7 * 100) : null;
+
+    // Bots e automações
+    const bots = (STATE.bots || []).filter(b => !b.deleted_at && (!botF || b.id === botF));
+    const on = bots.filter(b => b.status === 'ACTIVE').length;
+    const concl = hojeM.flowsStarted ? Math.round(hojeM.flowsCompleted / hojeM.flowsStarted * 100) : null;
+    const fluxos = (STATE.flows || []).filter(f => !botF || f.bot_id === botF);
+    const fAtivos = fluxos.filter(f => f.status === 'active').length;
+    const nomeBot = id => { const b = (STATE.bots || []).find(x => x.id === id); return b ? (b.name || b.username || 'bot') : 'bot'; };
+
+    // Planos vendidos no período (pedidos aprovados)
+    const vendidos = (STATE.orders || []).filter(o => o.status === 'approved' && o.approved_at && new Date(o.approved_at).getTime() >= desde && (!botF || o.bot_id === botF));
+    const porPlano = {};
+    vendidos.forEach(o => { const n = o.bot_plans?.name || 'Plano'; porPlano[n] = (porPlano[n] || 0) + 1; });
+    const topP = Object.entries(porPlano).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const corP = ['#087bff', '#16d8ff', '#8b9cff'];
+
+    const sv = serieAtual || [];
+    const eixo = sv.length > 2 ? [sv[0].l, sv[Math.floor(sv.length / 2)].l, sv[sv.length - 1].l] : [];
+    const ico = (n, s = 17) => `<i data-lucide="${n}" style="width:${s}px;height:${s}px"></i>`;
+    const titulo = (icone, txt, dir = '') => `<div class="fx-cab"><span class="fx-tt"><span class="fx-sym">${ico(icone)}</span>${txt}</span>${dir}</div>`;
+
     return `
-      <div class="orb ${STATE.dadosProntos ? '' : 'orb-carregando'}" ${STATE.dadosProntos ? '' : 'aria-busy="true"'}>
+      <div class="orb fx ${STATE.dadosProntos ? '' : 'orb-carregando'}" ${STATE.dadosProntos ? '' : 'aria-busy="true"'}>
         <div class="orb-col">
-          <div class="orb-card">
-            <div class="orb-rot"><span class="orb-tt"><i data-lucide="bar-chart-3" style="width:17px;height:17px"></i>Receita confirmada</span><span class="orb-tag">${nomePer}</span></div>
-            <p class="orb-num">${mon(moeda(confirmadaMain))}</p>
-            <div class="orb-barra"><i style="width:${Math.min(100, pctConfirmada).toFixed(1)}%"></i></div>
-            <div class="orb-sub"><span>${mon(moeda(geradaMain))} gerado</span><span>${pctConfirmada.toFixed(0)}% pago</span></div>
-            ${orbSpark(serieAtual)}
-          </div>
-          <div class="orb-card">
-            <div class="orb-rot"><span class="orb-tt"><i data-lucide="activity" style="width:17px;height:17px"></i>Hoje no bot</span><i data-lucide="trending-up" style="width:14px;height:14px;color:var(--dado)"></i></div>
-            <div class="orb-tres">
-              <div><b>${hojeM.messagesToday || 0}</b><span>mensagens</span></div>
-              <div><b>${hojeM.activeLeadsToday || 0}</b><span>leads ativos</span></div>
-              <div><b>${hojeM.flowsStarted ? Math.round(hojeM.flowsCompleted / hojeM.flowsStarted * 100) + '%' : '—'}</b><span>fluxos concluídos</span></div>
+          <div class="orb-card fx-leads">
+            ${titulo('users', 'Total de leads', `<button class="fx-link" onclick="go('leads')">Ver leads</button>`)}
+            <div class="fx-linha">
+              <div><b class="fx-grande">${num(leads.length)}</b>${cresc === null ? (novos7 ? `<span class="fx-pos">+${num(novos7)} na semana</span>` : '') : `<span class="${cresc >= 0 ? 'fx-pos' : 'fx-neg'}">${cresc >= 0 ? '↑' : '↓'} ${Math.abs(cresc)}%</span>`}</div>
+              ${novos7 ? orbSpark(novosDia) : ''}
             </div>
-            ${orbOnda((hojeM.dailyMessages || []).map(d => d.count))}
-            <p class="orb-sub"><span>mensagens nos últimos 7 dias</span><span>${(hojeM.dailyMessages || []).reduce((t, d) => t + d.count, 0)}</span></p>
+            <div class="fx-tres">
+              <div><span>Mensagens hoje</span><b>${num(hojeM.messagesToday)}</b></div>
+              <div><span>Novos hoje</span><b>${num(novosDia[6].v)}</b></div>
+              <div><span>Ativos hoje</span><b>${num(hojeM.activeLeadsToday)}</b></div>
+            </div>
           </div>
-          <div class="orb-card">
-            <div class="orb-rot"><span class="orb-tt"><i data-lucide="shopping-cart" style="width:17px;height:17px"></i>Vendas recentes</span><button class="orb-link" onclick="go('orders')">Ver todas →</button></div>
-            ${recentes.length ? `<div class="orb-lista">${recentes.map(o => `
-              <div class="orb-item"><span class="orb-ico orb-ico-tg"><i data-lucide="send" style="width:13px;height:13px"></i></span>
-                <span class="orb-item-t"><b>${esc(o.bot_plans?.name || 'Venda')}</b><small>${esc(o.leads?.name || o.leads?.username || 'Página de venda')} · ${tempoRelativo(o.approved_at)}</small></span>
-                <span class="orb-item-v">${mon(moeda(Number(o.paid_amount ?? o.amount ?? 0)))}</span><span class="orb-ok"><i data-lucide="check" style="width:12px;height:12px"></i></span></div>`).join('')}</div>`
-              : `<p class="orb-vazio">As vendas aprovadas aparecem aqui.</p>`}
+
+          <div class="orb-card fx-bots">
+            ${titulo('bot', 'Bots', `<span class="fx-vivo ${on ? '' : 'off'}"><i></i>${on} online</span>`)}
+            <div class="fx-tres fx-tres-g">
+              <div><span>Bots</span><b>${on}<small>/${bots.length}</small></b><em>respondendo</em></div>
+              <div><span>Assinantes VIP</span><b>${num(hojeM.vipAtivos)}</b><em>com acesso agora</em></div>
+              <div><span>Fluxos concluídos</span><b>${concl === null ? '—' : concl + '%'}</b><em>hoje</em></div>
+            </div>
+            <div class="fx-trilho"><i style="width:${bots.length ? (on / bots.length * 100).toFixed(0) : 0}%"></i></div>
+            <div class="fx-nota"><span>Bots no ar</span><b>${bots.length ? Math.round(on / bots.length * 100) : 0}%</b></div>
+          </div>
+
+          <div class="orb-card fx-fluxos">
+            ${titulo('zap', 'Automações', `<button class="fx-link" onclick="go('flows')">Gerenciar</button>`)}
+            ${fluxos.length ? `<div class="fx-lista">${fluxos.slice(0, 4).map((f, i) => { const at = f.status === 'active'; return `
+              <button type="button" class="fx-item" onclick="go('flows')">
+                <span class="fx-fi fx-c${i % 4}">${ico(f.mode === 'advanced' ? 'git-branch' : f.mode === 'ia' ? 'bot' : 'send', 16)}</span>
+                <span class="fx-it"><b>${esc(f.name || 'Fluxo')}</b><small>${esc(nomeBot(f.bot_id))} · ${f.mode === 'advanced' ? 'avançado' : f.mode === 'ia' ? 'com IA' : 'simples'}</small></span>
+                <span class="fx-st ${at ? '' : 'pausa'}"><i></i>${at ? 'Ativo' : f.status === 'paused' ? 'Pausado' : 'Rascunho'}</span>
+              </button>`; }).join('')}</div>
+              <div class="fx-rodape"><span>${fluxos.length} ${fluxos.length === 1 ? 'automação' : 'automações'} · ${fAtivos} ${fAtivos === 1 ? 'ativa' : 'ativas'}</span></div>`
+              : `<div class="fx-vazio"><p>Nenhuma automação ainda. Ela é o roteiro que o bot segue com cada lead.</p><button class="btn btn-sm btn-primary" onclick="go('flows')">Criar automação</button></div>`}
           </div>
         </div>
 
         <div class="orb-centro">
           <div class="orb-globo"><canvas id="globo" aria-label="Globo com os lugares de onde vêm seus leads e vendas"></canvas></div>
-          <div class="orb-topo"><span class="orb-vivo"><i></i>Ao vivo</span><span>${totStarts} ${totStarts === 1 ? 'lead' : 'leads'} com local · ${totVendas} ${totVendas === 1 ? 'venda' : 'vendas'} · ${regioes} ${regioes === 1 ? 'região' : 'regiões'} · ${nomePer}</span></div>
-          ${(() => { const bs = (STATE.bots || []).filter(b => !b.deleted_at); const on = bs.filter(b => b.status === 'ACTIVE').length; return `
+          <div class="orb-topo"><span class="orb-vivo"><i></i>Ao vivo</span><span>${totStarts} ${totStarts === 1 ? 'lead' : 'leads'} com local · ${totVendas} ${totVendas === 1 ? 'venda' : 'vendas'} · ${regioes} ${regioes === 1 ? 'região' : 'regiões'}</span></div>
           <div class="orb-base">
-            <div><i data-lucide="bot" style="width:17px;height:17px"></i><b>${bs.length}</b><span>Total de bots</span></div>
-            <div><i data-lucide="radio" style="width:17px;height:17px"></i><b>${on}</b><span>Bots online</span></div>
-            <div><i data-lucide="zap" style="width:17px;height:17px"></i><b>${hojeM.activeLeadsToday || 0}</b><span>Leads ativos hoje</span></div>
-          </div>`; })()}
+            <div>${ico('bot')}<b>${bots.length}</b><span>Total de bots</span></div>
+            <div>${ico('radio')}<b>${on}</b><span>Online agora</span></div>
+            <div>${ico('zap')}<b>${num(hojeM.activeLeadsToday)}</b><span>Leads ativos hoje</span></div>
+          </div>
           ${STATE.geo === undefined ? '' : !geo.length ? `<p class="orb-dica">Os pontos aparecem quando os leads chegam por um link de rastreio.</p>` : ''}
         </div>
 
         <div class="orb-col">
-          <div class="orb-card">
-            <div class="orb-rot"><span class="orb-tt"><i data-lucide="trending-up" style="width:17px;height:17px"></i>Conversão</span></div>
-            ${orbAnel(pctPeriodo)}
-            <div class="orb-funil" style="margin-top:10px">${funil.map(([n, v], i) => `
-              <div class="orb-f"><span class="orb-f-n">${n}</span><b>${v}</b>
-                <span class="orb-f-b"><i style="width:${Math.max(v ? 4 : 0, Math.round(v / maxF * 100))}%;opacity:${1 - i * 0.18}"></i></span></div>`).join('')}</div>
+          <div class="orb-card fx-conv">
+            ${titulo('activity', 'Conversão')}
+            <div class="fx-conv-c">
+              ${orbAnel(pctPeriodo)}
+              <div class="fx-conv-t">
+                <b>${pagos} ${pagos === 1 ? 'PIX pago' : 'PIX pagos'}</b>
+                <span>de ${gerados} ${gerados === 1 ? 'gerado' : 'gerados'}</span>
+                <small>${num(startsMain)} ${startsMain === 1 ? 'start' : 'starts'} · ${nomePer.toLowerCase()}</small>
+              </div>
+            </div>
           </div>
-          <div class="orb-card">
-            <div class="orb-rot"><span class="orb-tt"><i data-lucide="clock" style="width:17px;height:17px"></i>Receita no período</span>
-              <select class="orb-sel" aria-label="Período" onchange="setDashPeriodo(this.value)">${[['hoje','Hoje'],['7d','7 dias'],['30d','30 dias']].map(([v, r]) => `<option value="${v}" ${per === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
-            <p class="orb-num">${mon(moeda(confirmadaMain))}</p>
-            <p class="orb-sub"><span>ticket médio ${mon(moeda(vendas ? confirmadaMain / vendas : 0))}</span><span>${vendas} ${vendas === 1 ? 'venda' : 'vendas'}</span></p>
-            ${orbArea(serieAtual)}
+
+          <div class="orb-card fx-rec">
+            ${titulo('trending-up', 'Receita', `<select class="fx-chip" aria-label="Período" onchange="setDashPeriodo(this.value)">${[['hoje','Hoje'],['7d','7 dias'],['30d','30 dias']].map(([v, r]) => `<option value="${v}" ${per === v ? 'selected' : ''}>${r}</option>`).join('')}</select>`)}
+            <p class="fx-valor">${mon(moeda(confirmadaMain))}</p>
+            <p class="fx-sub"><span>${mon(moeda(geradaMain))} em PIX gerados</span><span>${pctConfirmada.toFixed(0)}% pago</span></p>
+            ${vendas ? orbArea(sv) : `<p class="fx-vazio-t">Nenhuma venda ${per === 'hoje' ? 'hoje' : 'no período'}. A curva aparece quando o primeiro PIX for pago.</p>`}
+            ${vendas && eixo.length ? `<div class="fx-eixo">${eixo.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : ''}
           </div>
-          <div class="orb-card">
-            <div class="orb-rot"><span class="orb-tt"><i data-lucide="map-pin" style="width:17px;height:17px"></i>Top estados</span><button class="orb-link" onclick="document.getElementById('geo-bloco')?.scrollIntoView({behavior:'smooth'})">Detalhes</button></div>
-            ${porUf.length ? `<div class="orb-lista">${porUf.map(r => `
-              <div class="orb-uf"><b>${esc(r.uf)}</b><span class="orb-f-b"><i style="width:${Math.max(4, Math.round(r.starts / maxUf * 100))}%"></i></span>
-                <small>${r.starts} · ${r.vendas} ${r.vendas === 1 ? 'venda' : 'vendas'}</small></div>`).join('')}</div>`
-              : `<p class="orb-vazio">${STATE.geo === undefined ? 'Carregando…' : 'Sem leads com localização no período.'}</p>`}
+
+          <div class="orb-card fx-planos">
+            ${titulo('package', 'Planos vendidos', `<span class="fx-chip">${nomePer}</span>`)}
+            <div class="fx-tot"><b>${num(vendidos.length)}</b><span>${vendidos.length === 1 ? 'plano vendido' : 'planos vendidos'}</span>${vendidos.length ? `<em>${mon(moeda(vendidos.reduce((t, o) => t + Number(o.paid_amount ?? o.amount ?? 0), 0)))}</em>` : ''}</div>
+            ${topP.length ? `
+              <div class="fx-barra">${topP.map(([, n], i) => `<i style="width:${(n / vendidos.length * 100).toFixed(1)}%;background:${corP[i]}"></i>`).join('')}</div>
+              <div class="fx-quebra">${topP.map(([nome, n], i) => `<div><span><i style="background:${corP[i]};box-shadow:0 0 7px ${corP[i]}"></i>${esc(nome)}</span><b>${n}</b></div>`).join('')}</div>`
+              : `<p class="fx-vazio-t">As vendas aprovadas aparecem aqui, separadas por plano.</p>`}
+            <button class="fx-link fx-link-b" onclick="go('orders')">Ver vendas</button>
           </div>
-          ${(STATE.bots || []).length ? `<div class="orb-card">
-            <div class="orb-rot"><span class="orb-tt"><i data-lucide="bot" style="width:17px;height:17px"></i>Seus bots</span><button class="orb-link" onclick="go('bots')">Ver todos</button></div>
-            <div class="orb-bots">${(STATE.bots || []).slice(0, 5).map(b => { const on = b.status === 'ACTIVE'; return `
-              <div class="orb-bot"><span class="orb-bot-av">${esc(String(b.name || b.username || '?').trim().charAt(0).toUpperCase())}</span>
-                <span class="orb-bot-n"><b>${esc(b.name || b.username || 'Bot')}</b><small>@${esc(String(b.username || '').replace(/^@+/, ''))}</small></span>
-                <span class="orb-bot-s ${on ? 'on' : ''}"><i></i>${on ? 'Online' : 'Pausado'}</span></div>`; }).join('')}</div>
-          </div>` : ''}
         </div>
       </div>`;
   };
