@@ -14754,6 +14754,9 @@ function pagePerfil(){
               ${switchLinha('Resumo do dia às 22h', 'Receita, vendas, PIX gerados e conversão', 'av-resumo', a.resumo_diario !== false, "alternarAviso('resumo_diario', this.checked)")}
               ${switchLinha('Relatório da semana, segunda às 8h', 'Receita contra a semana anterior, plano campeão, melhor dia e novos leads', 'av-semanal', a.resumo_semanal !== false, "alternarAviso('resumo_semanal', this.checked)")}
             </div>
+            <button class="btn btn-sm btn-ghost" onclick="testarAviso(this)" style="margin-right:6px">
+              <i data-lucide="flask-conical" style="width:13px;height:13px"></i> Testar aviso
+            </button>
             <button class="btn btn-sm btn-danger-ghost" onclick="desvincularAviso()">
               <i data-lucide="unlink" style="width:13px;height:13px"></i> Desvincular
             </button>`;
@@ -17860,6 +17863,35 @@ function reais(valor){
   });
 }
 
+// "Testar aviso": som + aviso na tela aqui, e um aviso marcado como TESTE no Telegram e nas notificações
+// dos aparelhos (função aviso-teste). Não cria pedido nem venda; não entra no sino nem nas métricas.
+async function testarAviso(btn){
+  if(btn){ btn.disabled = true; }
+  if(!STATE.vendasNotif.mudo) tocarSomVenda();
+  const el = document.createElement('div');
+  el.className = 'toast surface-2 rounded-lg px-4 py-3 text-[13px] flex items-center gap-3 shadow-lg venda-toast';
+  el.innerHTML = `<i data-lucide="flask-conical" style="width:18px;height:18px;color:var(--signal);flex:none"></i>
+    <span><b>Teste de aviso</b> · é assim que aparece cada venda aprovada. Nenhuma venda foi criada.</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  lucide.createIcons();
+  setTimeout(()=>{ el.style.transition='.3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 5000);
+
+  const { data, error } = await sb.functions.invoke('aviso-teste', { body: {} });
+  if(btn) setTimeout(() => { btn.disabled = false; }, 20000);
+  if(error){
+    let msg = 'Não consegui mandar o teste para o Telegram e o celular';
+    try { const j = await error.context?.json?.(); if(j?.error) msg = j.error; } catch {}
+    return toast(msg, 'danger');
+  }
+  const tg = data?.telegram === 'enviado' ? 'Telegram: enviado'
+    : data?.telegram === 'nao_vinculado' ? 'Telegram: não vinculado (Configurações → Avisos no Telegram)'
+    : 'Telegram: falhou';
+  const ps = typeof data?.push === 'number' ? `Celular/computador: ${data.push} aparelho(s)`
+    : data?.push === 'sem_aparelho' ? 'Celular/computador: nenhum aparelho ligado (ative no sino)'
+    : 'Celular/computador: falhou';
+  toast(`${tg} · ${ps}`, data?.telegram === 'enviado' || typeof data?.push === 'number' ? 'ok' : 'warn');
+}
+
 function toastVenda(valor, nomeLead, nomeBot){
   const el = document.createElement('div');
   el.className = 'toast surface-2 rounded-lg px-4 py-3 text-[13px] flex items-center gap-3 shadow-lg venda-toast';
@@ -17916,6 +17948,8 @@ function sinoHtml(){
         <i data-lucide="${STATE.vendasNotif.mudo?'bell-off':'bell'}" style="width:13px;height:13px"></i></button>
     </div>
     ${notifPermissaoHtml()}
+    <div style="padding:0 12px 8px"><button class="btn btn-sm btn-ghost w-full" onclick="testarAviso(this)" title="Manda um aviso marcado como teste; não cria venda">
+      <i data-lucide="flask-conical" style="width:13px;height:13px"></i> Testar aviso de venda</button></div>
     ${h.length ? h.map(v => `
       <div class="sino-item">
         <span class="sino-valor">${reais(v.valor)}</span>
