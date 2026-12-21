@@ -4741,7 +4741,7 @@ function demoNormalizar(d){
   };
   return {
     ativo: d?.ativo === true,
-    receita: n(d?.receita), vendas: n(d?.vendas), gerados: n(d?.gerados), starts: n(d?.starts),
+    receita: n(d?.receita), ticket: n(d?.ticket), vendas: n(d?.vendas), gerados: n(d?.gerados), starts: n(d?.starts),
     notifValor: n(d?.notifValor), notifLead: String(d?.notifLead || '').slice(0, 40),
   };
 }
@@ -4804,8 +4804,8 @@ function demoVendidos(qtd, receita){
 function demoValores(real, serie){
   if(!demoAtivo()) return null;
   const D = STATE.demo, set = v => v !== null && v !== undefined;
-  const setReceita = set(D.receita), setVendas = set(D.vendas), setGerados = set(D.gerados), setStarts = set(D.starts);
-  if(!setReceita && !setVendas && !setGerados && !setStarts) return null;
+  const setReceita = set(D.receita), setTicket = set(D.ticket), setVendas = set(D.vendas), setGerados = set(D.gerados), setStarts = set(D.starts);
+  if(!setReceita && !setTicket && !setVendas && !setGerados && !setStarts) return null;
   const mexeuVenda = setReceita || setVendas || setGerados;
   const receita = setReceita ? D.receita : real.receita;
   let vendas = setVendas ? Math.max(0, Math.round(D.vendas)) : real.vendas;
@@ -4819,6 +4819,8 @@ function demoValores(real, serie){
     : real.gerada;
   return {
     receita, gerada, vendas, gerados, pagos,
+    // ticket simulado vale por si só; sem ele, é a conta normal receita ÷ vendas
+    ticket: setTicket ? D.ticket : (vendas > 0 ? receita / vendas : 0),
     starts: setStarts ? Math.max(0, Math.round(D.starts)) : real.starts,
     serie: setReceita ? demoSerie(serie, receita) : serie,
   };
@@ -4867,6 +4869,7 @@ function pageDashboard(){
     vendas = demo.vendas; gerados = demo.gerados; pagos = demo.pagos;
     confirmadaMain = demo.receita; geradaMain = demo.gerada; startsMain = demo.starts; serieAtual = demo.serie;
   }
+  const ticketMain = demo ? demo.ticket : (vendas > 0 ? confirmadaMain / vendas : 0);
   const pctPeriodo = gerados ? pagos / gerados * 100 : 0;
   const pctConfirmada = geradaMain ? confirmadaMain / geradaMain * 100 : 0;
 
@@ -4969,7 +4972,7 @@ function pageDashboard(){
           ${kpiCard('Total de starts', 'zap', 'var(--signal)', String(startsMain), `
             <p class="text-[10.5px]" style="color:var(--text-faint)">leads iniciaram conversa</p>
             <p class="text-[10.5px]" style="color:var(--text-dim)">${vendas ? (startsMain / vendas).toFixed(1).replace('.', ',') : '—'} starts por venda</p>`)}
-          ${kpiCard('Ticket médio', 'receipt', 'var(--violet)', mon(moeda(vendas ? confirmadaMain / vendas : 0)), `
+          ${kpiCard('Ticket médio', 'receipt', 'var(--violet)', mon(moeda(ticketMain)), `
             <p class="text-[10.5px]" style="color:var(--text-faint)">por venda aprovada</p>
             <p class="text-[10.5px]" style="color:var(--text-dim)">${vendas} ${vendas === 1 ? 'venda' : 'vendas'} · ${gerados} ${gerados === 1 ? 'pedido' : 'pedidos'}</p>`)}
         </div>
@@ -11676,7 +11679,7 @@ function adminDemoSecao(){
   const D = STATE.demo || demoNormalizar({});
   const ativo = demoAtivo();
   const v = x => x === null || x === undefined ? '' : String(x).replace('.', ',');
-  const temSalvo = D.ativo || D.receita !== null || D.vendas !== null || D.gerados !== null || D.starts !== null;
+  const temSalvo = D.ativo || D.receita !== null || D.ticket !== null || D.vendas !== null || D.gerados !== null || D.starts !== null;
   return `
     <div class="surface rounded-xl p-4 space-y-4" id="admin-demo">
       <div class="flex flex-wrap items-start justify-between gap-3">
@@ -11689,6 +11692,9 @@ function adminDemoSecao(){
       <form onsubmit="adminDemoSalvar(event, this)" class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end">
         <label class="text-[12px]" style="color:var(--text-dim)">Receita exibida (R$)
           <input name="receita" inputmode="decimal" autocomplete="off" class="w-full" placeholder="vazio = real" value="${esc(v(D.receita))}" style="margin-top:4px" />
+        </label>
+        <label class="text-[12px]" style="color:var(--text-dim)">Ticket médio (R$)
+          <input name="ticket" inputmode="decimal" autocomplete="off" class="w-full" placeholder="vazio = receita ÷ vendas" value="${esc(v(D.ticket))}" style="margin-top:4px" />
         </label>
         <label class="text-[12px]" style="color:var(--text-dim)">Vendas aprovadas (nº)
           <input name="vendas" inputmode="numeric" autocomplete="off" class="w-full" placeholder="vazio = real" value="${esc(v(D.vendas))}" style="margin-top:4px" />
@@ -11723,7 +11729,7 @@ function adminDemoSalvar(ev, form){
   ev.preventDefault();
   if(STATE.souAdminPlataforma !== true) return;
   const ler = name => demoNumeroPt(form.elements[name]?.value);
-  const vals = { receita: ler('receita'), vendas: ler('vendas'), gerados: ler('gerados'), starts: ler('starts') };
+  const vals = { receita: ler('receita'), ticket: ler('ticket'), vendas: ler('vendas'), gerados: ler('gerados'), starts: ler('starts') };
   if(Object.values(vals).some(x => Number.isNaN(x))) return toast('Use só números, por exemplo 1234,56', 'warn');
   if(Object.values(vals).every(x => x === null)) return toast('Preencha ao menos um valor para simular (ou deixe tudo vazio e use os números reais)', 'warn');
   const nVal = demoNumeroPt(document.getElementById('demo-notif-valor')?.value);
