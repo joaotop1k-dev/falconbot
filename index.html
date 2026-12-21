@@ -4145,7 +4145,10 @@ const NAV = [
   { grupo:'Sistema',   id:'indicacoes',    label:'Indicações',   icon:'gift', raro:true },
   { grupo:'Sistema',   id:'equipes',       label:'Equipes',      icon:'user-plus' },
   { grupo:'Sistema',   id:'perfil',        label:'Configurações', icon:'settings' },
+  { grupo:'Sistema',   id:'admin',         label:'Admin',        icon:'shield', soAdmin:true },
 ];
+// a aba Admin só aparece para quem está em platform_admins (o dono da plataforma)
+const navVisivel = () => NAV.filter(i => !i.soAdmin || STATE.souAdminPlataforma === true);
 
 // itens pouco usados (raro:true) ficam recolhidos em "Mais"; abre sozinho se a página atual for um deles
 window._maisAberto = window._maisAberto || false;
@@ -4158,13 +4161,13 @@ function renderNav(){
         <span class="nav-tooltip">${item.label}</span>
       </button>`;
   let grupoAtual = null;
-  const html = NAV.filter(i => !i.raro).map(item => {
+  const html = navVisivel().filter(i => !i.raro).map(item => {
     // cabeçalho aparece só quando o grupo muda
     const abre = item.grupo !== grupoAtual;
     grupoAtual = item.grupo;
     return (abre ? `<div class="nav-grupo">${item.grupo}</div>` : '') + itemHtml(item);
   }).join('');
-  const raros = NAV.filter(i => i.raro);
+  const raros = navVisivel().filter(i => i.raro);
   const aberto = window._maisAberto || raros.some(i => i.id === current);
   const mais = `
       <button type="button" class="nav-item nav-mais" onclick="alternarMais()" title="Mais" aria-expanded="${aberto ? 'true' : 'false'}">
@@ -4224,7 +4227,7 @@ function abrirMais(){
   // Agrupado igual à sidebar — 16 itens numa grade lisa seria pior que
   // a lista corrida que a gente acabou de arrumar.
   let grupoAtual = null;
-  grade.innerHTML = NAV.map(item => {
+  grade.innerHTML = navVisivel().map(item => {
     const abre = item.grupo !== grupoAtual;
     grupoAtual = item.grupo;
     return (abre ? `<div class="mais-grupo">${item.grupo}</div>` : '') + `
@@ -4308,6 +4311,7 @@ function go(id){
   // Integrações são 4 consultas; carregar só quando a aba abre evita
   // pagá-las em todo login de quem nem usa gateway/webhook/pixel.
   if(id==='integracoes') loadIntegracoes().then(render);
+  if(id==='admin'){ STATE.admin = undefined; loadAdmin().then(render); }
 }
 
 /* Tooltip único (delegação): qualquer elemento com data-tip mostra um balão animado; a 1ª linha é o título */
@@ -4512,9 +4516,10 @@ function statusBadge(status){
   };
   // 'active', 'blocked' etc. chegam em minúsculas do banco; sem isto caíam todos na cor de rascunho
   map.BLOCKED = ['var(--danger)','var(--danger-dim)'];
+  map.BLOQUEADO = ['var(--danger)','var(--danger-dim)'];
   const [fg,bg] = map[String(status).toUpperCase()] || map.DRAFT;
   const nomes = { ACTIVE:'Ativo', INACTIVE:'Inativo', RUNNING:'Enviando', DRAFT:'Rascunho', FINISHED:'Concluída',
-    PAUSED:'Pausado', CANCELLED:'Cancelada', SCHEDULED:'Agendada', BLOCKED:'Bloqueou' };
+    PAUSED:'Pausado', CANCELLED:'Cancelada', SCHEDULED:'Agendada', BLOCKED:'Bloqueou', BLOQUEADO:'Suspenso' };
   const nome = nomes[String(status).toUpperCase()] || esc(status);
   return `<span class="badge badge-st" style="color:${fg}; background:${bg}"><i class="st-pt"></i>${nome}</span>`;
 }
@@ -11436,6 +11441,112 @@ async function chamarInteg(action, corpo){
   return data || {};
 }
 
+/* ======================================================================
+   ADMIN DA PLATAFORMA
+   Só para quem está em platform_admins. Lista todas as contas com os bots e
+   as vendas de cada uma, e bloqueia ou libera conta. Bloquear: os bots param
+   de responder na hora, a pessoa sai do painel e não entra mais; liberar
+   religa os bots que estavam ligados. Tudo passa por funções no banco que
+   conferem o admin (admin_clientes, admin_bloquear, admin_liberar).
+   ====================================================================== */
+async function checarAdmin(){
+  const { data, error } = await sb.rpc('eh_admin_plataforma');
+  if(error){ console.error('[admin]', error); return; }
+  STATE.souAdminPlataforma = data === true;
+}
+async function loadAdmin(){
+  const { data, error } = await sb.rpc('admin_clientes');
+  if(error){ console.error('[admin]', error); STATE.admin = { erro: error.message, lista: [] }; return; }
+  STATE.admin = { lista: Array.isArray(data) ? data : [], busca: STATE.admin?.busca || '' };
+}
+function adminBuscar(v){
+  STATE.admin.busca = v;
+  const q = v.trim().toLowerCase();
+  document.querySelectorAll('[data-admin-cli]').forEach(el => {
+    el.style.display = !q || el.dataset.adminCli.includes(q) ? '' : 'none';
+  });
+}
+function pageAdmin(){
+  if(STATE.souAdminPlataforma !== true){
+    return `<div class="space-y-6 fade-in">${pageHeader('shield', 'Admin', 'Área do dono da plataforma')}
+      <div class="camp-vazio"><p style="font-weight:600;margin:0 0 4px">Sem acesso</p>
+      <p style="font-size:12px;color:var(--text-faint);margin:0">Esta área é só do administrador da plataforma.</p></div></div>`;
+  }
+  const A = STATE.admin;
+  if(!A) return `<div class="space-y-6 fade-in">${pageHeader('shield', 'Admin', 'Contas que usam o FalconBot')}<p style="color:var(--text-faint)">Carregando contas…</p></div>`;
+  if(A.erro) return `<div class="space-y-6 fade-in">${pageHeader('shield', 'Admin', 'Contas que usam o FalconBot')}
+    <p class="integ-erro">Não consegui carregar as contas: ${esc(A.erro)}. Recarregue a página.</p></div>`;
+
+  const lista = A.lista;
+  const bots = lista.flatMap(c => c.bots || []).filter(b => !b.arquivado);
+  const kpis = `
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))">
+      ${kpiCard('Contas', 'users', 'var(--signal)', String(lista.length), `<p class="text-[12px]" style="color:var(--text-faint)">${lista.filter(c => c.bloqueio).length} bloqueada(s)</p>`)}
+      ${kpiCard('Bots ligados', 'bot', 'var(--pulse)', String(bots.filter(b => b.status === 'ACTIVE').length), `<p class="text-[12px]" style="color:var(--text-faint)">de ${bots.length} bots no total</p>`)}
+      ${kpiCard('Vendas em 30 dias', 'circle-dollar-sign', 'var(--violet)', String(lista.reduce((t, c) => t + Number(c.vendas_30d || 0), 0)), '<p class="text-[12px]" style="color:var(--text-faint)">de todas as contas</p>')}
+      ${kpiCard('Faturado em 30 dias', 'wallet', 'var(--warn)', moeda(lista.reduce((t, c) => t + Number(c.receita_30d || 0), 0)), '<p class="text-[12px]" style="color:var(--text-faint)">dinheiro das contas, não da plataforma</p>')}
+    </div>`;
+
+  const linha = c => {
+    const bl = c.bloqueio;
+    const bs = (c.bots || []).filter(b => !b.arquivado);
+    const chave = [c.email, ...bs.map(b => b.nome), ...bs.map(b => b.username)].filter(Boolean).join(' ').toLowerCase();
+    return `
+      <div class="surface rounded-xl p-4" data-admin-cli="${esc(chave)}" style="display:flex;flex-direction:column;gap:10px${bl ? ';border-color:var(--danger)' : ''}">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div style="min-width:0;flex:1 1 240px">
+            <div class="flex flex-wrap items-center gap-2">
+              <span style="font-weight:600;overflow-wrap:anywhere">${esc(c.email || 'sem e-mail')}</span>
+              ${c.admin ? '<span class="gw-tag">admin</span>' : ''}
+              ${bl ? '<span class="badge badge-st" style="color:var(--danger);background:var(--danger-dim)"><i class="st-pt"></i>Bloqueada</span>' : ''}
+            </div>
+            <p class="text-[12px] mt-1" style="color:var(--text-faint)">
+              Conta desde ${new Date(c.criado_em).toLocaleDateString('pt-BR')} · último acesso ${c.ultimo_acesso ? quandoRelativo(c.ultimo_acesso) : 'nunca'}
+              ${bl ? ` · bloqueada ${quandoRelativo(bl.em)}${bl.motivo ? ': ' + esc(bl.motivo) : ''}` : ''}
+            </p>
+          </div>
+          <div class="flex items-center gap-4 text-right" style="font-variant-numeric:tabular-nums">
+            <div><p class="text-[11px]" style="color:var(--text-faint)">30 dias</p><p style="font-weight:600">${moeda(c.receita_30d)}</p><p class="text-[11px]" style="color:var(--text-faint)">${c.vendas_30d} venda(s)</p></div>
+            <div><p class="text-[11px]" style="color:var(--text-faint)">Total</p><p style="font-weight:600">${moeda(c.receita_total)}</p><p class="text-[11px]" style="color:var(--text-faint)">${c.ultima_venda ? 'última ' + quandoRelativo(c.ultima_venda) : 'sem vendas'}</p></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${bs.length ? bs.map(b => `<span class="gw-bot" style="gap:6px"><i data-lucide="bot" style="width:11px;height:11px"></i>${esc(b.nome || 'bot')}${b.username ? ` <span style="color:var(--text-faint)">@${esc(b.username)}</span>` : ''} · ${b.leads} leads ${statusBadge(b.status)}</span>`).join('')
+              : '<span class="text-[12px]" style="color:var(--text-faint)">Nenhum bot criado</span>'}
+          <span style="flex:1"></span>
+          ${c.admin ? '' : bl
+            ? `<button class="btn btn-sm btn-primary" onclick="adminLiberar('${c.id}')"><i data-lucide="shield-check" style="width:13px;height:13px"></i> Liberar conta</button>`
+            : `<button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="adminAbrirBloqueio('${c.id}')"><i data-lucide="ban" style="width:13px;height:13px"></i> Bloquear conta</button>`}
+        </div>
+      </div>`;
+  };
+
+  return `
+    <div class="space-y-6 fade-in">
+      ${pageHeader('shield', 'Admin', 'Contas que usam o FalconBot. Só você vê esta aba.')}
+      ${kpis}
+      <input class="w-full" type="search" placeholder="Buscar por e-mail ou nome do bot" value="${esc(A.busca || '')}" oninput="adminBuscar(this.value)" aria-label="Buscar conta" />
+      <div class="space-y-3">${lista.length ? lista.map(linha).join('') : '<div class="camp-vazio"><p style="margin:0">Nenhuma conta ainda.</p></div>'}</div>
+    </div>`;
+}
+function adminAbrirBloqueio(id){ modal = { type:'adminBloquear', id }; render(); }
+async function adminBloquear(form){
+  const id = form.dataset.id;
+  const btn = form.querySelector('button[type=submit]');
+  if(btn){ btn.disabled = true; btn.textContent = 'Bloqueando…'; }
+  const { error } = await sb.rpc('admin_bloquear', { p_user: id, p_motivo: form.motivo.value.trim() });
+  if(btn){ btn.disabled = false; btn.textContent = 'Bloquear conta'; }
+  if(error) return toast(error.message, 'danger');
+  closeModal(); await loadAdmin(); render();
+  toast('Conta bloqueada: os bots pararam e a pessoa saiu do painel');
+}
+async function adminLiberar(id){
+  const { error } = await sb.rpc('admin_liberar', { p_user: id });
+  if(error) return toast(error.message, 'danger');
+  await loadAdmin(); render();
+  toast('Conta liberada: os bots que estavam ligados voltaram a responder');
+}
+
 function integIr(aba){ STATE.integ.aba = aba; render(); }
 
 function nomeBot(id){ return (STATE.bots.find(b=>b.id===id)||{}).name || 'bot removido'; }
@@ -15657,6 +15768,31 @@ function renderModal(){
       </div>`;
   }
 
+  if(modal.type === 'adminBloquear'){
+    const c = (STATE.admin?.lista || []).find(x => x.id === modal.id) || {};
+    const n = (c.bots || []).filter(b => !b.arquivado).length;
+    return `
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
+        <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" data-id="${esc(modal.id)}" onsubmit="event.preventDefault(); adminBloquear(this)">
+          <h2 class="font-display text-[16px] font-semibold">Bloquear a conta ${esc(c.email || '')}?</h2>
+          <ul class="text-[12.5px] space-y-1.5" style="color:var(--text-dim);padding-left:18px;list-style:disc">
+            <li>${n ? `Os ${n} bot(s) dela param de responder na hora.` : 'Ela não tem bots.'}</li>
+            <li>Ela sai do painel e não consegue entrar de novo.</li>
+            <li>As vendas já feitas continuam no histórico.</li>
+            <li>Você pode liberar depois: os bots que estavam ligados voltam sozinhos.</li>
+          </ul>
+          <div>
+            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Motivo (só você vê)</label>
+            <input name="motivo" class="w-full" maxlength="300" placeholder="Ex.: chargeback, conteúdo proibido" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" style="background:var(--danger);border-color:var(--danger)">Bloquear conta</button>
+          </div>
+        </form>
+      </div>`;
+  }
+
   if(modal.type === 'integStripe'){
     const g = modal.gwId ? STATE.integ.gateways.find(x => x.id === modal.gwId) : null;
     const c = g?.config || {};
@@ -17096,6 +17232,7 @@ const PAGES = {
   rastreio: pageRastreio,
   vipgroups: pageVipGroups, estoque: pageEstoque, clientes: pageClientes, financeiro: pageFinanceiro, metas: pageMetas, aulas: pageAulas, telas: () => pageTelas(), linkbio: pageLinkBio, presell: pagePresell, cupons: pageCupons, equipes: pageEquipes, analytics: pageAnalytics, logs: pageLogs,
   integracoes: pageIntegracoes,
+  admin: pageAdmin,
   indicacoes: pageIndicacoes,
   perfil: pagePerfil,
   clonar: pageClonar,
@@ -17314,7 +17451,9 @@ async function fazerLogin(form){
 
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if(error){
-    errEl.textContent = 'E-mail ou senha incorretos.';
+    errEl.textContent = /banned/i.test(error.message || '')
+      ? 'Sua conta está suspensa. Fale com o suporte para liberar.'
+      : 'E-mail ou senha incorretos.';
     errEl.style.display = 'block';
     return;
   }
@@ -17492,6 +17631,7 @@ async function init(){
     leads: loadLeads(), tags: loadTags(), campanhas: loadCampaigns(),
     planos: loadBotPlans(), pedidos: loadOrders(),
     assinaturas: loadSubscriptions(), metricas: loadMetrics(), logs: loadLogs(),
+    admin: checarAdmin(),
   };
   const nomes = Object.keys(tarefas);
   const res = await Promise.allSettled(Object.values(tarefas));
