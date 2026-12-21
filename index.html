@@ -3123,6 +3123,11 @@ html body #app-root .stat-card .font-display, html body #app-root .orb-base b, h
 /* letras pequenas no Dashboard: nada abaixo de 11px */
 .fx-eixo{font-size:11px}
 .fx-tres span,.fx-it small,.fx-tres-g em,.fx-nota,.fx-rodape,.fx-conv-t small{font-size:11px}
+/* Modo demonstração do Dashboard (só admin, só neste navegador): faixa de aviso sempre visível */
+.dash-demo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--warn-dim);border:1px solid var(--warn);color:var(--text)}
+.dash-demo>i{flex:none;width:17px;height:17px;color:var(--warn)}
+.dash-demo>span{flex:1;min-width:200px;font-size:12.5px;line-height:1.45}
+.dash-demo b{color:var(--text)}
 </style></head>
 <body>
 
@@ -3978,6 +3983,8 @@ const STATE = {
   currentUser: null,
   dashPeriodo: 'hoje',
   dashBot: '',   // '' = todos os bots
+  // Valores simulados do Dashboard (só admin da plataforma, só neste navegador; ver demoLer)
+  demo: demoLer(),
   equipe: undefined, equipeLink: null,
   cupons: undefined, cupomForm: false,   // Cupons de desconto
   telas: undefined, telaEd: null,   // Telas: lista e editor
@@ -4718,6 +4725,113 @@ function iniciarGloboLogin(){
   });
 }
 
+/* ======================================================================
+   MODO DEMONSTRAÇÃO DO DASHBOARD (exclusivo do admin da plataforma)
+   Troca os números exibidos no Dashboard só neste navegador (localStorage),
+   para gravar vídeo/apresentação ou testar a tela. Nunca é enviado ao banco:
+   pedidos, vendas, relatórios e o painel de qualquer outro usuário continuam
+   com os números reais. Só vale quando a conta logada é platform_admin.
+   ====================================================================== */
+const DEMO_KEY = 'falconbot_admin_demo_v1';
+function demoNormalizar(d){
+  const n = v => {
+    if(v === null || v === undefined || v === '') return null;
+    const x = Number(v);
+    return isFinite(x) && x >= 0 ? x : null;
+  };
+  return {
+    ativo: d?.ativo === true,
+    receita: n(d?.receita), vendas: n(d?.vendas), gerados: n(d?.gerados), starts: n(d?.starts),
+    notifValor: n(d?.notifValor), notifLead: String(d?.notifLead || '').slice(0, 40),
+  };
+}
+function demoLer(){
+  // Literal repetido de propósito: demoLer roda na criação do STATE, antes
+  // de o const DEMO_KEY (abaixo) ser inicializado.
+  try { return demoNormalizar(JSON.parse(localStorage.getItem('falconbot_admin_demo_v1') || 'null') || {}); }
+  catch(e){ return demoNormalizar({}); }
+}
+function demoGravar(){
+  try { localStorage.setItem(DEMO_KEY, JSON.stringify(STATE.demo)); } catch(e){}
+}
+function demoAtivo(){
+  return STATE.souAdminPlataforma === true && STATE.demo?.ativo === true;
+}
+function demoNumeroPt(v){
+  let s = String(v ?? '').trim();
+  if(!s) return null;
+  if(s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');   // "10.000" = dez mil
+  const n = Number(s);
+  return isFinite(n) && n >= 0 ? n : NaN;
+}
+function demoSerie(serie, total){
+  const base = Array.isArray(serie) ? serie : [];
+  const n = base.length; if(!n) return base;
+  if(!(total > 0)) return base.map(p => ({ ...p, v: 0 }));
+  // curva crescente com leve oscilação; a soma dos pontos é exatamente o total exibido
+  const pesos = Array.from({ length: n }, (_, i) => (i + 1) * (1 + 0.22 * Math.sin(i * 1.9 + 0.7)));
+  const soma = pesos.reduce((a, b) => a + b, 0);
+  let usado = 0;
+  return base.map((p, i) => {
+    const v = i === n - 1 ? Math.max(0, Math.round((total - usado) * 100) / 100) : Math.round(total * pesos[i] / soma * 100) / 100;
+    usado += v;
+    return { ...p, v };
+  });
+}
+function demoVendidos(qtd, receita){
+  const n = Math.max(0, Math.round(qtd || 0)); if(!n) return [];
+  const planos = [...new Set((STATE.plans || []).filter(p => p.status === 'active' && p.name).map(p => p.name))];
+  const usar = (planos.length ? planos : ['Plano']).slice(0, Math.min(3, n));
+  const fatias = usar.length >= 3 ? [0.5, 0.3, 0.2] : usar.length === 2 ? [0.6, 0.4] : [1];
+  const out = [];
+  let qRest = n, rRest = Math.max(0, Number(receita) || 0);
+  usar.forEach((nome, i) => {
+    const restantes = usar.length - i;
+    const q = restantes === 1 ? qRest : Math.max(1, Math.min(qRest - (restantes - 1), Math.round(n * fatias[i])));
+    const r = restantes === 1 ? rRest : Math.min(rRest, Math.round(rRest * fatias[i] * 100) / 100);
+    qRest -= q; rRest = Math.max(0, Math.round((rRest - r) * 100) / 100);
+    if(q <= 0) return;
+    let sobra = r;
+    for(let k = 0; k < q; k++){
+      const v = k === q - 1 ? Math.max(0, Math.round(sobra * 100) / 100) : Math.round(r / q * 100) / 100;
+      sobra -= v;
+      out.push({ bot_plans: { name: nome }, paid_amount: v, amount: v });
+    }
+  });
+  return out;
+}
+function demoValores(real, serie){
+  if(!demoAtivo()) return null;
+  const D = STATE.demo, set = v => v !== null && v !== undefined;
+  const setReceita = set(D.receita), setVendas = set(D.vendas), setGerados = set(D.gerados), setStarts = set(D.starts);
+  if(!setReceita && !setVendas && !setGerados && !setStarts) return null;
+  const mexeuVenda = setReceita || setVendas || setGerados;
+  const receita = setReceita ? D.receita : real.receita;
+  let vendas = setVendas ? Math.max(0, Math.round(D.vendas)) : real.vendas;
+  // receita simulada sem nenhuma venda real no período: usa 1 venda para o cartão não ficar sem gráfico
+  if(setReceita && !setVendas && !(vendas > 0) && receita > 0) vendas = 1;
+  let gerados = setGerados ? Math.max(0, Math.round(D.gerados)) : real.gerados;
+  if(mexeuVenda) gerados = Math.max(gerados, vendas);
+  const pagos = mexeuVenda ? Math.min(vendas, gerados) : real.pagos;
+  const gerada = mexeuVenda
+    ? (vendas > 0 ? Math.round(receita * gerados / vendas * 100) / 100 : receita)
+    : real.gerada;
+  return {
+    receita, gerada, vendas, gerados, pagos,
+    starts: setStarts ? Math.max(0, Math.round(D.starts)) : real.starts,
+    serie: setReceita ? demoSerie(serie, receita) : serie,
+  };
+}
+function demoAvisoHtml(){
+  return `<div class="dash-demo" role="status">
+    <i data-lucide="flask-conical"></i>
+    <span><b>Modo demonstração</b> · os números do Dashboard estão simulados só neste navegador. Nada foi alterado no banco nem no que os outros usuários veem.</span>
+    <button class="btn btn-sm btn-ghost" onclick="go('admin')"><i data-lucide="settings" style="width:13px;height:13px"></i> Ajustar</button>
+    <button class="btn btn-sm btn-ghost" onclick="adminDemoDesligar()"><i data-lucide="rotate-ccw" style="width:13px;height:13px"></i> Desligar</button>
+  </div>`;
+}
+
 function pageDashboard(){
   const dias = STATE.metrics.dailyMessages || [];
   const temMensagens = dias.some(d => d.count > 0);
@@ -4727,9 +4841,9 @@ function pageDashboard(){
   const pontosPoly = dias.map((d,i)=>`${Math.round(i*passo)},${pontosY[i]}`).join(' ');
 
   const per = STATE.dashPeriodo;
-  const startsMain = per==='hoje' ? STATE.metrics.startsHoje : per==='7d' ? STATE.metrics.starts7d : STATE.metrics.starts30d;
-  const geradaMain = per==='hoje' ? STATE.metrics.geradaHoje : per==='7d' ? STATE.metrics.gerada7d : STATE.metrics.gerada30d;
-  const confirmadaMain = per==='hoje' ? STATE.metrics.confirmadaHoje : per==='7d' ? STATE.metrics.confirmada7d : STATE.metrics.confirmada30d;
+  let startsMain = per==='hoje' ? STATE.metrics.startsHoje : per==='7d' ? STATE.metrics.starts7d : STATE.metrics.starts30d;
+  let geradaMain = per==='hoje' ? STATE.metrics.geradaHoje : per==='7d' ? STATE.metrics.gerada7d : STATE.metrics.gerada30d;
+  let confirmadaMain = per==='hoje' ? STATE.metrics.confirmadaHoje : per==='7d' ? STATE.metrics.confirmada7d : STATE.metrics.confirmada30d;
 
   // Os dois sub-valores mostram os periodos que NAO estao no numero
   // grande — antes o cartao de Starts repetia "Hoje" embaixo do proprio
@@ -4742,12 +4856,19 @@ function pageDashboard(){
   const pegar = (base, chave) => STATE.metrics[base + (chave==='hoje'?'Hoje':chave)] || 0;
   const brl = v => 'R$ ' + Number(v||0).toFixed(2);
 
-  // números do período escolhido (série do gráfico e contagens vêm de loadMetrics)
+  // números do período escolhido (série do gráfico e contagens vêm de loadMetrics).
+  // Com o modo demonstração do admin ligado, os valores exibidos podem ser
+  // trocados aqui — só na tela deste navegador, nunca no banco.
   const dd = STATE.metrics.dash || { vendas:{}, pixGerados:{}, pixPagos:{}, serie:{} };
-  const vendas = dd.vendas[per] || 0, gerados = dd.pixGerados[per] || 0, pagos = dd.pixPagos[per] || 0;
+  let vendas = dd.vendas[per] || 0, gerados = dd.pixGerados[per] || 0, pagos = dd.pixPagos[per] || 0;
+  let serieAtual = dd.serie[per] || [];
+  const demo = demoValores({ vendas, gerados, pagos, receita: confirmadaMain, gerada: geradaMain, starts: startsMain }, serieAtual);
+  if(demo){
+    vendas = demo.vendas; gerados = demo.gerados; pagos = demo.pagos;
+    confirmadaMain = demo.receita; geradaMain = demo.gerada; startsMain = demo.starts; serieAtual = demo.serie;
+  }
   const pctPeriodo = gerados ? pagos / gerados * 100 : 0;
   const pctConfirmada = geradaMain ? confirmadaMain / geradaMain * 100 : 0;
-  const serieAtual = dd.serie[per] || [];
 
   // Os blocos abaixo podem ser ocultados e reordenados pelo dono (botão Personalizar); o topo (saudação e filtros) é fixo.
   const B = {};
@@ -4902,7 +5023,8 @@ function pageDashboard(){
     const nomeBot = id => { const b = (STATE.bots || []).find(x => x.id === id); return b ? (b.name || b.username || 'bot') : 'bot'; };
 
     // Planos vendidos no período (pedidos aprovados)
-    const vendidos = (STATE.orders || []).filter(o => o.status === 'approved' && o.approved_at && new Date(o.approved_at).getTime() >= desde && (!botF || o.bot_id === botF));
+    let vendidos = (STATE.orders || []).filter(o => o.status === 'approved' && o.approved_at && new Date(o.approved_at).getTime() >= desde && (!botF || o.bot_id === botF));
+    if(demo && (STATE.demo.receita !== null || STATE.demo.vendas !== null)) vendidos = demoVendidos(vendas, confirmadaMain);
     const porPlano = {};
     vendidos.forEach(o => { const n = o.bot_plans?.name || 'Plano'; porPlano[n] = (porPlano[n] || 0) + 1; });
     const topP = Object.entries(porPlano).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -5071,6 +5193,7 @@ function pageDashboard(){
   return `
     <div class="space-y-5 fade-in">
       ${dashHero()}
+      ${demoAtivo() ? demoAvisoHtml() : ''}
       ${edit ? `<div class="surface rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <p class="text-[12.5px]" style="color:var(--text-dim)">Modo personalizar: suba, desça ou oculte os blocos. Vale só para você e fica salvo.</p>
         <div class="flex gap-2"><button class="btn btn-sm btn-ghost" onclick="dashRestaurar()">Restaurar padrão</button><button class="btn btn-sm btn-primary" onclick="STATE.dashEditar=false; render()">Concluir</button></div></div>` : ''}
@@ -11525,6 +11648,7 @@ function pageAdmin(){
     <div class="space-y-6 fade-in">
       ${pageHeader('shield', 'Admin', 'Contas que usam o FalconBot. Só você vê esta aba.')}
       ${kpis}
+      ${adminDemoSecao()}
       <input class="w-full" type="search" placeholder="Buscar por e-mail ou nome do bot" value="${esc(A.busca || '')}" oninput="adminBuscar(this.value)" aria-label="Buscar conta" />
       <div class="space-y-3">${lista.length ? lista.map(linha).join('') : '<div class="camp-vazio"><p style="margin:0">Nenhuma conta ainda.</p></div>'}</div>
     </div>`;
@@ -11545,6 +11669,103 @@ async function adminLiberar(id){
   if(error) return toast(error.message, 'danger');
   await loadAdmin(); render();
   toast('Conta liberada: os bots que estavam ligados voltaram a responder');
+}
+
+/* ---- Valores do Dashboard + aviso de venda na tela (só admin, só neste navegador) ---- */
+function adminDemoSecao(){
+  const D = STATE.demo || demoNormalizar({});
+  const ativo = demoAtivo();
+  const v = x => x === null || x === undefined ? '' : String(x).replace('.', ',');
+  const temSalvo = D.ativo || D.receita !== null || D.vendas !== null || D.gerados !== null || D.starts !== null;
+  return `
+    <div class="surface rounded-xl p-4 space-y-4" id="admin-demo">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div style="min-width:0;flex:1 1 280px">
+          <p class="font-semibold text-[14px] flex items-center gap-2"><i data-lucide="flask-conical" style="width:15px;height:15px;color:var(--signal)"></i> Valores do Dashboard (só para você)</p>
+          <p class="text-[12px] mt-1" style="color:var(--text-dim)">Simula os números do Dashboard só neste navegador, para gravar vídeo ou testar a tela. Não altera pedidos, vendas, relatórios nem o que os outros usuários veem. Deixe um campo vazio para manter o número real.</p>
+        </div>
+        <span class="badge badge-st" style="color:${ativo ? 'var(--warn)' : 'var(--text-faint)'};background:${ativo ? 'var(--warn-dim)' : 'var(--surface-3)'}"><i class="st-pt"></i>${ativo ? 'Demonstração ligada' : 'Números reais'}</span>
+      </div>
+      <form onsubmit="adminDemoSalvar(event, this)" class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end">
+        <label class="text-[12px]" style="color:var(--text-dim)">Receita exibida (R$)
+          <input name="receita" inputmode="decimal" autocomplete="off" class="w-full" placeholder="vazio = real" value="${esc(v(D.receita))}" style="margin-top:4px" />
+        </label>
+        <label class="text-[12px]" style="color:var(--text-dim)">Vendas aprovadas (nº)
+          <input name="vendas" inputmode="numeric" autocomplete="off" class="w-full" placeholder="vazio = real" value="${esc(v(D.vendas))}" style="margin-top:4px" />
+        </label>
+        <label class="text-[12px]" style="color:var(--text-dim)">PIX gerados (nº)
+          <input name="gerados" inputmode="numeric" autocomplete="off" class="w-full" placeholder="vazio = real" value="${esc(v(D.gerados))}" style="margin-top:4px" />
+        </label>
+        <label class="text-[12px]" style="color:var(--text-dim)">Starts (nº)
+          <input name="starts" inputmode="numeric" autocomplete="off" class="w-full" placeholder="vazio = real" value="${esc(v(D.starts))}" style="margin-top:4px" />
+        </label>
+        <div class="flex flex-wrap gap-2" style="grid-column:1/-1">
+          <button class="btn btn-primary" type="submit"><i data-lucide="check" style="width:14px;height:14px"></i> ${ativo ? 'Atualizar demonstração' : 'Ligar demonstração'}</button>
+          ${temSalvo ? `<button class="btn btn-ghost" type="button" onclick="adminDemoDesligar()"><i data-lucide="rotate-ccw" style="width:14px;height:14px"></i> Voltar aos números reais</button>` : ''}
+        </div>
+      </form>
+      <div style="border-top:1px solid var(--border-soft);padding-top:14px" class="space-y-2">
+        <p class="font-semibold text-[13px] flex items-center gap-2"><i data-lucide="bell-ring" style="width:14px;height:14px;color:var(--pulse)"></i> Aviso de venda na tela (só para você)</p>
+        <p class="text-[12px]" style="color:var(--text-dim)">Mostra o aviso de venda, toca o som e entra no sino só neste navegador. Não cria pedido, não manda Telegram nem push para nenhum aparelho.</p>
+        <div class="flex flex-wrap items-end gap-2">
+          <label class="text-[12px]" style="color:var(--text-dim)">Valor da venda (R$)
+            <input id="demo-notif-valor" inputmode="decimal" autocomplete="off" class="w-full" style="margin-top:4px;max-width:170px" value="${esc(D.notifValor === null ? '97,00' : v(D.notifValor))}" />
+          </label>
+          <label class="text-[12px]" style="color:var(--text-dim)">Cliente (opcional)
+            <input id="demo-notif-lead" autocomplete="off" class="w-full" style="margin-top:4px;max-width:220px" value="${esc(D.notifLead || 'Cliente')}" placeholder="Cliente" maxlength="40" />
+          </label>
+          <button type="button" class="btn btn-primary" onclick="demoSimularVendaNaTela()"><i data-lucide="play" style="width:14px;height:14px"></i> Mostrar aviso na tela</button>
+        </div>
+      </div>
+    </div>`;
+}
+function adminDemoSalvar(ev, form){
+  ev.preventDefault();
+  if(STATE.souAdminPlataforma !== true) return;
+  const ler = name => demoNumeroPt(form.elements[name]?.value);
+  const vals = { receita: ler('receita'), vendas: ler('vendas'), gerados: ler('gerados'), starts: ler('starts') };
+  if(Object.values(vals).some(x => Number.isNaN(x))) return toast('Use só números, por exemplo 1234,56', 'warn');
+  if(Object.values(vals).every(x => x === null)) return toast('Preencha ao menos um valor para simular (ou deixe tudo vazio e use os números reais)', 'warn');
+  const nVal = demoNumeroPt(document.getElementById('demo-notif-valor')?.value);
+  const nLead = String(document.getElementById('demo-notif-lead')?.value || '').trim().slice(0, 40);
+  STATE.demo = demoNormalizar({ ...vals, ativo: true, notifValor: Number.isNaN(nVal) ? null : nVal, notifLead: nLead });
+  demoGravar();
+  toast('Demonstração ligada: o Dashboard mostra os valores simulados só neste navegador');
+  render();
+}
+function adminDemoDesligar(){
+  if(STATE.souAdminPlataforma !== true) return;
+  STATE.demo = demoNormalizar({ ativo: false, notifValor: STATE.demo?.notifValor, notifLead: STATE.demo?.notifLead });
+  demoGravar();
+  // sem isto o render devolve o que estava digitado nos campos (data-mexido) e
+  // eles pareceriam preenchidos mesmo com os números reais de volta
+  document.querySelectorAll('#admin-demo [data-mexido]').forEach(el => el.removeAttribute('data-mexido'));
+  toast('Números reais de volta no Dashboard');
+  render();
+}
+function demoSimularVendaNaTela(){
+  if(STATE.souAdminPlataforma !== true) return;
+  const valor = demoNumeroPt(document.getElementById('demo-notif-valor')?.value);
+  if(Number.isNaN(valor)) return toast('Valor inválido: use só números, por exemplo 97,00', 'warn');
+  const quantia = valor === null ? 97 : valor;
+  const lead = String(document.getElementById('demo-notif-lead')?.value || '').trim().slice(0, 40) || 'Cliente';
+  // guarda os campos escolhidos para o próximo render (sem recarregar a tela)
+  STATE.demo = demoNormalizar({ ...STATE.demo, notifValor: quantia, notifLead: lead });
+  demoGravar();
+
+  // tudo daqui para baixo é local: som, toast e sino desta sessão; nada vai para o servidor
+  if(!STATE.vendasNotif.mudo) tocarSomVenda();
+  const el = document.createElement('div');
+  el.className = 'toast surface-2 rounded-lg px-4 py-3 text-[13px] flex items-center gap-3 shadow-lg venda-toast';
+  el.innerHTML = `<i data-lucide="party-popper" style="width:18px;height:18px;color:var(--pulse);flex:none"></i>
+    <span><b>Venda aprovada</b> · ${reais(quantia)} · ${esc(lead)} <span style="color:var(--text-faint)">(simulação)</span></span>`;
+  document.getElementById('toast-container').appendChild(el);
+  lucide.createIcons();
+  setTimeout(()=>{ el.style.transition='.3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 5000);
+
+  STATE.vendasNotif.historico.unshift({ id:'demo-'+Date.now(), valor:quantia, quando:new Date().toISOString(), lead, bot:'simulação', demo:true });
+  STATE.vendasNotif.historico = STATE.vendasNotif.historico.slice(0, 30);
+  atualizarSino();
 }
 
 function integIr(aba){ STATE.integ.aba = aba; render(); }
@@ -17985,7 +18206,7 @@ function sinoHtml(){
     ${h.length ? h.map(v => `
       <div class="sino-item">
         <span class="sino-valor">${reais(v.valor)}</span>
-        <span class="sino-quem">${esc(v.lead)} · ${esc(v.bot)}</span>
+        <span class="sino-quem">${esc(v.lead)} · ${v.demo ? 'simulação' : esc(v.bot)}</span>
         <span class="sino-quando">${quandoRelativo(v.quando)}</span>
       </div>`).join('')
       : `<div class="sino-vazio">Nenhuma venda ainda nesta sessão.<br>O sino toca sozinho quando entrar.</div>`}`;
