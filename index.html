@@ -4922,7 +4922,7 @@ function pageDashboard(){
             <div class="fx-tres fx-tres-g">
               <div><span>Bots</span><b>${on}<small>/${bots.length}</small></b><em>respondendo</em></div>
               <div><span>Assinantes VIP</span><b>${num(hojeM.vipAtivos)}</b><em>com acesso agora</em></div>
-              <div><span>Fluxos concluídos</span><b>${concl === null ? '—' : concl + '%'}</b><em>hoje</em></div>
+              <div><span>Concluídos</span><b>${concl === null ? '—' : concl + '%'}</b><em>dos fluxos hoje</em></div>
             </div>
             <div class="fx-trilho"><i style="width:${bots.length ? (on / bots.length * 100).toFixed(0) : 0}%"></i></div>
             <div class="fx-nota"><span>Bots no ar</span><b>${bots.length ? Math.round(on / bots.length * 100) : 0}%</b></div>
