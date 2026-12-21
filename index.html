@@ -3770,11 +3770,11 @@ async function loadCampaigns(){
 
 async function loadBotPlans(){
   const { data, error } = await sb.from('bot_plans')
-    .select('id,bot_id,name,price,interval,description,duration_days,vip_group_id,status,delivery_type,delivery_config,created_at')
+    .select('id,bot_id,name,price,precos,interval,description,duration_days,vip_group_id,status,delivery_type,delivery_config,created_at')
     .order('created_at');
   if(error){ console.error(error); return; }
   STATE.plans = data.map(p => ({
-    id:p.id, botId:p.bot_id, name:p.name, price:p.price, interval:p.interval,
+    id:p.id, botId:p.bot_id, name:p.name, price:p.price, precos:p.precos || {}, interval:p.interval,
     description:p.description || '', durationDays:p.duration_days,
     vipGroupId:p.vip_group_id, status:p.status,
     deliveryType:p.delivery_type, deliveryConfig:p.delivery_config || {},
@@ -11395,7 +11395,7 @@ async function loadIntegracoes(){
   }
 
   const buscas = [
-    sb.from('payment_gateways').select('id,bot_id,provider,sandbox,status,configurado,tem_secret,prioridade,escopo,base_url,charge_path,last_error,last_used_at').order('prioridade'),
+    sb.from('payment_gateways').select('id,bot_id,provider,sandbox,status,configurado,tem_secret,prioridade,escopo,base_url,charge_path,last_error,last_used_at,config').order('prioridade'),
     sb.from('webhooks').select('id,bot_id,nome,url,eventos,status,falhas,ultimo_erro,ultimo_ok_at,total_enviados'),
     sb.from('tracking_profiles').select('id,bot_id,nome,fb_pixel_id,tiktok_pixel_id,status,plataformas,total_eventos,ultimo_erro'),
     sb.from('integration_events').select('id,bot_id,destino,evento,status,tentativas,erro,created_at').order('id',{ascending:false}).limit(20),
@@ -11522,7 +11522,8 @@ function integGateway(){
   // Lista os GATEWAYS direto, não os bots. Antes havia uma seção por bot
   // e quem tinha um gateway só via três cabeçalhos vazios antes de achar
   // ele. O bot virou etiqueta dentro do card.
-  const todos = [...STATE.integ.gateways].sort((a, b) => {
+  // Stripe (cartão) tem seção própria: não entra na fila do PIX
+  const todos = STATE.integ.gateways.filter(g => g.provider !== 'stripe').sort((a, b) => {
     const nb = nomeBot(a.bot_id).localeCompare(nomeBot(b.bot_id));
     return nb !== 0 ? nb : (a.prioridade||1) - (b.prioridade||1);
   });
@@ -11576,7 +11577,83 @@ function integGateway(){
       <span><b>A ordem já vale.</b> Ao clicar num plano, o bot tenta gerar o PIX pelo 1º gateway da fila; se ele recusar, tenta o próximo. Sem gateway nenhum, cai na aprovação manual de sempre — nunca trava a venda.</span>
     </div>
     ${todos.length ? `${cabecalho}<div class="gw-grade">${cartoes}</div>` : vazio}
+    ${secaoStripe()}
     ${STATE.souAdminPlataforma ? secaoTaxaPlataforma() : ''}`;
+}
+
+// ---------- STRIPE (CARTÃO) ----------
+// Fica fora da fila do PIX. Dois usos: botão "Pagar com cartão" em reais ao lado do PIX, e venda global
+// (quem usa o Telegram em outro idioma paga no cartão em dólar, euro ou libra). A moeda sai do idioma do Telegram.
+const MOEDAS_STRIPE = [['usd','Dólar (US$)'],['eur','Euro (€)'],['gbp','Libra (£)']];
+function secaoStripe(){
+  const lista = STATE.integ.gateways.filter(g => g.provider === 'stripe');
+  const semStripe = STATE.bots.filter(b => !lista.some(g => g.bot_id === b.id));
+  const cartao = g => {
+    const c = g.config || {};
+    const moedas = (c.moedas || ['usd','eur','gbp']).map(m => m.toUpperCase()).join(', ');
+    return `
+    <div class="gw-card" style="--gw:#7c8cff">
+      <div class="gw-cabeca">
+        <div class="gw-icone"><i data-lucide="credit-card" style="width:17px;height:17px"></i></div>
+        <div class="gw-info">
+          <div class="gw-titulo">
+            <span class="gw-nome">Stripe</span>
+            ${c.conta ? `<span class="gw-tag">${esc(c.conta)}</span>` : ''}
+            ${g.sandbox ? '<span class="gw-tag" style="--gw:var(--warn)">modo teste</span>' : ''}
+          </div>
+          <div class="gw-desc">
+            <span class="gw-bot"><i data-lucide="bot" style="width:11px;height:11px"></i>${esc(nomeBot(g.bot_id))}</span>
+            <span class="gw-bot">${c.cartao_brl !== false ? '✓' : '✕'} Cartão em reais</span>
+            <span class="gw-bot">${c.global !== false ? '✓ Venda global: ' + esc(moedas) : '✕ Venda global'}</span>
+            ${g.last_used_at ? `último uso ${quandoRelativo(g.last_used_at)}` : 'ainda sem venda'}
+          </div>
+        </div>
+      </div>
+      ${g.last_error ? `<p class="integ-erro">${esc(g.last_error)}</p>` : ''}
+      <div class="gw-acoes">
+        <span style="flex:1"></span>
+        <button class="gw-ico" title="Editar" aria-label="Editar Stripe" onclick="abrirStripe('${g.bot_id}','${g.id}')"><i data-lucide="settings" style="width:14px;height:14px"></i></button>
+        <button class="gw-ico gw-ico-perigo" title="Desconectar" aria-label="Desconectar Stripe" onclick="removerStripe('${g.bot_id}','${g.id}')"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button>
+      </div>
+    </div>`;
+  };
+  return `
+    <div class="gw-secao-topo" style="margin-top:8px">
+      <div>
+        <h3 class="gw-secao-t">Cartão e venda global (Stripe)</h3>
+        <p class="integ-sub">Brasileiro vê o PIX e um botão “Pagar com cartão”. Quem usa o Telegram em outro idioma paga no cartão em dólar, euro ou libra. O dinheiro cai na sua conta Stripe.</p>
+      </div>
+      <button class="btn btn-sm btn-primary" ${semStripe.length ? '' : 'disabled'} onclick="abrirStripe()">
+        <i data-lucide="credit-card" style="width:14px;height:14px"></i>
+        ${semStripe.length ? 'Conectar Stripe' : 'Todos os bots já conectados'}</button>
+    </div>
+    ${lista.length ? `<div class="gw-grade">${lista.map(cartao).join('')}</div>` : ''}`;
+}
+function abrirStripe(botId, gwId){ modal = { type:'integStripe', botId, gwId }; render(); }
+async function salvarStripe(form){
+  const moedas = [...form.querySelectorAll('input[name=moeda]:checked')].map(i => i.value);
+  const cartao_brl = form.cartao_brl.checked, global = form.global.checked;
+  if(!cartao_brl && !global) return toast('Ligue pelo menos um: cartão em reais ou venda global', 'warn');
+  if(global && !moedas.length) return toast('Escolha pelo menos uma moeda para a venda global', 'warn');
+  const btn = form.querySelector('button[type=submit]');
+  if(btn){ btn.disabled = true; btn.textContent = 'Conferindo a chave…'; }
+  const r = await chamarInteg('save-stripe', {
+    bot_id: form.bot_id && !form.bot_id.disabled ? form.bot_id.value : form.dataset.bot,
+    gateway_id: form.dataset.gw || undefined,
+    api_key: form.api_key.value.trim(),
+    config: { cartao_brl, global, moedas },
+  });
+  if(btn){ btn.disabled = false; btn.textContent = 'Salvar'; }
+  if(r.erro) return toast(r.erro, 'danger');
+  closeModal(); await loadIntegracoes(); render();
+  toast(r.teste ? 'Stripe conectado em modo teste: nenhuma venda real será cobrada' : (form.dataset.gw ? 'Stripe salvo' : 'Stripe conectado' + (r.conta ? ` (${r.conta})` : '')), 'ok');
+}
+async function removerStripe(botId, id){
+  if(!confirm('Desconectar o Stripe deste bot? O botão de cartão e a venda global param na hora. O PIX continua normal.')) return;
+  const r = await chamarInteg('remove-stripe', { bot_id: botId, gateway_id: id });
+  if(r.erro) return toast(r.erro, 'danger');
+  toast('Stripe desconectado');
+  await loadIntegracoes(); render();
 }
 
 // ---------- TAXA DA PLATAFORMA ----------
@@ -15580,6 +15657,56 @@ function renderModal(){
       </div>`;
   }
 
+  if(modal.type === 'integStripe'){
+    const g = modal.gwId ? STATE.integ.gateways.find(x => x.id === modal.gwId) : null;
+    const c = g?.config || {};
+    const livres = STATE.bots.filter(b => !STATE.integ.gateways.some(x => x.provider === 'stripe' && x.bot_id === b.id));
+    const botAtual = g?.bot_id || modal.botId || (livres[0] || {}).id;
+    const moedas = c.moedas || ['usd','eur','gbp'];
+    return `
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
+        <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" data-bot="${botAtual || ''}" ${g?`data-gw="${g.id}"`:''}
+              onsubmit="event.preventDefault(); salvarStripe(this)">
+          <h2 class="font-display text-[16px] font-semibold">${g ? 'Editar Stripe' : 'Conectar Stripe'}</h2>
+          <div class="modal-rola space-y-4">
+          <div>
+            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
+            <select name="bot_id" class="w-full" required ${g?'disabled':''}>
+              ${(g ? STATE.bots.filter(b => b.id === g.bot_id) : livres).map(b=>`<option value="${b.id}" ${b.id===botAtual?'selected':''}>${esc(b.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">
+              Chave secreta do Stripe ${g ? '<span style="color:var(--text-faint);font-weight:400">— já configurada</span>' : ''}
+            </label>
+            <input name="api_key" type="password" class="w-full" autocomplete="off" ${g ? '' : 'required'}
+              placeholder="${g ? 'Deixe em branco para manter a atual' : 'sk_live_…'}" />
+            <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">No Stripe: Desenvolvedores → Chaves de API → Chave secreta. Use <b>sk_test_</b> para testar sem cobrar ninguém. O aviso de pagamento (webhook) é criado no seu Stripe sozinho. A chave nunca volta para o navegador.</p>
+          </div>
+          <label class="flex items-start gap-2 text-[12.5px]" style="color:var(--text)">
+            <input type="checkbox" name="cartao_brl" ${c.cartao_brl !== false ? 'checked' : ''} style="margin-top:3px" />
+            <span><b>Cartão em reais</b><br><span style="color:var(--text-faint)">Na mensagem do PIX aparece o botão “💳 Pagar com cartão”.</span></span>
+          </label>
+          <label class="flex items-start gap-2 text-[12.5px]" style="color:var(--text)">
+            <input type="checkbox" name="global" ${c.global !== false ? 'checked' : ''} style="margin-top:3px" />
+            <span><b>Venda global</b><br><span style="color:var(--text-faint)">Quem usa o Telegram em outro idioma vê os planos e paga no cartão na moeda dele, no lugar do PIX. Telegram em português continua no PIX.</span></span>
+          </label>
+          <div>
+            <p class="mb-1.5 text-[12px] font-medium" style="color:var(--text-dim)">Moedas da venda global</p>
+            <div class="flex flex-wrap gap-3">
+              ${MOEDAS_STRIPE.map(([m,r]) => `<label class="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" name="moeda" value="${m}" ${moedas.includes(m)?'checked':''} /> ${r}</label>`).join('')}
+            </div>
+            <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">Alemão, francês, italiano e afins pagam em euro; inglês do Reino Unido em libra; o resto em dólar. Moeda desligada cai no dólar. Os preços em cada moeda ficam no cadastro do plano.</p>
+          </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" ${botAtual ? '' : 'disabled'}>Salvar</button>
+          </div>
+        </form>
+      </div>`;
+  }
+
   if(modal.type === 'integGateway'){
     const g = modal.gwId ? STATE.integ.gateways.find(x => x.id === modal.gwId) : null;
     // Sem bot escolhido (botão do topo), o primeiro que ainda tem
@@ -15900,6 +16027,20 @@ function renderModal(){
             </div>
           </div>
           <p id="aviso-preco-minimo" class="text-[11px]" style="color:var(--warn);display:none"></p>
+          ${(() => {
+            const v = modal.v || {};
+            const algum = ['usd','eur','gbp'].some(m => v['preco_'+m] !== undefined && v['preco_'+m] !== '');
+            return `<details ${algum?'open':''}>
+              <summary class="text-[12px] cursor-pointer" style="color:var(--text-dim)">Preço para quem é de fora do Brasil (cartão)</summary>
+              <div class="grid grid-cols-3 gap-2 mt-2">
+                ${[['usd','Dólar (US$)','9.99'],['eur','Euro (€)','8.99'],['gbp','Libra (£)','7.99']].map(([m,r,ph]) => `<div>
+                  <label class="mb-1 block text-[11px]" style="color:var(--text-faint)">${r}</label>
+                  <input name="preco_${m}" type="number" step="0.01" min="0.5" class="w-full" placeholder="${ph}" value="${esc(String(v['preco_'+m] ?? ''))}" />
+                </div>`).join('')}
+              </div>
+              <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">Vale com o Stripe ligado em Integrações. Quem usa o Telegram em outro idioma vê e paga este preço no cartão. Em branco, o bot converte o preço em reais pelo câmbio do dia.</p>
+            </details>`;
+          })()}
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Dias de acesso</label>
             <input name="duration_days" type="number" min="1" value="${(modal.v||{}).duration_days || 30}" required class="w-full" />
@@ -16509,6 +16650,7 @@ function guardarFormPlano(form){
   if(form.entrega_msg) v.mensagem = form.entrega_msg.value;
   if(form.estoque_id) v.estoque_id = form.estoque_id.value;
   if(form.proteger) v.proteger = form.proteger.checked;
+  for(const m of ['usd','eur','gbp']) if(form['preco_'+m]) v['preco_'+m] = form['preco_'+m].value;
   modal.v = v;
 }
 
@@ -16519,7 +16661,8 @@ function editarPlano(id){
   openModal('addPlan', {
     editId: p.id, botId: p.botId, entrega: p.deliveryType || 'grupo_vip',
     v: { name: p.name, price: p.price, interval: p.interval, duration_days: p.durationDays, description: p.description,
-         vip_group_id: p.vipGroupId, horas: c.horas, url: c.url, mensagem: c.mensagem, estoque_id: c.estoque_id, proteger: c.proteger === true },
+         vip_group_id: p.vipGroupId, horas: c.horas, url: c.url, mensagem: c.mensagem, estoque_id: c.estoque_id, proteger: c.proteger === true,
+         preco_usd: p.precos?.usd ?? '', preco_eur: p.precos?.eur ?? '', preco_gbp: p.precos?.gbp ?? '' },
   });
 }
 
@@ -16560,7 +16703,16 @@ async function submitAddPlan(form){
   }
 
   if(!name || !(price >= 0)){ toast('Preencha nome e preço', 'warn'); return; }
-  const dados = { name, price, interval, description, duration_days, vip_group_id: vip_group_id || null, delivery_type, delivery_config };
+  // preços em outra moeda (venda global pelo Stripe): só os preenchidos; vazio = câmbio do dia
+  const precos = {};
+  for(const m of ['usd','eur','gbp']){
+    const raw = String(form['preco_'+m]?.value ?? '').replace(',', '.').trim();
+    if(!raw) continue;
+    const n = Math.round(parseFloat(raw) * 100) / 100;
+    if(!(n >= 0.5)){ toast(`O preço em ${m.toUpperCase()} precisa ser de pelo menos 0.50`, 'warn'); return; }
+    precos[m] = n;
+  }
+  const dados = { name, price, precos, interval, description, duration_days, vip_group_id: vip_group_id || null, delivery_type, delivery_config };
   const { error } = editId
     ? await sb.from('bot_plans').update(dados).eq('id', editId)
     : await sb.from('bot_plans').insert({ bot_id, ...dados });
