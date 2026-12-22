@@ -15914,6 +15914,19 @@ async function submitEditarBot(form){
 function renderModal(){
   if(!modal) return '';
 
+  if(modal.type === 'grupoWhats'){
+    return `
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharConviteGrupo(false)" onkeydown="if(event.key==='Escape') fecharConviteGrupo(false)">
+        <div class="w-full max-w-sm surface-2 rounded-xl p-6 text-center" role="dialog" aria-modal="true" aria-labelledby="grupo-titulo">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--signal);color:#fff"><i data-lucide="users" style="width:26px;height:26px"></i></span>
+          <h2 id="grupo-titulo" class="font-display text-[18px] font-semibold mt-4">Entre no grupo de networking do FalconBot</h2>
+          <p class="text-[13px] mt-2 leading-relaxed" style="color:var(--text-dim)">Troque ideias com quem também vende pelo Telegram, tire dúvidas e acompanhe as novidades do painel.</p>
+          <a id="grupo-entrar" class="btn btn-primary w-full justify-center mt-5" href="${esc(modal.url)}" target="_blank" rel="noopener noreferrer" onclick="setTimeout(() => fecharConviteGrupo(true), 0)">Entrar no grupo do WhatsApp</a>
+          <button type="button" class="btn btn-ghost w-full justify-center mt-2" onclick="fecharConviteGrupo(false)">Agora não</button>
+        </div>
+      </div>`;
+  }
+
   if(modal.type === 'codigoTg'){
     const c = (STATE.contasTg||[]).find(x=>x.id===modal.accountId);
     return `
@@ -18006,6 +18019,27 @@ async function init(){
 
   STATE.dadosProntos = true;
   render();
+  setTimeout(convidarGrupo, 1500);
+}
+
+/* ---- Convite para o grupo de networking no WhatsApp ----
+   O link vem de Aulas e comunidade > Gerenciar links (o que começa com chat.whatsapp.com);
+   apagar lá desliga o convite. Quem toca em entrar não vê de novo; "Agora não" volta em 7 dias. */
+const CONVITE_GRUPO_KEY = 'falcon_grupo_whats';
+async function convidarGrupo(){
+  let v = null;
+  try{ v = localStorage.getItem(CONVITE_GRUPO_KEY); }catch(e){}
+  if(v === 'entrou' || (Number(v) && Date.now() < Number(v))) return;
+  const { data } = await sb.from('comunidade_links').select('url').eq('ativo', true).like('url', 'https://chat.whatsapp.com/%').order('ordem').limit(1);
+  const url = data?.[0]?.url;
+  // só no Dashboard e sem outra janela aberta, para não atrapalhar quem já está trabalhando
+  if(!url || modal || current !== 'dashboard') return;
+  openModal('grupoWhats', { url });
+  document.getElementById('grupo-entrar')?.focus({ preventScroll:true });
+}
+function fecharConviteGrupo(entrou){
+  try{ localStorage.setItem(CONVITE_GRUPO_KEY, entrou ? 'entrou' : String(Date.now() + 7 * 86400000)); }catch(e){}
+  closeModal();
 }
 
 // O sino só toca na hora da aprovação. Com RLS, o Realtime manda em
