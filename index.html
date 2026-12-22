@@ -13622,7 +13622,7 @@ function telaBotSet(id){
 async function telaBotSemGateway(id, nome){
   const e = STATE.telaEd; if(e?.config.tipo !== 'venda' || e.config.acao === 'link') return;
   const { data, error } = await sb.from('payment_gateways').select('id,status').eq('bot_id', id);
-  if(!error && STATE.telaEd?.bot_id === id && !(data || []).some(g => String(g.status).toUpperCase() === 'ACTIVE')) toast(`${nome} não tem gateway ativo: a página não vai conseguir gerar PIX. Conecte em Integrações.`, 'danger');
+  if(!error && STATE.telaEd?.bot_id === id && !(data || []).some(g => String(g.status).toUpperCase() === 'ACTIVE')) toast(`${nome} não tem gateway ativo: a página não vai conseguir gerar PIX. Conecte em Integrações.`, 'warn');
 }
 function telaBotBarra(e){
   const bots = STATE.bots || [], tem = bots.some(b => b.id === e.bot_id);
