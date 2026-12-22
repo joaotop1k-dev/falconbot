@@ -13355,7 +13355,17 @@ function telaDados(){
     extras.push({ tipo, plan_id:bp.id, nome:bp.name, preco:Math.max(0.01, Math.round(Number(bp.price) * (1 - (Number(ob.desconto) || 0) / 100) * 100) / 100), texto:ob.texto || '', preco_original:Number(bp.price), desconto:Number(ob.desconto) || 0, selo:String(ob.selo || '').slice(0, 20) });
   }
   const bump = extras.find(x => x.tipo === 'bump') || null;
-  return { slug:e.slug, nome:e.nome, config:e.config, bump, extras, bot:{ username:(STATE.bots||[]).find(b => b.id === e.bot_id)?.username }, planos, cta:'tela-' + e.slug };
+  // ofertas da tela de pagamento confirmado (a mesma regra do servidor: a segunda não repete o mesmo plano sem ficar mais barata)
+  const ofertasPos = [];
+  for(const tipo of ['upsell','downsell']){
+    const o = e.config.ofertas?.[tipo]; if(!o?.ativo || o.posPagina === false) continue;
+    const bp = (STATE.plans || []).find(q => q.id === o.plan_id && q.status === 'active'); if(!bp) continue;
+    const valor = Math.max(0.01, Math.round(Number(bp.price) * (1 - (Number(o.desconto) || 0) / 100) * 100) / 100);
+    if(ofertasPos.some(x => x.plano === bp.id && valor >= x.valor)) continue;
+    ofertasPos.push({ tipo, plano:bp.id, nome:bp.name, valor, original:Number(bp.price), selo:String(o.selo || '').slice(0, 20),
+      texto:String(o.texto || 'Leve também {plano} por {valor}.').replace(/\{\{?\s*plano\s*\}?\}/g, bp.name).replace(/\{\{?\s*valor\s*\}?\}/g, moeda(valor)) });
+  }
+  return { ofertasPos, slug:e.slug, nome:e.nome, config:e.config, bump, extras, bot:{ username:(STATE.bots||[]).find(b => b.id === e.bot_id)?.username }, planos, cta:'tela-' + e.slug };
 }
 async function telaAtualizarPrevia(){
   const fr = document.getElementById('tela-previa'); if(!fr || !STATE.telaEd) return;
@@ -13580,7 +13590,7 @@ function telaForm(e){
     const k = e.aba, o = c.ofertas[k];
     const info = {
       bump:     ['Order bump', 'Quando o lead escolhe um plano, o bot oferece um extra por um preço especial antes de gerar o PIX. Se ele aceitar, paga um PIX só com os dois e recebe os dois acessos.', 'Aproveite: adicione {plano} por apenas {valor}.'],
-      upsell:   ['Upsell', 'Logo depois que o pagamento é confirmado, o bot oferece outro plano por um preço especial no Telegram. Se quiser, ele também aparece como cartão marcável no pagamento da página.', 'Oferta especial só para você: {plano} por apenas {valor}.'],
+      upsell:   ['Upsell', 'Depois do pagamento, oferece outro plano por um preço especial: na página, embaixo do botão de acesso, e no Telegram, cerca de 1 minuto depois do acesso.', 'Oferta especial só para você: {plano} por apenas {valor}.'],
       downsell: ['Downsell', 'No Telegram, só aparece se o lead recusar o upsell: uma segunda chance, normalmente mais barata (precisa do upsell ativo). Se quiser, também aparece como cartão marcável no pagamento da página, sem depender do upsell.', 'Última chance: {plano} por apenas {valor}.'],
     }[k];
     const lista = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
@@ -13604,11 +13614,18 @@ function telaForm(e){
           const av = [];
           if(igual && (k === 'bump' || o.naPagina)) av.push('Esse plano já aparece no pagamento como ' + rots[igual] + '. Um mesmo plano vira um cartão só, então este não vai aparecer na página.');
           else if(vendido && (k === 'bump' || o.naPagina)) av.push('Esse plano também está à venda nesta tela: quem escolher ele não vê este cartão.');
+          // oferta que entrega o mesmo grupo de um plano vendido aqui: o cliente pagaria de novo pelo que já tem
+          const alvo = lista.find(p => p.id === o.plan_id);
+          const mesmo = alvo?.vipGroupId && (c.planos || []).some(x => x.plan_id !== alvo.id && lista.find(p => p.id === x.plan_id)?.vipGroupId === alvo.vipGroupId);
+          if(mesmo) av.push('Esse plano entrega o mesmo grupo VIP dos planos desta tela. Quem já comprou pagaria de novo pelo que tem: ofereça algo diferente, como outro grupo ou um item de estoque.');
+          const up = c.ofertas.upsell;
+          if(k === 'downsell' && up.ativo && up.plan_id === o.plan_id && (Number(o.desconto) || 0) <= (Number(up.desconto) || 0)) av.push('É o mesmo plano do upsell, sem ficar mais barato, então ele não aparece. Dê um desconto maior ou escolha outro plano.');
           return av.map(t => `<p class="text-[11px] mt-1" style="color:var(--warn)">${esc(t)}</p>`).join('');
         })()}</div>
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Desconto (%)</label>
         <input class="w-full" inputmode="numeric" value="${esc(o.desconto)}" oninput="telaOf('${k}','desconto',this.value)" onchange="render()" placeholder="0" />
         ${final !== null ? `<p class="text-[11px] mt-1" style="color:var(--text-faint)">O lead paga ${esc(moeda(final))}${Number(o.desconto) > 0 ? ` (de ${esc(moeda(sel.price))})` : ''}. Gateways têm valor mínimo por PIX.</p>` : ''}</div>
+      ${k !== 'bump' ? switchLinha('Mostrar na página depois do pagamento', k === 'upsell' ? 'Aparece embaixo do botão de acesso, na tela de pagamento confirmado, como opcional. Quem comprar aqui não recebe a mesma oferta no Telegram.' : 'Aparece na página se a pessoa recusar o upsell.', 'tela-of-pp-' + k, o.posPagina !== false, `telaOf('${k}','posPagina',this.checked); render()`) : ''}
       ${k !== 'bump' ? switchLinha('Mostrar também no pagamento da página', 'Vira um cartão marcável ao lado do plano (como o order bump). Quem marcar paga tudo num PIX só e recebe os acessos. O Telegram continua oferecendo, menos o que já foi comprado.', 'tela-of-np-' + k, !!o.naPagina, `telaOf('${k}','naPagina',this.checked); render()`) : ''}
       ${k === 'bump' || o.naPagina ? `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Selo na página (opcional)</label>
         <input class="w-full" maxlength="20" value="${esc(o.selo || '')}" oninput="telaOf('${k}','selo',this.value)" placeholder="Ex.: Mais popular" />

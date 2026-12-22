@@ -213,6 +213,50 @@ function destinos(c,lista){
   for(var i=0;i<lista.length;i++){var a=el('a','ck-bt ck-bt2',lista[i].texto);a.href=lista[i].url;a.target='_blank';a.rel='noopener';w.appendChild(a);}
   c.appendChild(w);
 }
+/* oferta opcional depois do pagamento: fica ABAIXO do acesso já liberado e nunca bloqueia ele */
+function ofertaPos(alvo,ckId,lista){
+  if(!lista||!lista.length)return;
+  var K='fb_of_'+ckId;try{if(!D.preview&&localStorage.getItem(K))return;}catch(x){}
+  var feito=function(){try{if(!D.preview)localStorage.setItem(K,'1');}catch(x){}};
+  var cx=el('section','ck-of2');cx.setAttribute('aria-label','Oferta opcional');alvo.appendChild(cx);
+  function mostra(i){
+    var o=lista[i];cx.innerHTML='';if(!o){feito();cx.remove();return;}
+    if(o.selo)cx.appendChild(el('i','ck-of2-s',o.selo));
+    cx.appendChild(el('p','ck-of2-a','Opcional. Seu acesso já está liberado.'));
+    cx.appendChild(el('h3',null,o.nome));cx.appendChild(el('p','ck-of2-t',o.texto));
+    var pr=el('p','ck-of2-p');if(o.original>o.valor){pr.appendChild(el('s',null,brl(o.original)));pr.appendChild(document.createTextNode(' '));}pr.appendChild(el('b',null,brl(o.valor)));cx.appendChild(pr);
+    var er=el('p','ck-erro');er.setAttribute('role','alert');
+    var b=el('button','ck-bt','Quero levar também');b.type='button';
+    b.onclick=function(){
+      if(st.abrir){clearTimeout(st.abrir);st.abrir=null;}
+      if(D.preview){er.textContent='Prévia: o PIX só é gerado na página publicada.';return;}
+      b.disabled=true;b.textContent='Gerando PIX...';er.textContent='';
+      fetch(D.api+'?action=checkout-oferta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c:ckId,tipo:o.tipo})})
+      .then(function(q){return q.json();}).then(function(x){if(!x||!x.ok){b.disabled=false;b.textContent='Quero levar também';er.textContent=(x&&x.error)||'Não consegui gerar o PIX. Tente de novo.';return;}paga(o,x);})
+      .catch(function(){b.disabled=false;b.textContent='Quero levar também';er.textContent='Sem conexão. Tente de novo.';});
+    };
+    var n=el('button','ck-mais','Não, obrigado');n.type='button';n.onclick=function(){mostra(i+1);};
+    cx.appendChild(b);cx.appendChild(er);cx.appendChild(n);
+  }
+  function paga(o,x){
+    cx.innerHTML='';cx.appendChild(el('h3',null,o.nome));
+    var pr=el('p','ck-of2-p');pr.appendChild(el('b',null,brl(x.amount)));cx.appendChild(pr);
+    var q=el('div','ck-qrbox');cx.appendChild(q);qr(q,x);
+    var cod=el('input','ck-cod');cod.readOnly=true;cod.value=x.copia;cod.setAttribute('aria-label','Código PIX');cx.appendChild(cod);
+    var b=el('button','ck-bt','Copiar código');b.type='button';
+    b.onclick=function(){function f(){b.textContent='Código copiado!';setTimeout(function(){b.textContent='Copiar código';},2000);}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(x.copia).then(f,function(){cod.select();document.execCommand('copy');f();});}else{cod.select();document.execCommand('copy');f();}};
+    cx.appendChild(b);var e=el('p','ck-esp','Aguardando o pagamento...');e.setAttribute('role','status');cx.appendChild(e);
+    var t0=Date.now();(function ve(){
+      if(!cx.isConnected)return;var ps=Date.now()-t0;if(ps>1620000){e.textContent='Tempo esgotado. Atualize a página para gerar outro PIX.';return;}
+      var dn=function(){setTimeout(ve,ps<120000?3000:10000);};
+      fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(x.checkout_id)).then(function(q){return q.json();}).then(function(j){
+        if(j&&j.pago){feito();cx.innerHTML='';cx.appendChild(el('h3',null,'Tudo certo!'));cx.appendChild(el('p','ck-of2-t',o.nome+' foi confirmado e chega no mesmo Telegram. Se ainda não abriu, toque no botão de acesso acima.'));return;}
+        if(j&&j.expirado){e.textContent='Este PIX expirou. Atualize a página para gerar outro.';return;}dn();
+      }).catch(dn);
+    })();
+  }
+  mostra(0);
+}
 function ok(j){
   limpa();semPopup();bd.innerHTML='';bd.appendChild(topo());
   ov.classList.add('on');document.body.style.overflow='hidden';
@@ -234,12 +278,14 @@ function ok(j){
   c.appendChild(cp);c.appendChild(ph);
   c.appendChild(el('p','ck-seg','Não abriu? Toque em "'+(E.botao||'Acessar no Telegram')+'". No Instagram ou no TikTok, toque nos três pontinhos e escolha "Abrir no navegador". O link vale só para a sua conta do Telegram.'));
   bd.appendChild(c);
+  if(D.preview)ofertaPos(c,'previa',D.ofertasPos);
+  else if(j.ck)fetch(D.api+'?action=checkout-oferta&c='+encodeURIComponent(j.ck)).then(function(r){return r.json();}).then(function(x){if(x&&x.ofertas&&c.isConnected)ofertaPos(c,j.ck,x.ofertas);}).catch(function(){});
   if(D.preview){aviso.textContent='Prévia da tela de entrega. Na página publicada ela aparece quando o PIX é confirmado.';return;}
   /* abre sozinho: no navegador de dentro do Instagram/TikTok a aba nova costuma ser bloqueada, então vai na mesma aba */
   var g=null;try{g=JSON.parse(localStorage.getItem(CHAVE)||'null');}catch(x){}
   if(g&&g.aberto){aviso.textContent='Toque no botão abaixo para abrir o Telegram. O seu acesso chega por lá.';return;}
   try{if(g){g.aberto=true;localStorage.setItem(CHAVE,JSON.stringify(g));}}catch(x){}
-  setTimeout(function(){try{location.href=tg;}catch(x){}},1500);
+  st.abrir=setTimeout(function(){try{location.href=tg;}catch(x){}},1500);
 }
 /* ao abrir a página: se este aparelho tem um PIX recente, confere; pago mostra o acesso, pendente segue conferindo */
 (function(){
@@ -270,7 +316,8 @@ document.addEventListener('click',function(e){
 });
 })();
 `;
-const CSS_CK = String.raw`.ck{position:fixed;inset:0;background:rgba(10,12,20,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;overflow:auto;-webkit-overflow-scrolling:touch}
+const CSS_CK = String.raw`.ck-of2{position:relative;margin:26px 0 4px;padding:20px 18px 10px;border:1px solid var(--bor);border-radius:18px;background:color-mix(in srgb,var(--ac) 6%,var(--card))}.ck-of2 h3{margin:4px 0 0;font-size:19px;line-height:1.25;overflow-wrap:break-word}.ck-of2-a{margin:0;font-size:13px;color:var(--mut)}.ck-of2-t{margin:8px 0 0;font-size:14.5px;line-height:1.5;color:var(--mut);overflow-wrap:break-word}.ck-of2-p{margin:12px 0 14px;font-size:15px;color:var(--mut)}.ck-of2-p b{font-size:26px;color:var(--txt)}.ck-of2 .ck-erro{margin:8px 0 0}.ck-of2 .ck-erro:empty{display:none}.ck-of2 .ck-mais{min-height:44px;margin-top:4px}.ck-of2-s{position:absolute;top:-11px;left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--ac);padding:2px 12px;border-radius:99px;white-space:nowrap}
+.ck{position:fixed;inset:0;background:rgba(10,12,20,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;overflow:auto;-webkit-overflow-scrolling:touch}
 .ck.on{display:flex}
 .ck-sheet{background:var(--card);color:var(--txt);width:100%;max-width:520px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;position:relative;animation:ckup .22s ease}
 @media(min-width:560px){.ck{align-items:center}.ck-sheet{border-radius:24px;max-height:92vh}}
@@ -946,6 +993,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
       return o;
     })(),
     previaEntrega: preview && op.foco === 'entrega',
+    ofertasPos: preview && Array.isArray(d.ofertasPos) ? d.ofertasPos : undefined,
   };
   const modalCk = dadosCk.planos.length && !linkAcao
     ? `<div class="ck" id="ck"><div class="ck-sheet" id="ck-body"></div></div><script>window.__T=${JSON.stringify(dadosCk).replace(/</g, '\\u003c')};</script><script>${SCRIPT_CK}</script>`
