@@ -2121,6 +2121,30 @@
 .dica-box[open] summary::after{content:'Fechar'}
 .dica-box summary i,.dica-box summary svg{color:var(--signal);flex-shrink:0}
 .dica-box p{padding:0 14px 12px 36px;line-height:1.6;color:var(--text-faint)}
+
+  /* ---- convite do grupo de networking ---- */
+  .convite{ position:relative; width:100%; max-width:420px; max-height:calc(100dvh - 32px); overflow-y:auto; border-radius:24px; background:#040b20; color:#fff;
+    box-shadow:0 0 0 1px rgba(90,150,255,.35), 0 30px 80px rgba(0,0,0,.65), 0 0 90px rgba(30,100,255,.28); }
+  .convite-capa{ height:228px; background:linear-gradient(180deg,rgba(4,11,32,0) 45%,#040b20 100%), url('/assets/convite-grupo.jpg') center 30%/cover no-repeat; }
+  .convite-x{ position:absolute; top:12px; right:12px; width:40px; height:40px; display:grid; place-items:center; border-radius:50%; border:0; cursor:pointer; color:#fff; background:rgba(4,11,32,.6); }
+  .convite-x:hover{ background:rgba(4,11,32,.9); }
+  .convite-x svg{ width:18px; height:18px; }
+  .convite-corpo{ position:relative; margin-top:-34px; padding:0 26px 18px; }
+  .convite h2{ font-size:26px; line-height:1.18; font-weight:700; letter-spacing:-.02em; text-wrap:balance; color:#fff; }
+  .convite-corpo > p{ margin-top:8px; font-size:14px; line-height:1.5; color:#b6c6ea; }
+  .convite ul{ list-style:none; margin:18px 0 22px; padding:0; display:grid; gap:12px; }
+  .convite li{ display:flex; align-items:center; gap:14px; font-size:13px; line-height:1.4; color:#a9bbe2; }
+  .convite li svg{ width:20px; height:20px; flex-shrink:0; color:#5b9dff; }
+  .convite li b{ display:block; font-size:14px; font-weight:600; color:#fff; }
+  .convite-entrar{ display:flex; align-items:center; justify-content:center; gap:10px; min-height:52px; border-radius:14px; font-size:16px; font-weight:700; text-decoration:none;
+    color:#03210f; background:#25d366; box-shadow:0 10px 30px rgba(37,211,102,.28); transition:background-color .15s ease-out, scale .15s ease-out; }
+  .convite-entrar:hover{ background:#3be07a; }
+  .convite-entrar:active{ scale:.96; }
+  .convite-entrar svg{ width:20px; height:20px; }
+  .convite-entrar:focus-visible, .convite-x:focus-visible, .convite-depois:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+  .convite-depois{ display:block; width:100%; min-height:44px; margin-top:6px; border:0; background:none; cursor:pointer; font-size:14px; color:#a9bbe2; }
+  .convite-depois:hover{ color:#fff; }
+  @media (max-height:640px){ .convite-capa{ height:150px } }
 </style>
 <style id="dash-topo-css">
 /* ===== Topo do Dashboard: cumprimento + filtros num cartão só; faixa de métricas colorida ===== */
@@ -15915,14 +15939,23 @@ function renderModal(){
   if(!modal) return '';
 
   if(modal.type === 'grupoWhats'){
+    const item = (ic, t, d) => `<li><i data-lucide="${ic}"></i><span><b>${t}</b>${d}</span></li>`;
     return `
       <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharConviteGrupo(false)" onkeydown="if(event.key==='Escape') fecharConviteGrupo(false)">
-        <div class="w-full max-w-sm surface-2 rounded-xl p-6 text-center" role="dialog" aria-modal="true" aria-labelledby="grupo-titulo">
-          <span style="display:flex;margin:0 auto;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--signal);color:#fff"><i data-lucide="users" style="width:26px;height:26px"></i></span>
-          <h2 id="grupo-titulo" class="font-display text-[18px] font-semibold mt-4">Entre no grupo de networking do FalconBot</h2>
-          <p class="text-[13px] mt-2 leading-relaxed" style="color:var(--text-dim)">Troque ideias com quem também vende pelo Telegram, tire dúvidas e acompanhe as novidades do painel.</p>
-          <a id="grupo-entrar" class="btn btn-primary w-full justify-center mt-5" href="${esc(modal.url)}" target="_blank" rel="noopener noreferrer" onclick="setTimeout(() => fecharConviteGrupo(true), 0)">Entrar no grupo do WhatsApp</a>
-          <button type="button" class="btn btn-ghost w-full justify-center mt-2" onclick="fecharConviteGrupo(false)">Agora não</button>
+        <div class="convite" role="dialog" aria-modal="true" aria-labelledby="grupo-titulo">
+          <div class="convite-capa"></div>
+          <button type="button" class="convite-x" aria-label="Fechar convite" onclick="fecharConviteGrupo(false)"><i data-lucide="x"></i></button>
+          <div class="convite-corpo">
+            <h2 id="grupo-titulo">Venda junto com quem já está no jogo</h2>
+            <p>Entre no grupo de networking do FalconBot no WhatsApp.</p>
+            <ul>
+              ${item('users', 'Networking', 'Conheça outros vendedores do Telegram')}
+              ${item('lightbulb', 'Troca de ideias', 'Funis, ofertas e tráfego')}
+              ${item('bell', 'Novidades', 'Saiba o que mudou no painel')}
+            </ul>
+            <a id="grupo-entrar" class="convite-entrar" href="${esc(modal.url)}" target="_blank" rel="noopener noreferrer" onclick="setTimeout(() => fecharConviteGrupo(true), 0)"><i data-lucide="message-circle"></i> Entrar no grupo</a>
+            <button type="button" class="convite-depois" onclick="fecharConviteGrupo(false)">Agora não</button>
+          </div>
         </div>
       </div>`;
   }
