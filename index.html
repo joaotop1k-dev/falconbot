@@ -4331,7 +4331,7 @@ function go(id){
   // Integrações são 4 consultas; carregar só quando a aba abre evita
   // pagá-las em todo login de quem nem usa gateway/webhook/pixel.
   if(id==='integracoes') loadIntegracoes().then(render);
-  if(id==='admin'){ STATE.admin = undefined; loadAdmin().then(render); }
+  if(id==='admin'){ STATE.admin = undefined; Promise.all([loadAdmin(), loadIntegracoes()]).then(render); }
 }
 
 /* Tooltip único (delegação): qualquer elemento com data-tip mostra um balão animado; a 1ª linha é o título */
@@ -11664,6 +11664,7 @@ function pageAdmin(){
     <div class="space-y-6 fade-in">
       ${pageHeader('shield', 'Admin', 'Contas que usam o FalconBot. Só você vê esta aba.')}
       ${kpis}
+      ${secaoTaxaPlataforma()}
       ${adminDemoSecao()}
       <input class="w-full" type="search" placeholder="Buscar por e-mail ou nome do bot" value="${esc(A.busca || '')}" oninput="adminBuscar(this.value)" aria-label="Buscar conta" />
       <div class="space-y-3">${lista.length ? lista.map(linha).join('') : '<div class="camp-vazio"><p style="margin:0">Nenhuma conta ainda.</p></div>'}</div>
@@ -11929,7 +11930,7 @@ function integGateway(){
     </div>
     ${todos.length ? `${cabecalho}<div class="gw-grade">${cartoes}</div>` : vazio}
     ${secaoStripe()}
-    ${STATE.souAdminPlataforma ? secaoTaxaPlataforma() : ''}`;
+    ${STATE.souAdminPlataforma ? `<p class="integ-sub" style="margin-top:22px">A taxa da plataforma agora fica na aba <button class="btn btn-sm btn-ghost" onclick="go('admin')">Admin</button></p>` : ''}`;
 }
 
 // ---------- STRIPE (CARTÃO) ----------
@@ -12028,11 +12029,11 @@ function secaoTaxaPlataforma(){
             : !pronto
               ? 'Aguardando confirmar o formato de split contra a API real'
               : !temDestino
-                ? 'Formato confirmado — falta cadastrar a conta que recebe'
-                : (t.habilitado ? `Ativa — ${moeda(Number(t.valor_fixo||0.5))} por venda aprovada` : 'Conta cadastrada, desligada')}</div>
+                ? 'Taxa zero. Falta o seu ID para receber'
+                : (t.habilitado ? `Ativa — ${moeda(Number(t.valor_fixo||0.5))} por venda aprovada` : `Taxa zero. ID salvo, ${moeda(Number(t.valor_fixo||0.5))} por venda se ligar`)}</div>
         </div>
         ${(pronto && !bloqueado) ? `<button class="btn btn-sm btn-ghost" onclick="abrirDestinoTaxa('${aspas(p.slug)}')">
-          <i data-lucide="settings" style="width:13px;height:13px"></i> ${temDestino?'Editar':'Configurar'}</button>` : ''}
+          <i data-lucide="settings" style="width:13px;height:13px"></i> ${temDestino?'Editar ID e valor':'Colocar meu ID'}</button>` : ''}
         <label class="taxa-toggle" title="${bloqueado?'Este gateway não suporta':(pronto&&temDestino?'':'Configure a conta de destino antes de ligar')}">
           <input type="checkbox" ${t.habilitado?'checked':''} ${(pronto&&temDestino&&!bloqueado)?'':'disabled'}
             onchange="alternarTaxaPlataforma('${aspas(p.slug)}', this.checked)" />
@@ -12041,16 +12042,34 @@ function secaoTaxaPlataforma(){
       </div>`;
   }).join('');
 
+  const ligadas = STATE.integ.taxas.filter(t => t.habilitado);
   return `
-    <div style="margin-top:26px">
-      <h3 style="font-size:14px;font-weight:700;margin:0 0 3px">Taxa da plataforma</h3>
-      <p class="integ-sub" style="margin-bottom:14px">Valor fixo por venda aprovada, descontado direto no PIX via split — o dinheiro nunca passa pela sua conta antes de ser dividido.</p>
-      <div class="integ-aviso" style="border-color:var(--warn)">
-        <i data-lucide="alert-triangle" style="width:15px;height:15px;color:var(--warn);flex:none"></i>
-        <span>O formato do split muda por provedor. Os liberados seguem a documentação oficial de cada um; cadastre a conta de destino <b>dentro da própria gateway</b> (outra conta, diferente da que vende) e faça uma venda de teste antes de ligar. Os marcados como "Não suportado" não têm split documentado.</span>
+    <div class="surface rounded-xl p-4">
+      <div class="flex flex-wrap items-start justify-between gap-3" style="margin-bottom:14px">
+        <div style="min-width:0;flex:1 1 280px">
+          <h3 style="font-size:14px;font-weight:700;margin:0 0 3px">Taxa da plataforma</h3>
+          <p class="integ-sub">${ligadas.length
+            ? `Cobrando em ${ligadas.map(t => esc(nomeProvedor(t.provider))).join(', ')}. O valor sai do PIX de cada venda e cai direto na conta do ID cadastrado.`
+            : '<b style="color:var(--pulse)">Taxa zero.</b> Ninguém paga nada para a plataforma. Para cobrar, cadastre o seu ID em um gateway e ligue a chave.'}</p>
+        </div>
+        ${ligadas.length ? `<button class="btn btn-sm btn-ghost" onclick="zerarTaxaPlataforma(this)">
+          <i data-lucide="ban" style="width:13px;height:13px"></i> Deixar taxa zero</button>` : ''}
       </div>
       <div class="gw-lista-taxa">${linhas}</div>
+      <p class="integ-sub" style="margin-top:12px">O ID é da sua conta <b>no próprio gateway</b>, uma conta diferente da que vende. Faça uma venda de teste depois de ligar.</p>
     </div>`;
+}
+
+// taxa zero: desliga a cobrança em todos os gateways; os IDs e valores ficam salvos para religar depois
+async function zerarTaxaPlataforma(btn){
+  if(!STATE.souAdminPlataforma) return;
+  btn.disabled = true;
+  for(const t of STATE.integ.taxas.filter(x => x.habilitado)){
+    const r = await chamarInteg('save-platform-fee', { provider: t.provider, habilitado: false });
+    if(r.erro){ toast(`${nomeProvedor(t.provider)}: ${r.erro}`, 'danger'); break; }
+  }
+  await loadIntegracoes(); render();
+  if(!STATE.integ.taxas.some(t => t.habilitado)) toast('Taxa zero: a plataforma não cobra mais nada por venda');
 }
 
 async function alternarTaxaPlataforma(provider, habilitado){
@@ -12310,6 +12329,16 @@ function trocarBotGateway(botId){ WIZ_ESCOPO = { modo:null, fluxos:null }; modal
 function abrirDestinoTaxa(provider){ if(!STATE.souAdminPlataforma) return; modal = { type:'integTaxaDestino', provider }; render(); }
 
 async function salvarDestinoTaxa(form){
+  const id = form.destino.value.trim();
+  const valor = Number(String(form.valor_fixo.value).replace(',', '.'));
+  // valor 0 = taxa zero neste gateway (o ID salvo continua guardado)
+  if(valor === 0){
+    const r = await chamarInteg('save-platform-fee', { provider: form.dataset.provider, habilitado: false });
+    if(r.erro) return toast(r.erro, 'danger');
+    closeModal(); await loadIntegracoes(); render();
+    return toast('Taxa zero neste gateway');
+  }
+  if(!id) return toast('Cole o seu ID para salvar', 'warn');
   const r = await chamarInteg('save-platform-fee', {
     provider: form.dataset.provider,
     destino: form.destino.value.trim(),
@@ -15994,14 +16023,14 @@ function renderModal(){
           <div class="modal-rola space-y-4">
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">
-              ID da conta de destino ${t.tem_destino ? '<span style="color:var(--text-faint);font-weight:400">— já configurada</span>' : ''}
+              Seu ID para receber ${t.tem_destino ? '<span style="color:var(--text-faint);font-weight:400">— já configurada</span>' : ''}
             </label>
             <input name="destino" type="password" class="w-full" autocomplete="off"
-              placeholder="${t.tem_destino ? 'Deixe em branco para manter a atual' : 'Ex.: producerId da sua conta de recebimento'}" />
-            <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">É a conta que recebe a taxa a cada venda. Nunca volta para a tela depois de salva.</p>
+              placeholder="${t.tem_destino ? 'Cole o ID de novo para mudar o valor' : 'Cole aqui o seu ID'}" />
+            <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">${({pushinpay:'É o <b>account_id</b> da sua conta PushinPay.'})[modal.provider] || `É o <b>user_id</b> da sua conta ${esc(p.nome)}.`} Se não achar no site do gateway, peça ao suporte deles. Depois de salvo, ele não aparece mais na tela.</p>
           </div>
           <div>
-            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Valor por venda aprovada</label>
+            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Valor por venda aprovada (0 = taxa zero)</label>
             <input name="valor_fixo" type="number" step="0.01" min="0" class="w-full" value="${Number(t.valor_fixo ?? 0.5).toFixed(2)}" />
           </div>
           </div>
