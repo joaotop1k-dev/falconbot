@@ -12271,19 +12271,19 @@ function blocoEscopo(g, botId){
           <span class="camp-tag">${f.status === 'active' ? 'ativo' : esc(f.status || '')}</span>
         </label>`).join('')}
     </div>
-    ${marcados.length ? '' : `<p class="esc-aviso"><i data-lucide="alert-circle" style="width:13px;height:13px"></i> Marque pelo menos um funil, ou volte para Global.</p>`}`
-    : `<p class="esc-aviso"><i data-lucide="alert-circle" style="width:13px;height:13px"></i> Este bot não tem funil nenhum. Use Global por enquanto.</p>`);
+    ${marcados.length ? '' : `<p class="esc-aviso"><i data-lucide="alert-circle" style="width:13px;height:13px"></i> Marque pelo menos um funil, ou volte para Todos os funis.</p>`}`
+    : `<p class="esc-aviso"><i data-lucide="alert-circle" style="width:13px;height:13px"></i> Este bot não tem funil nenhum. Use Todos os funis por enquanto.</p>`);
 
   return `
-    <div>
-      <div class="esc-cabeca"><i data-lucide="link-2" style="width:12px;height:12px"></i> Escopo do gateway</div>
+    <details ${esc0 === 'especifico' || WIZ_ESCOPO.modo !== null ? 'open' : ''}>
+      <summary class="text-[12px] cursor-pointer" style="color:var(--text-faint);margin-bottom:8px">Usar só em alguns funis de ${esc(nomeBot(botId))} (avançado)</summary>
       <div class="esc-opcoes">
-        ${opcao('global','globe','Global','Todos os funis do bot')}
-        ${opcao('especifico','git-branch','Específico','Só os funis escolhidos')}
+        ${opcao('global','globe','Todos os funis','Padrão')}
+        ${opcao('especifico','git-branch','Alguns funis','Você escolhe quais')}
       </div>
       ${lista}
       ${esc0 === 'global' ? `<p class="esc-ok"><i data-lucide="check-circle-2" style="width:13px;height:13px"></i> Vale para todos os funis deste bot, inclusive os que você criar depois.</p>` : ''}
-    </div>`;
+    </details>`;
 }
 
 // Guarda a escolha entre redesenhos do modal. Zerado ao abrir e fechar.
@@ -12391,18 +12391,20 @@ function gwOndeHtml(slug){
       ${op('global','globe','Global','Todos os seus bots')}
       ${op('especifico','bot','Específico','Você escolhe os bots')}
     </div>
-    ${WIZ_BOTS.modo === 'global'
+    ${WIZ_BOTS.modo === 'global' && !livres.length
+      ? `<p class="esc-ok"><i data-lucide="check-circle-2" style="width:13px;height:13px"></i> <span>Todos os seus bots já têm ${nome}. Os que você criar depois recebem também.</span></p>`
+      : WIZ_BOTS.modo === 'global'
       ? `<p class="esc-ok"><i data-lucide="check-circle-2" style="width:13px;height:13px"></i> <span>Liga em ${livres.length === 1 ? '1 bot' : livres.length + ' bots'} agora e nos que você criar depois.${ja ? ` ${ja === 1 ? '1 bot já tem' : ja + ' bots já têm'} ${nome} e fica${ja === 1 ? '' : 'm'} como está.` : ''}</span></p>`
       : `<div class="esc-lista">${STATE.bots.map(b => {
           const tem = !livres.includes(b);
           return `<label class="esc-item" ${tem ? 'style="opacity:.6"' : ''}>
-            <input type="checkbox" ${tem ? 'disabled' : ''} ${!tem && WIZ_BOTS.bots.includes(b.id) ? 'checked' : ''} onchange="toggleGwBot('${b.id}', this.checked)" />
+            <input type="checkbox" ${tem ? 'disabled checked' : WIZ_BOTS.bots.includes(b.id) ? 'checked' : ''} onchange="toggleGwBot('${b.id}', this.checked)" />
             <span style="flex:1;min-width:0">${esc(b.name)}</span>${tem ? `<span class="camp-tag">já tem ${nome}</span>` : ''}
-          </label>`; }).join('')}</div>`}`;
+          </label>`; }).join('')}</div>${ja && modal?.gwId ? '<p class="text-[11px] mt-1.5" style="color:var(--text-faint)">Para tirar de um bot, use a lixeira no cartão do gateway daquele bot.</p>' : ''}`}`;
 }
 function setGwOnde(modo){
   WIZ_BOTS.modo = modo;
-  document.getElementById('gw-onde').innerHTML = gwOndeHtml(document.querySelector('form[onsubmit*="salvarGateway"]').provider.value);
+  document.getElementById('gw-onde').innerHTML = gwOndeHtml((f => f.provider_fixo?.value || f.provider.value)(document.querySelector('form[onsubmit*="salvarGateway"]')));
   lucide.createIcons();
 }
 function toggleGwBot(id, liga){
@@ -12434,7 +12436,7 @@ async function salvarGatewayNovo(form){
   toast(`${nomeProvedor(provider)} ligado em ${ids.length === 1 ? '1 bot' : ids.length + ' bots'}${falhas.length ? '. Falhou em ' + falhas.join('; ') : ''}${avisoGlobal}`, falhas.length || avisoGlobal ? 'warn' : 'ok');
 }
 
-function abrirGateway(botId, gwId){ WIZ_BOTS = botId ? { modo:'especifico', bots:[botId] } : { modo:'global', bots:[] }; WIZ_ESCOPO = { modo:null, fluxos:null }; modal = { type:'integGateway', botId, gwId }; render(); }
+function abrirGateway(botId, gwId){ WIZ_BOTS = gwId ? { modo: STATE.integ.gateways.find(x => x.id === gwId)?.config?.todos_bots ? 'global' : 'especifico', bots:[] } : botId ? { modo:'especifico', bots:[botId] } : { modo:'global', bots:[] }; WIZ_ESCOPO = { modo:null, fluxos:null }; modal = { type:'integGateway', botId, gwId }; render(); }
 function abrirWebhook(id){ modal = { type:'integWebhook', id }; render(); }
 function abrirTracking(id){ modal = { type:'integTracking', id }; render(); }
 
@@ -12445,7 +12447,7 @@ async function salvarGateway(form){
   // Barra aqui em vez de deixar salvar: um gateway 'especifico' sem
   // funil nunca seria escolhido, e ficaria na lista parecendo pronto.
   if(escopo === 'especifico' && fluxos.length === 0)
-    return toast('Marque pelo menos um funil, ou volte para Global', 'danger');
+    return toast('Marque pelo menos um funil, ou volte para Todos os funis', 'danger');
 
   const r = await chamarInteg('save-gateway', {
     bot_id: (form.bot_id && !form.bot_id.disabled) ? form.bot_id.value : form.dataset.bot,
@@ -12485,7 +12487,11 @@ async function salvarGateway(form){
     }
   }
 
-  const novo = !form.dataset.gw;
+  // leva o mesmo gateway para os bots escolhidos; a chave é copiada dentro do banco
+  const { data: nBots, error: eBots } = await sb.rpc('gateway_aplicar_bots', {
+    p_gateway_id: gwId, p_todos: WIZ_BOTS.modo === 'global', p_bots: WIZ_BOTS.bots });
+  if(eBots) toast('Gateway salvo, mas não consegui levar para os outros bots: ' + eBots.message, 'danger');
+
   WIZ_ESCOPO = { modo:null, fluxos:null };
   closeModal(); await loadIntegracoes(); render();
   // A URL de callback só aparece na criação: é o passo que a pessoa
@@ -12496,7 +12502,7 @@ async function salvarGateway(form){
   // provedor fica sabendo pra onde notificar a cada cobrança gerada —
   // não existe cadastro manual a fazer no painel dele. O botão de link
   // no card continua disponível para quem quiser conferir a URL.
-  toast(novo ? 'Gateway adicionado' : 'Gateway salvo');
+  if(!eBots) toast(nBots ? `Gateway salvo e ligado em mais ${nBots === 1 ? '1 bot' : nBots + ' bots'}` : 'Gateway salvo');
 }
 
 async function salvarWebhook(form){
@@ -16215,10 +16221,7 @@ function renderModal(){
           <h2 class="font-display text-[16px] font-semibold">${g ? 'Editar gateway' : 'Adicionar gateway'}</h2>
           <div class="modal-rola space-y-4">
 
-          ${g ? `<div>
-            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
-            <input class="w-full" readonly value="${esc(nomeBot(g.bot_id))}" />
-          </div>` : `<div id="gw-onde">${gwOndeHtml(opcoes[0]?.slug)}</div>`}
+          <div id="gw-onde">${gwOndeHtml(g?.provider || opcoes[0]?.slug)}</div>
 
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Provedor</label>
