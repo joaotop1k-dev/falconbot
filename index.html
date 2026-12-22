@@ -5926,7 +5926,7 @@ function removerMidia(idBase, i){
 }
 
 async function handleUploadMidia(event, idBase, i){
-  const file = event.target.files[0];
+  let file = event.target.files[0];
   if(!file) return;
   const input = document.getElementById(`${idBase}-${i}`);
   const chip = document.getElementById(`${idBase}-${i}-chip`);
@@ -5945,6 +5945,7 @@ async function handleUploadMidia(event, idBase, i){
   }
 
   const uid = STATE.currentUser?.id || 'anon';
+  file = await imagemLeve(file, 1600);
   const extBruta = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const ext = extBruta || (file.type.startsWith('video') ? 'mp4' : 'jpg');
   const caminho = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -5952,7 +5953,7 @@ async function handleUploadMidia(event, idBase, i){
   if(status) status.textContent = 'Enviando...';
   if(chip) chip.style.opacity = '0.6';
 
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType: file.type, upsert: false });
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType: file.type, upsert: false, cacheControl:CACHE_MIDIA });
 
   if(error){
     console.error(error);
@@ -13261,15 +13262,40 @@ function telaPlanoMover(id, dir){
 function telaLinkAdd(){ const l = STATE.telaEd.config.links; const max = STATE.telaEd.config.tipo === 'venda' ? 8 : 12; if(l.length >= max){ toast('Máximo de ' + max + ' links', 'warn'); return; } l.push({ titulo:'', url:'' }); STATE.telaEd.sujo = true; render(); }
 function telaLinkDel(i){ STATE.telaEd.config.links.splice(i, 1); STATE.telaEd.sujo = true; render(); }
 function telaLinkSet(i, campo, v){ STATE.telaEd.config.links[i][campo] = v; STATE.telaEd.sujo = true; telaPreviaDeb(); }
+/* Deixa a imagem leve antes de enviar: tamanho máximo na tela e JPEG com boa qualidade.
+   Foto de celular tem 3 a 5 MB e aparece com poucos centímetros na página; sem isso cada visita baixa tudo.
+   Transparência vira WebP onde a página aceita (alfa = true); no Telegram, a imagem transparente vai como veio.
+   GIF, SVG e WebP (podem ser animados) e qualquer falha: devolve o arquivo original. */
+const CACHE_MIDIA = '31536000';   // nome do arquivo é único, então pode ficar guardado no aparelho por 1 ano
+async function imagemLeve(file, max = 1280, alfa = false){
+  if(!file || !/^image\/(jpeg|png)$/.test(file.type)) return file;
+  try{
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    if(k === 1 && file.size < 150 * 1024){ bmp.close(); return file; }
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+    const cx = cv.getContext('2d', { willReadFrequently:true });
+    cx.imageSmoothingQuality = 'high'; cx.drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close();
+    let transp = false;
+    if(file.type === 'image/png'){ const d = cx.getImageData(0, 0, cv.width, cv.height).data; for(let i = 3; i < d.length; i += 4) if(d[i] < 250){ transp = true; break; } }
+    if(transp && !alfa) return file;
+    const tipo = transp ? 'image/webp' : 'image/jpeg';
+    const blob = await new Promise(r => cv.toBlob(r, tipo, 0.82));
+    if(!blob || blob.type !== tipo || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]*$/, '') + (transp ? '.webp' : '.jpg'), { type:tipo });
+  }catch(err){ console.warn('[imagem leve]', err); return file; }
+}
 async function telaUpload(campo, input){
-  const file = input.files?.[0]; if(!file) return;
+  let file = input.files?.[0]; if(!file) return;
   if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); input.value = ''; return; }
   if(file.size > 5 * 1024 * 1024){ toast('A imagem precisa ter até 5 MB', 'danger'); input.value = ''; return; }
   const uid = STATE.currentUser?.id || 'anon';
+  toast('Enviando imagem…');
+  file = await imagemLeve(file, { foto:640, botFoto:400, logo:600 }[campo.split('.').pop()] || 1280, true);
   const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
   const caminho = `${uid}/tela-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  toast('Enviando imagem…');
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
   if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); input.value = ''; return; }
   const { data } = sb.storage.from('midias').getPublicUrl(caminho);
   if(campo === 'presell.imagem') STATE.telaEd.config.presell.imagem = data.publicUrl; else if(campo === 'presell.botFoto') STATE.telaEd.config.presell.botFoto = data.publicUrl; else STATE.telaEd.config.perfil[campo] = data.publicUrl;
@@ -13286,12 +13312,13 @@ async function telaMidiaUpload(input){
   const uid = STATE.currentUser?.id || 'anon';
   let ok = 0;
   toast('Enviando…');
-  for(const file of lista.slice(0, vagas)){
+  for(let file of lista.slice(0, vagas)){
     if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); continue; }
     if(file.size > 5 * 1024 * 1024){ toast('Cada imagem precisa ter até 5 MB', 'danger'); continue; }
+    file = await imagemLeve(file, 1000, true);
     const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
     const caminho = `${uid}/tela-m-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+    const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
     if(error){ console.error(error); toast('Erro ao enviar uma imagem', 'danger'); continue; }
     itens.push({ url: sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl, tipo:'foto', duracao:'', vip:false }); ok++;
   }
@@ -13306,7 +13333,7 @@ async function telaVideoUpload(input){
   const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4';
   const caminho = `${uid}/tela-v-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   toast('Enviando vídeo…');
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
   input.value = '';
   if(error){ console.error(error); toast('Erro ao enviar o vídeo', 'danger'); return; }
   e.config.postVideo.url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
@@ -13320,7 +13347,7 @@ async function telaMidiaClipe(i, input){
   const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4';
   const caminho = `${uid}/tela-c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   toast('Enviando clipe…');
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
   input.value = '';
   if(error){ console.error(error); toast('Erro ao enviar o clipe', 'danger'); return; }
   it.clipe = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; e.sujo = true; render();
@@ -14062,12 +14089,13 @@ async function telaBlocoFoto(id, input, varias){
   const files = Array.from(input.files || []); input.value = ''; if(!files.length) return;
   telaBlocosEditar(); const e = STATE.telaEd, b = telaBlocoAchar(id); if(!b) return;
   const uid = STATE.currentUser?.id || 'anon'; toast('Enviando…');
-  for(const f of files.slice(0, varias ? 12 - (b.fotos || []).length : 1)){
+  for(let f of files.slice(0, varias ? 12 - (b.fotos || []).length : 1)){
     if(!/^image\//.test(f.type)){ toast('Só é permitido enviar imagem', 'danger'); continue; }
     if(f.size > 5 * 1024 * 1024){ toast('Cada imagem precisa ter até 5 MB', 'danger'); continue; }
+    f = await imagemLeve(f, varias ? 1000 : 1280, true);
     const ext = ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
     const caminho = `${uid}/tela-b-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await sb.storage.from('midias').upload(caminho, f, { contentType:f.type, upsert:false });
+    const { error } = await sb.storage.from('midias').upload(caminho, f, { contentType:f.type, upsert:false, cacheControl:CACHE_MIDIA });
     if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); continue; }
     const url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
     if(varias) (b.fotos = b.fotos || []).push(url); else b.url = url;
@@ -14551,24 +14579,26 @@ function aulaBlocoDel(i){ STATE.aulaEd.blocos.splice(i, 1); render(); }
 function aulaBlocoMover(i, d){ const b = STATE.aulaEd.blocos, j = i + d; if(j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j], b[i]]; render(); }
 function aulaBlocoSet(i, campo, v){ const b = STATE.aulaEd.blocos[i]; if(campo === 'itens') b.itens = String(v).split('\n').map(s => s.trim()).filter(Boolean); else b[campo] = v; }
 async function aulaImagem(i, input){
-  const file = input.files?.[0]; if(!file) return;
+  let file = input.files?.[0]; if(!file) return;
   if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); return; }
   if(file.size > 5 * 1024 * 1024){ toast('A imagem precisa ter até 5 MB', 'danger'); return; }
+  file = await imagemLeve(file, 1280, true);
   const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
   const caminho = `${STATE.currentUser?.id || 'adm'}/aula-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   toast('Enviando imagem…');
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
   if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); return; }
   STATE.aulaEd.blocos[i].url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; render();
 }
 async function aulaCapaUpload(input){
-  const file = input.files?.[0]; if(!file) return;
+  let file = input.files?.[0]; if(!file) return;
   if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); return; }
   if(file.size > 5 * 1024 * 1024){ toast('A imagem precisa ter até 5 MB', 'danger'); return; }
+  file = await imagemLeve(file, 1280, true);
   const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
   const caminho = `${STATE.currentUser?.id || 'adm'}/capa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   toast('Enviando imagem…');
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
   if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); return; }
   STATE.aulaEd.capa = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; render();
 }
@@ -15657,7 +15687,7 @@ async function salvarNomePerfil(form){
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 async function handleUploadAvatar(event){
-  const file = event.target.files[0];
+  let file = event.target.files[0];
   if(!file) return;
   const uid = STATE.currentUser?.id;
   if(!uid) return;
@@ -15673,6 +15703,7 @@ async function handleUploadAvatar(event){
     return;
   }
 
+  file = await imagemLeve(file, 512);
   const extBruta = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const ext = extBruta || 'jpg';
   const caminho = `${uid}/avatar-${uid}.${ext}`;

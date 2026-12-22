@@ -38,6 +38,8 @@ function ctaUrl(d, op) {
   for (const k of PARAMS_OK) { const v = String(p[k] || '').slice(0, 80); if (v) q += '&' + k + '=' + encodeURIComponent(v); }
   return (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '') + q;
 }
+// o vídeo de prévia só baixa quando está chegando na tela, e para quando sai dela
+const SCRIPT_VIDEO = `(function(){var v=document.currentScript.previousElementSibling;function l(){if(!v.src)v.src=v.getAttribute('data-src');var p=v.play();if(p&&p.catch)p.catch(function(){});}if(!('IntersectionObserver' in window)){l();return;}new IntersectionObserver(function(e){if(e[e.length-1].isIntersecting)l();else if(v.src)v.pause();},{rootMargin:'150px'}).observe(v);})();`;
 const NOMES_CONTADOR = { fotos: 'Fotos', videos: 'Vídeos', bloqueados: 'Bloqueados', curtidas: 'Curtidas' };
 
 const SCRIPT_META = (id) => `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src='https://connect.facebook.net/en_US/fbevents.js';s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script');fbq('init','${id}');fbq('track','PageView');`;
@@ -1003,7 +1005,7 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   const pv = c.postVideo || {};
   const pvUrl = pv.ativo === true ? https(pv.url) : '';
   const travaHtml = pvUrl
-    ? `<a class="trava tv${pv.borrar === true ? ' bl' : ''}" data-cta href="${esc(href)}"><video src="${esc(pvUrl)}#t=0.1" muted loop playsinline autoplay preload="metadata" disablepictureinpicture aria-hidden="true"></video><span class="tv-fim"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></span></a>`
+    ? `<a class="trava tv${pv.borrar === true ? ' bl' : ''}" data-cta href="${esc(href)}">${preview ? `<video src="${esc(pvUrl)}#t=0.1" muted loop playsinline autoplay preload="metadata" disablepictureinpicture aria-hidden="true"></video>` : `<video data-src="${esc(pvUrl)}#t=0.1" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video><script>${SCRIPT_VIDEO}</script>`}<span class="tv-fim"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></span></a>`
     : `<a class="trava" data-cta href="${esc(href)}"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES.bloqueados}</svg><span class="trava-ct">${contadores}</span></a>`;
   const FOCOS = { links: 'sec-links', planos: 'sec-planos', contadores: 'sec-abas', midias: 'sec-midias', video: 'sec-post', combo: 'sec-combo', faq: 'sec-faq' };
   // nas abas de oferta, a prévia abre o pagamento sozinha para mostrar os cartões de extras
