@@ -2194,6 +2194,11 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 .tela-nums span{font-size:11px;color:var(--text-faint)}
 .tela-titulo{margin:0;font-family:var(--font-display);font-size:19px;font-weight:600;line-height:1.25}
 .tela-sujo{margin-left:8px;font-size:11.5px;font-weight:500;color:var(--warn)}
+.tela-bot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;border:1px solid var(--border);background:var(--surface)}
+.tela-bot > svg{color:var(--violet);flex:0 0 auto}.tela-bot-tx{flex:1 1 200px;min-width:0}.tela-bot-tx label{display:block;font-size:13px;font-weight:600;color:var(--text)}.tela-bot-tx small{display:block;font-size:12px;line-height:1.45;color:var(--text-dim)}
+.tela-bot select{flex:0 1 300px;min-width:200px;max-width:100%}.tela-bot.falta{border-color:var(--warn)}.tela-bot.falta small{color:var(--warn)}
+.tela-card-bot{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12.5px;color:var(--text-dim)}.tela-card-bot span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tela-card-bot b{color:var(--text);font-weight:600}.tela-card-bot svg{flex:0 0 auto}.tela-card-bot.falta span{color:var(--warn);white-space:normal}
+@media (max-width:640px){.tela-bot select{flex:1 1 100%;font-size:16px}}
 .tela-ed{display:grid;grid-template-columns:190px minmax(0,1fr) 370px;gap:18px;align-items:start}
 .tela-abas{display:flex;flex-direction:column;gap:6px;position:sticky;top:0}
 .tela-abas button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--text-dim);font-size:13px;font-weight:500;cursor:pointer;text-align:left;font-family:var(--font-body)}
@@ -13384,6 +13389,7 @@ function pageTelas(modo){
       ${lista.map(t => {
         const pub = t.status === 'published';
         const ps = (t.config?.planos || []).map(x => (STATE.plans || []).find(p => p.id === x.plan_id)).filter(Boolean);
+        const botT = (STATE.bots || []).find(b => b.id === t.bot_id);
         const tp = t.config?.tipo || 'venda';
         const resumo = tp === 'bio' ? `Link Bio · ${(t.config?.links || []).length} links` : tp === 'presell' ? 'Presell' : ps.length ?`${ps.length} ${ps.length === 1 ? 'plano' : 'planos'} · ${moeda(Math.min(...ps.map(p => Number(p.price))))}` : 'Sem plano';
         const foto = t.config?.perfil?.foto;
@@ -13399,6 +13405,8 @@ function pageTelas(modo){
           </div>
           <div class="tela-mini"><span class="tela-mini-av" style="${foto ? `background-image:url('${esc(foto)}')` : ''}">${foto ? '' : '<i data-lucide="monitor" style="width:14px;height:14px"></i>'}</span>
             <div><b>@${esc(String(t.config?.perfil?.usuario || t.slug).replace(/^@+/, ''))}</b><small>${esc(resumo)}</small></div></div>
+          <div class="tela-card-bot ${botT ? '' : 'falta'}"><i data-lucide="bot" style="width:14px;height:14px" aria-hidden="true"></i><span>${botT ? `Bot: <b>${esc(botT.name || botT.username)}</b>` : 'Bot arquivado: esta página não vende'}</span>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="telaTrocarBot('${t.id}')">Trocar bot</button></div>
           <div class="tela-link-box"><span>${esc(telaUrl(t.slug))}</span>
             <button class="btn btn-sm btn-ghost" onclick="telaCopiar('${aspas(t.slug)}')" aria-label="Copiar link"><i data-lucide="copy" style="width:13px;height:13px"></i></button>
             ${pub ? `<a class="btn btn-sm btn-ghost" href="${esc(telaUrl(t.slug))}" target="_blank" rel="noopener" aria-label="Abrir"><i data-lucide="external-link" style="width:13px;height:13px"></i></a>` : ''}</div>
@@ -13570,7 +13578,61 @@ function telaSet(caminho, valor){
   telaPreviaDeb();
 }
 function telaSlugSet(v){ const e = STATE.telaEd; e.slug = String(v).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40); e.slugManual = true; e.sujo = true; }
-function telaBotSet(id){ const e = STATE.telaEd; e.bot_id = id; e.config.planos = []; e.sujo = true; const b = (STATE.bots||[]).find(x => x.id === id); if(b && !e.config.perfil.usuario) e.config.perfil.usuario = b.username || ''; render(); }
+/* Trocar o bot da tela: os planos são de cada bot, então a página passa a usar os planos equivalentes do novo bot
+   (mesmo nome e preço; se não houver, mesmo nome). O que não existir lá sai da página. Nada é gravado até salvar. */
+function telaRefsPlano(c, troca){
+  const um = (o, k) => { if(o && o[k]) o[k] = troca(o[k]) || ''; };
+  const lista = (l, k) => { const vis = new Set(); return (l || []).map(x => ({ ...x, [k]:troca(x[k]) })).filter(x => x[k] && !vis.has(x[k]) && vis.add(x[k])); };
+  c.planos = lista(c.planos, 'plan_id');
+  for(const k of ['bump','upsell','downsell']){ const o = c.ofertas?.[k]; if(o && o.plan_id){ o.plan_id = troca(o.plan_id) || ''; if(!o.plan_id) o.ativo = false; } }
+  um(c.popup, 'plano_id'); um(c.midias, 'plano_id'); um(c.combo, 'plano_id');
+  (c.midias?.itens || []).forEach(it => um(it, 'plano_id'));
+  if(c.combo) c.combo.plano_ids = [...new Set((c.combo.plano_ids || []).map(troca).filter(Boolean))];
+  (c.blocos || []).forEach(b => { um(b, 'plano_id'); if(b.t === 'ofertas') b.itens = lista(b.itens, 'plano_id'); });
+}
+function telaBotSet(id){
+  const e = STATE.telaEd; if(!e || !id || id === e.bot_id) return;
+  const novo = (STATE.bots || []).find(b => b.id === id); if(!novo) return;
+  const antigo = (STATE.bots || []).find(b => b.id === e.bot_id), c = e.config, chave = (v) => String(v || '').trim().toLowerCase();
+  e.cfgBot = e.cfgBot || {}; // voltar para o bot anterior devolve os planos como estavam
+  const refs = (o) => JSON.parse(JSON.stringify({ planos:o.planos, ofertas:o.ofertas, combo:o.combo, popup:o.popup?.plano_id || '', midias:o.midias?.plano_id || '', itens:(o.midias?.itens || []).map(i => i.plano_id || ''), blocos:Object.fromEntries((o.blocos || []).filter(b => b.id).map(b => [b.id, { plano_id:b.plano_id, itens:b.t === 'ofertas' ? b.itens : undefined }])) }));
+  e.cfgBot[e.bot_id] = refs(c);
+  const la = (STATE.plans || []).filter(p => p.botId === id && p.status === 'active');
+  const troca = (pid) => {
+    const p = (STATE.plans || []).find(x => x.id === pid);
+    if(!p) return null; if(p.botId === id) return p.id;
+    const mesmo = la.filter(x => chave(x.name) === chave(p.name));
+    return (mesmo.find(x => Number(x.price) === Number(p.price)) || mesmo[0] || null)?.id || null;
+  };
+  const tinha = c.planos.length;
+  telaRefsPlano(c, troca);
+  const volta = e.cfgBot[id];
+  if(volta){ c.planos = volta.planos; for(const k of ['bump','upsell','downsell']){ c.ofertas[k].plan_id = volta.ofertas[k].plan_id; c.ofertas[k].ativo = volta.ofertas[k].ativo; } c.combo.plano_id = volta.combo.plano_id; c.combo.plano_ids = volta.combo.plano_ids; c.popup.plano_id = volta.popup; c.midias.plano_id = volta.midias;
+    if(volta.itens.length === c.midias.itens.length) c.midias.itens.forEach((it, i) => { if(volta.itens[i]) it.plano_id = volta.itens[i]; });
+    (c.blocos || []).forEach(b => { const v = volta.blocos[b.id]; if(!v) return; if(v.plano_id) b.plano_id = v.plano_id; if(v.itens) b.itens = v.itens; }); }
+  const us = chave(c.perfil.usuario).replace(/^@+/, '');
+  if(!us || (antigo && us === chave(antigo.username))) c.perfil.usuario = novo.username || '';
+  e.bot_id = id; e.sujo = true; render();
+  const ficou = c.planos.length, nome = novo.name || novo.username;
+  if(c.tipo === 'venda' && !la.length) toast(`Bot trocado para ${nome}, mas ele ainda não tem planos ativos. Crie em Planos antes de salvar.`, 'warn');
+  else if(ficou < tinha) toast(`Bot trocado para ${nome}. ${ficou} de ${tinha} planos existem nele: escolha o resto na aba Planos e salve.`, 'warn');
+  else toast(`Bot trocado para ${nome}. Salve para valer na página.`);
+  telaBotSemGateway(id, nome);
+}
+async function telaBotSemGateway(id, nome){
+  const e = STATE.telaEd; if(e?.config.tipo !== 'venda' || e.config.acao === 'link') return;
+  const { data, error } = await sb.from('payment_gateways').select('id,status').eq('bot_id', id);
+  if(!error && STATE.telaEd?.bot_id === id && !(data || []).some(g => String(g.status).toUpperCase() === 'ACTIVE')) toast(`${nome} não tem gateway ativo: a página não vai conseguir gerar PIX. Conecte em Integrações.`, 'danger');
+}
+function telaBotBarra(e){
+  const bots = STATE.bots || [], tem = bots.some(b => b.id === e.bot_id);
+  return `<div class="tela-bot ${tem ? '' : 'falta'}"><i data-lucide="bot" style="width:20px;height:20px" aria-hidden="true"></i>
+    <div class="tela-bot-tx"><label for="tela-bot-sel">Bot desta página</label>
+      <small>${!tem ? 'O bot desta página foi arquivado. Escolha outro para ela voltar a vender.' : bots.length > 1 ? 'Pagamentos, planos e botões usam este bot.' : 'Conecte outro bot para poder trocar.'}</small></div>
+    <select id="tela-bot-sel" onchange="telaBotSet(this.value)" ${bots.length ? '' : 'disabled'}>${tem ? '' : '<option value="" selected disabled>Escolha um bot</option>'}${bots.map(b => `<option value="${b.id}" ${b.id === e.bot_id ? 'selected' : ''}>${esc(b.name || b.username)}${b.username ? ' (@' + esc(b.username) + ')' : ''}</option>`).join('')}</select>
+    ${bots.length > 1 ? '' : `<button type="button" class="btn btn-sm btn-ghost" onclick="go('bots')"><i data-lucide="plus" style="width:13px;height:13px"></i> Conectar bot</button>`}</div>`;
+}
+function telaTrocarBot(id){ editarTela(id); setTimeout(() => document.getElementById('tela-bot-sel')?.focus(), 60); }
 /* planos escolhidos: guardamos só o id (+ rótulo/destaque); nome e preço vêm sempre do cadastro de Planos */
 function telaPlanoToggle(id, on){
   const e = STATE.telaEd; const l = e.config.planos;
@@ -13786,9 +13848,6 @@ function telaForm(e){
         <button type="button" class="tela-plano ${c.tipo === k ? 'on' : ''}" style="text-align:left;cursor:pointer" onclick="telaTipo('${k}')"><span><b>${rot}</b><small>${dica}</small></span></button>`).join('')}</div></div>`;
     return `<h2 class="tela-h">Perfil</h2><div class="space-y-4">
       ${tipos}
-      ${bots.length > 1 ? `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Bot desta tela</label>
-        <select class="w-full" onchange="telaBotSet(this.value)">${bots.map(b => `<option value="${b.id}" ${b.id === e.bot_id ? 'selected' : ''}>${esc(b.name || b.username)}</option>`).join('')}</select>
-        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Quem tocar nos botões da página entra neste bot.</p></div>` : ''}
       <div class="grid gap-4 sm:grid-cols-2">${up('foto', 'Foto do perfil', 'Quadrada, até 5 MB.')}${up('banner', 'Banner', 'Horizontal, até 5 MB.')}</div>
       <div class="grid gap-4 sm:grid-cols-2">${up('logo', 'Logo da sua marca (topo da página)', 'Fundo transparente fica melhor. Até 5 MB.')}${telaCampoTxt('Nome da marca (se não enviar logo)', 'perfil.marca', c.perfil.marca, 'maxlength="40" placeholder="Ex.: Minha Marca"')}</div>
       ${telaCampoTxt('Nome do perfil <span style="color:var(--danger)">*</span>', 'perfil.nome', c.perfil.nome, 'maxlength="80" placeholder="Ex.: Maria Oliveira"')}
@@ -14125,7 +14184,6 @@ function bioPainel(e){
   if(a === 'perfil'){
     const url = c.perfil.foto;
     return `<div class="space-y-4">
-      ${bots.length > 1 ? `<div>${rot('Bot desta página')}<select class="w-full" onchange="telaBotSet(this.value)">${bots.map(b => `<option value="${b.id}" ${b.id === e.bot_id ? 'selected' : ''}>${esc(b.name || b.username)}</option>`).join('')}</select></div>` : ''}
       <div>${rot('Foto')}<div class="tela-up"><div class="tela-up-prev foto" style="${url ? `background-image:url('${esc(url)}')` : ''}">${url ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div>
         <div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaUpload('foto', this)" /> Enviar imagem</label>
         ${url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaSet('perfil.foto',''); render()">Remover</button>` : ''}</div></div>
@@ -14363,7 +14421,6 @@ function prePainel(e){
       <div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaUpload('${path}', this)" /> Enviar imagem</label>
       ${url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="${path === 'presell.imagem' ? "telaSet('presell.imagem','')" : "telaSet('perfil.foto','')"}; render()">Remover</button>` : ''}</div></div><p class="text-[10.5px] mt-1" style="color:var(--text-faint)">${dica}</p></div>`;
     return `<div class="space-y-4">
-      ${(STATE.bots || []).length > 1 ? `<div>${rot('Bot desta página')}<select class="w-full" onchange="telaBotSet(this.value)">${STATE.bots.map(b => `<option value="${b.id}" ${b.id === e.bot_id ? 'selected' : ''}>${esc(b.name || b.username)}</option>`).join('')}</select></div>` : ''}
       ${telaCampoTxt('Nome do perfil <span style="color:var(--danger)">*</span>', 'perfil.nome', c.perfil.nome, 'maxlength="80" placeholder="Uma boa conversa começa aqui"')}
       <div>${rot('Modo da página')}<div class="seg">${[['claro', 'Claro'], ['escuro', 'Escuro']].map(([v, r]) => `<button type="button" class="${(c.estilo.tema === v) ? 'on' : ''}" onclick="telaSet('estilo.tema','${v}'); render()">${r}</button>`).join('')}</div></div>
       ${telaCampoTxt('Chamada', 'presell.titulo', pr.titulo, 'maxlength="120"')}
@@ -14397,6 +14454,7 @@ function bioEditor(){
               : `<button class="btn btn-ghost" onclick="telaSalvar('rascunho')" ${e.salvando ? 'disabled' : ''}>Salvar rascunho</button><button class="btn btn-primary" onclick="telaSalvar('publicar')" ${e.salvando ? 'disabled' : ''}><i data-lucide="check" style="width:14px;height:14px"></i> Publicar</button>`}
       </div>
     </div>
+    ${telaBotBarra(e)}
     <div class="bio-ed">
       <div class="bio-prev"><div class="bio-fone"><iframe id="tela-previa" title="Prévia da página" sandbox="allow-scripts"></iframe></div>
         <p class="text-[11px] font-mono" style="color:var(--text-faint)">${esc(telaUrl(e.slug || 'seu-link').replace(/^https?:\/\//, ''))}</p>
@@ -14565,6 +14623,7 @@ function telaEditor(){
                  <button class="btn btn-primary" onclick="telaSalvar('publicar')" ${e.salvando ? 'disabled' : ''}><i data-lucide="send" style="width:14px;height:14px"></i> Publicar</button>`}
       </div>
     </div>
+    ${telaBotBarra(e)}
     <div class="tela-ed">
       <nav class="tela-abas" aria-label="Etapas">${telaAbas(e).map(([id, rot], i) => `<button type="button" class="${e.aba === id ? 'on' : ''}" onclick="telaAba('${id}')"><span>${i + 1}</span>${rot}</button>`).join('')}</nav>
       <div class="tela-col"><div class="surface rounded-xl p-5 tela-form">${telaForm(e)}</div>
