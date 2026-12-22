@@ -11511,7 +11511,7 @@ const DUAS_CHAVES = {
 const AJUDA_CHAVE = {
   pushinpay: { rotulo:'Token da API', dica:'Painel PushinPay → API. Vai no header Authorization: Bearer.' },
   nexuspag:  { rotulo:'API key', dica:'Painel → Integrações → API Keys. Começa com nxp_live_.' },
-  atenaspay: { rotulo:'API key', dica:'Painel → Integrações → API Keys. Começa com nxp_live_.' },
+  atenaspay: { rotulo:'API key', dica:'Painel AtenasPay → Integrações → API Keys. Cole a chave inteira.' },
   syncpay:   { rotulo:'client_id', dica:'Painel SyncPay → credenciais. A SyncPay troca esse par por um token de 1 hora automaticamente.' },
   wiinpay:   { rotulo:'Chave da API (api_key)', dica:'Painel WiinPay → chave de API. Valor mínimo por cobrança: R$ 3,00. Cadastre o endereço de aviso (webhook) mostrado abaixo no painel da WiinPay.' },
   omegapay:  { rotulo:'Public Key (x-public-key)', dica:'Painel OmegaPay → credenciais. A rota de cobrança é um palpite: se der 404, ajuste o Caminho da cobrança abaixo.' },
@@ -12308,6 +12308,8 @@ function toggleFluxoEscopo(id){
 // Trocar o bot muda quais provedores ainda estão livres, então o modal
 // precisa ser redesenhado — não dá para só reordenar o <select>.
 function ajudaProvedor(slug){
+  const onde = document.getElementById('gw-onde');
+  if(onde){ onde.innerHTML = gwOndeHtml(slug); lucide.createIcons(); }
   const a = AJUDA_CHAVE[slug] || {};
   const r = document.getElementById('rotulo-chave');
   const d = document.getElementById('dica-chave');
@@ -12323,8 +12325,6 @@ function ajudaProvedor(slug){
     render();
   }
 }
-
-function trocarBotGateway(botId){ WIZ_ESCOPO = { modo:null, fluxos:null }; modal = { type:'integGateway', botId }; render(); }
 
 function abrirDestinoTaxa(provider){ if(!STATE.souAdminPlataforma) return; modal = { type:'integTaxaDestino', provider }; render(); }
 
@@ -12370,14 +12370,76 @@ async function salvarProvedor(form){
   await loadIntegracoes();
   closeModal();
   // Volta pro modal de gateway já com o provedor novo disponível.
-  abrirGateway(form.dataset.bot);
+  abrirGateway();
 }
 
-function abrirGateway(botId, gwId){ WIZ_ESCOPO = { modo:null, fluxos:null }; modal = { type:'integGateway', botId, gwId }; render(); }
+// ---- Onde o gateway novo vai valer ----
+// Global: todos os bots (config.todos_bots; bot criado depois recebe uma cópia por gatilho no banco).
+// Específico: os bots marcados. Cada bot tem a própria linha em payment_gateways, com URL de aviso própria.
+let WIZ_BOTS = { modo:'global', bots:[] };
+const gwBotsLivres = slug => STATE.bots.filter(b => !STATE.integ.gateways.some(x => x.bot_id === b.id && x.provider === slug));
+function gwOndeHtml(slug){
+  const livres = gwBotsLivres(slug), nome = esc(nomeProvedor(slug));
+  const ja = STATE.bots.length - livres.length;
+  const op = (id, icone, t, sub) => `
+    <button type="button" class="esc-opcao" aria-pressed="${WIZ_BOTS.modo === id}" onclick="setGwOnde('${id}')">
+      <i data-lucide="${icone}" style="width:17px;height:17px"></i><span class="esc-t">${t}</span><span class="esc-s">${sub}</span>
+    </button>`;
+  return `
+    <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Em quais bots?</label>
+    <div class="esc-opcoes">
+      ${op('global','globe','Global','Todos os seus bots')}
+      ${op('especifico','bot','Específico','Você escolhe os bots')}
+    </div>
+    ${WIZ_BOTS.modo === 'global'
+      ? `<p class="esc-ok"><i data-lucide="check-circle-2" style="width:13px;height:13px"></i> <span>Liga em ${livres.length === 1 ? '1 bot' : livres.length + ' bots'} agora e nos que você criar depois.${ja ? ` ${ja === 1 ? '1 bot já tem' : ja + ' bots já têm'} ${nome} e fica${ja === 1 ? '' : 'm'} como está.` : ''}</span></p>`
+      : `<div class="esc-lista">${STATE.bots.map(b => {
+          const tem = !livres.includes(b);
+          return `<label class="esc-item" ${tem ? 'style="opacity:.6"' : ''}>
+            <input type="checkbox" ${tem ? 'disabled' : ''} ${!tem && WIZ_BOTS.bots.includes(b.id) ? 'checked' : ''} onchange="toggleGwBot('${b.id}', this.checked)" />
+            <span style="flex:1;min-width:0">${esc(b.name)}</span>${tem ? `<span class="camp-tag">já tem ${nome}</span>` : ''}
+          </label>`; }).join('')}</div>`}`;
+}
+function setGwOnde(modo){
+  WIZ_BOTS.modo = modo;
+  document.getElementById('gw-onde').innerHTML = gwOndeHtml(document.querySelector('form[onsubmit*="salvarGateway"]').provider.value);
+  lucide.createIcons();
+}
+function toggleGwBot(id, liga){
+  WIZ_BOTS.bots = WIZ_BOTS.bots.filter(x => x !== id);
+  if(liga) WIZ_BOTS.bots.push(id);
+}
+async function salvarGatewayNovo(form){
+  const provider = form.provider.value, global = WIZ_BOTS.modo === 'global';
+  const alvos = gwBotsLivres(provider).filter(b => global || WIZ_BOTS.bots.includes(b.id));
+  if(!alvos.length) return toast(global ? 'Todos os seus bots já têm esse gateway' : 'Marque pelo menos um bot', 'warn');
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  const ids = [], falhas = [];
+  for(const b of alvos){
+    const r = await chamarInteg('save-gateway', {
+      bot_id: b.id, provider, api_key: form.api_key.value.trim(), sandbox: form.sandbox.checked,
+      base_url: form.base_url?.value.trim() || null, charge_path: form.charge_path?.value.trim() || null,
+      api_secret: form.api_secret?.value.trim() || undefined,
+    });
+    if(r.erro) falhas.push(`${b.name}: ${r.erro}`); else ids.push(r.id);
+  }
+  let avisoGlobal = '';
+  if(global && ids.length){
+    const { error } = await sb.from('payment_gateways').update({ config:{ todos_bots:true } }).in('id', ids);
+    if(error) avisoGlobal = '. Os bots que você criar depois vão precisar ser ligados à mão';
+  }
+  if(!ids.length){ btn.disabled = false; btn.textContent = 'Salvar'; return toast(falhas[0], 'danger'); }
+  closeModal(); await loadIntegracoes(); render();
+  toast(`${nomeProvedor(provider)} ligado em ${ids.length === 1 ? '1 bot' : ids.length + ' bots'}${falhas.length ? '. Falhou em ' + falhas.join('; ') : ''}${avisoGlobal}`, falhas.length || avisoGlobal ? 'warn' : 'ok');
+}
+
+function abrirGateway(botId, gwId){ WIZ_BOTS = botId ? { modo:'especifico', bots:[botId] } : { modo:'global', bots:[] }; WIZ_ESCOPO = { modo:null, fluxos:null }; modal = { type:'integGateway', botId, gwId }; render(); }
 function abrirWebhook(id){ modal = { type:'integWebhook', id }; render(); }
 function abrirTracking(id){ modal = { type:'integTracking', id }; render(); }
 
 async function salvarGateway(form){
+  if(!form.dataset.gw) return salvarGatewayNovo(form);
   const escopo = WIZ_ESCOPO.modo ?? 'global';
   const fluxos = WIZ_ESCOPO.fluxos ?? [];
   // Barra aqui em vez de deixar salvar: um gateway 'especifico' sem
@@ -12410,6 +12472,17 @@ async function salvarGateway(form){
   if(eEscopo){
     console.error(eEscopo);
     toast('Gateway salvo, mas o escopo falhou: ' + eEscopo.message, 'danger');
+  }
+
+  // gateway global: a chave nova vai também para os outros bots que têm este mesmo gateway global
+  const chaveNova = form.api_key.value.trim();
+  if(chaveNova && form.aplicar_todos?.checked){
+    const eu = STATE.integ.gateways.find(x => x.id === gwId);
+    for(const x of STATE.integ.gateways.filter(x => x.id !== gwId && x.provider === eu?.provider && x.config?.todos_bots)){
+      const r2 = await chamarInteg('save-gateway', { bot_id:x.bot_id, gateway_id:x.id, provider:x.provider, api_key:chaveNova,
+        api_secret: form.api_secret?.value.trim() || undefined, sandbox: form.sandbox.checked, base_url: x.base_url, charge_path: x.charge_path });
+      if(r2.erro) toast(`${nomeBot(x.bot_id)}: ${r2.erro}`, 'danger');
+    }
   }
 
   const novo = !form.dataset.gw;
@@ -16127,7 +16200,8 @@ function renderModal(){
 
     const usados = STATE.integ.gateways
       .filter(x => x.bot_id === botAtual && x.id !== modal.gwId).map(x => x.provider);
-    let opcoes = STATE.provedores.filter(p => g ? true : !usados.includes(p.slug));
+    // novo gateway: vale para vários bots, então o provedor só some quando TODOS já têm
+    let opcoes = STATE.provedores.filter(p => g ? true : gwBotsLivres(p.slug).length);
     // Redesenho por troca de provedor: mantem o que a pessoa escolheu no topo.
     if(modal.provedorEscolhido){
       const esc0 = opcoes.find(p => p.slug === modal.provedorEscolhido);
@@ -16141,21 +16215,17 @@ function renderModal(){
           <h2 class="font-display text-[16px] font-semibold">${g ? 'Editar gateway' : 'Adicionar gateway'}</h2>
           <div class="modal-rola space-y-4">
 
-          <div>
+          ${g ? `<div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
-            <select name="bot_id" class="w-full" required ${g?'disabled':''}
-              ${g?'':'onchange="trocarBotGateway(this.value)"'}>
-              ${STATE.bots.map(b=>`<option value="${b.id}" ${b.id===botAtual?'selected':''}>${esc(b.name)}${livre(b)?'':' — todos os provedores já adicionados'}</option>`).join('')}
-            </select>
-            ${g ? `<p class="text-[11px] mt-1.5" style="color:var(--text-faint)">O bot não muda: cada gateway pertence a um bot e tem a URL de callback dele.</p>` : ''}
-          </div>
+            <input class="w-full" readonly value="${esc(nomeBot(g.bot_id))}" />
+          </div>` : `<div id="gw-onde">${gwOndeHtml(opcoes[0]?.slug)}</div>`}
 
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Provedor</label>
             <select name="provider" class="w-full" required ${g?'disabled':''} onchange="ajudaProvedor(this.value)">
               ${opcoes.length
                 ? opcoes.map(p=>`<option value="${esc(p.slug)}" ${g?.provider===p.slug?'selected':''}>${esc(p.nome)}${p.criado_por?' (seu)':''}</option>`).join('')
-                : '<option value="">Este bot já tem todos os provedores</option>'}
+                : '<option value="">Seus bots já têm todos os provedores</option>'}
             </select>
             ${g ? `<input type="hidden" name="provider_fixo" value="${esc(g.provider)}" />
                    <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">O provedor não muda: trocar significaria outra credencial e outra URL de callback. Remova e adicione de novo.</p>`
@@ -16212,7 +16282,10 @@ function renderModal(){
             <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">É o que identifica este gateway na URL de callback.</p>
           </div>` : ''}
 
-          ${blocoEscopo(g, botAtual)}
+          ${g ? blocoEscopo(g, botAtual) : ''}
+          ${g?.config?.todos_bots ? `<label class="flex items-center gap-2 text-[12px]" style="color:var(--text-dim)">
+            <input type="checkbox" name="aplicar_todos" checked /> Se eu trocar a chave, trocar também nos outros bots deste gateway global
+          </label>` : ''}
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
