@@ -31,13 +31,27 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || './';
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
-      for (const c of lista) {
-        if ('focus' in c) return c.focus();
+  const raw = (event.notification.data && event.notification.data.url) || './';
+  let url;
+  try { url = new URL(raw, self.location.origin).href; } catch (e) { url = new URL('./', self.location.origin).href; }
+  event.waitUntil((async () => {
+    const lista = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    let mesmaOrigem = null;
+    for (const c of lista) {
+      let cUrl;
+      try { cUrl = new URL(c.url); } catch (e) { continue; }
+      if (cUrl.href === url && 'focus' in c) return c.focus();
+      if (!mesmaOrigem && 'focus' in c && cUrl.origin === new URL(url).origin) mesmaOrigem = c;
+    }
+    if (mesmaOrigem) {
+      // aba já aberta em outra página do painel: leva para a página da notificação
+      const focado = await mesmaOrigem.focus();
+      const alvo = focado && 'navigate' in focado ? focado : mesmaOrigem;
+      if ('navigate' in alvo) {
+        try { const nav = await alvo.navigate(url); if (nav) return nav; } catch (e) { /* navegação bloqueada: só foca */ }
       }
-      if (clients.openWindow) return clients.openWindow(url);
-    })
-  );
+      return alvo;
+    }
+    if (clients.openWindow) return clients.openWindow(url);
+  })());
 });
