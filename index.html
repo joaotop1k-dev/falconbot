@@ -2233,6 +2233,26 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 .tela-nums span{order:-1}
 .tela-rodape{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding-top:12px}
 .tela-col{min-width:0}
+.tb-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tb-item{border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.tb-item.on{border-color:var(--signal)}.tb-item.sobre{box-shadow:0 -3px 0 var(--signal)}.tb-item.off .tb-nome{opacity:.5}
+.tb-linha{display:flex;align-items:center;gap:6px;padding-right:8px}
+.tb-nome{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 6px 12px 14px;min-height:48px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer}
+.tb-nome svg{flex:0 0 auto;color:var(--signal)}.tb-nome span{min-width:0}.tb-nome b{display:block;font-size:13.5px;font-weight:600}
+.tb-nome small,.tb-add small{display:block;font-size:12px;color:var(--text-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-ac{display:flex;flex:0 0 auto}.tb-ac button{width:34px;height:40px;display:grid;place-items:center;background:none;border:0;border-radius:8px;color:var(--text-dim);cursor:pointer}
+.tb-ac button:hover:not(:disabled){background:var(--surface-3);color:var(--text)}.tb-ac button:disabled{opacity:.25;cursor:default}
+.tb-campos{display:grid;gap:14px;padding:6px 14px 16px}.tb-campos>.btn{justify-self:start}
+.tb-grupo{margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--text-dim)}
+.tb-add{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:8px}
+.tb-add button{display:flex;align-items:center;gap:12px;padding:12px;min-height:56px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);text-align:left;cursor:pointer;transition:border-color .15s ease-out}
+.tb-add button:hover{border-color:var(--signal)}.tb-add svg{flex:0 0 auto;color:var(--signal)}.tb-add span{min-width:0}.tb-add b{display:block;font-size:13px;font-weight:600}
+.tb-nome:focus-visible,.tb-ac button:focus-visible,.tb-add button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.tb-gal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tb-gal:empty{display:none}.tb-gal button{aspect-ratio:1;border-radius:10px;border:1px solid var(--border);background:center/cover;display:grid;place-items:start end;padding:5px;color:#fff;cursor:pointer}.tb-gal svg{background:rgba(0,0,0,.65);border-radius:50%;padding:2px}
+.tb-det{border:1px solid var(--border);border-radius:12px;padding:12px 14px}.tb-det summary{cursor:pointer;font-size:13px;font-weight:600}
+.tb-cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tb-cor{display:flex;align-items:center;gap:10px;font-size:12.5px}.tb-cor input{width:38px;height:34px;padding:2px;flex:0 0 auto}.tb-cor button{background:none;border:0;color:var(--text-faint);cursor:pointer;width:28px;height:28px;display:grid;place-items:center}
+.tela-fone.pc{height:640px;overflow:hidden}.tela-fone.pc iframe{width:1100px;height:1960px;transform:scale(.32);transform-origin:0 0;border-radius:40px}
+@media (max-width:1100px){.tela-fone.pc iframe{transform:scale(.3)}}
 .tela-nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 .tela-chk{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--warn) 40%,var(--border));background:var(--surface-2);color:var(--text);font-size:13px;cursor:pointer;font-family:var(--font-body)}
 .tela-chk span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--warn);color:#000;font-size:11px;font-weight:700;flex:0 0 auto}
@@ -12937,7 +12957,7 @@ async function equipeSair(owner){
    Cada tela vira uma página em /t/<slug> (função /api/t na Vercel). O botão da página passa pelo link de
    rastreio "tela-<slug>", então cliques, localização e leads já aparecem em Rastreio e no mapa. */
 const TELA_CORES = ['#f68b3c','#8b5cf6','#3b82f6','#10b981','#f59e0b','#ec4899','#ef4444','#06b6d4','#f97316'];
-const TELA_ABAS = [['perfil','Perfil'],['contadores','Contadores'],['planos','Planos'],['midias','Mídias'],['video','Vídeo'],['combo','Combo'],['faq','FAQ'],['links','Links'],['pixel','Pixel'],['popup','Popup'],['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável'],['acao','Botão e entrega'],['aparencia','Aparência'],['publicar','Publicar']];
+const TELA_ABAS = [['perfil','Perfil'],['blocos','Montar página'],['contadores','Contadores'],['planos','Planos'],['midias','Mídias'],['video','Vídeo'],['combo','Combo'],['faq','FAQ'],['links','Links'],['pixel','Pixel'],['popup','Popup'],['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell'],['entregavel','Entregável'],['acao','Botão e entrega'],['aparencia','Aparência'],['publicar','Publicar']];
 /* Tipos de página: venda (completa), presell (aquece antes da venda) e bio (perfil com lista de links). */
 const TELA_TIPOS = { venda:['Página de venda','Perfil, planos, ofertas e pagamento com PIX'], presell:['Presell','Título, benefícios e um botão. Aquece o lead antes de vender'], bio:['Link Bio','Seu perfil com uma lista de links, como um cartão de visita'] };
 const TELA_ABAS_TIPO = {
@@ -12955,7 +12975,7 @@ function telaPadrao(){
   return { id:null, bot_id: bot?.id || '', slug:'', nome:'', status:'draft', slugManual:false, aba:'perfil', sujo:false, salvando:false, verPrevia:false, slugAntigo:null,
     config:{ tipo:'venda', bioCta:false, bioVerificado:false, bioBotoes:[{ texto:'Entrar no Telegram', destino:'bot', url:'', estilo:'discreto', icone:'telegram' }], presell:{ tema:'presente', titulo:'Tem algo te esperando aqui...', descricao:'', imagem:'', cta:'Abrir presente' },
       perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'', marca:'', logo:'' },
-      contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'' },
+      contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'', youtube:'', telegram:'' },
       ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'', naPagina:false }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'', naPagina:false }, entregavel:{ ativo:false, mensagem:'', link:'' }, entrega:{ destinos:[] } },
       acao:'pix', acaoUrl:'', msgPix:'', tituloAba:'', entrega:{ titulo:'', texto:'', botao:'' },
       pixel:{ meta:'', tiktok:'' }, popup:{ ativo:false, titulo:'Espera um minuto!', texto:'', botao:'Quero aproveitar', plano_id:'', dispensar:'Agora não', segundos:25 }, midias:{ ativo:false, titulo:'Conteúdo', plano_id:'', itens:[] }, postVideo:{ ativo:false, url:'', borrar:false }, combo:{ ativo:false, titulo:'Pacote completo', itens:[], botao:'Quero este pacote', plano_id:'', plano_ids:[] }, faq:{ ativo:false, titulo:'Perguntas frequentes', itens:[] }, estilo:{ cor:TELA_CORES[0], tema:'claro', fonte:'padrao' }, textos:{ planos:'Assinaturas', links:'Links' }, botao:'Quero entrar', rodape:'' } };
@@ -13047,9 +13067,11 @@ async function telaAlternar(id){
   await sb.from('redirect_links').upsert({ bot_id:x.bot_id, slug:'tela-' + x.slug, nome:'Tela: ' + x.nome, ativo:novo === 'published' }, { onConflict:'slug' });
   STATE.links = null; toast(novo === 'published' ? 'Tela publicada' : 'Tela pausada'); await loadTelas(); render();
 }
-const TELA_BASES = { instagram:'https://www.instagram.com/', tiktok:'https://www.tiktok.com/@', x:'https://x.com/', facebook:'https://www.facebook.com/' };
-const TELA_HOSTS = { instagram:['instagram.com'], tiktok:['tiktok.com'], x:['x.com','twitter.com'], facebook:['facebook.com'] };
+const TELA_BASES = { instagram:'https://www.instagram.com/', tiktok:'https://www.tiktok.com/@', x:'https://x.com/', facebook:'https://www.facebook.com/', youtube:'https://www.youtube.com/@', telegram:'https://t.me/' };
+const TELA_HOSTS = { instagram:['instagram.com'], tiktok:['tiktok.com'], x:['x.com','twitter.com'], facebook:['facebook.com'], youtube:['youtube.com'], telegram:['t.me'] };
 const TELA_ICONES = {
+  youtube:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>',
+  telegram:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 3-20 8 7 2.5L12 21l3.5-5.5L20 19z"/><path d="m9 13.5 8-6"/></svg>',
   instagram:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>',
   tiktok:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>',
   x:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
@@ -13338,7 +13360,7 @@ function telaDados(){
 async function telaAtualizarPrevia(){
   const fr = document.getElementById('tela-previa'); if(!fr || !STATE.telaEd) return;
   const ed = STATE.telaEd, foco = ed.previaModo === 'entrega' && ed.config.acao !== 'link' ? 'entrega' : ed.aba;
-  try{ const m = await telaRenderizador(); fr.srcdoc = m.renderTela(telaDados(), { preview:true, foco }); }
+  try{ const m = await telaRenderizador(); fr.srcdoc = m.renderTela(telaDados(), { preview:true, foco, bloco:ed.bloco }); }
   catch(err){ console.error('[tela prévia]', err); }
 }
 function telaPreviaDeb(){ clearTimeout(_telaT); _telaT = setTimeout(telaAtualizarPrevia, 160); }
@@ -13348,6 +13370,7 @@ function telaCampoTxt(rot, caminho, valor, extra = ''){
 }
 function telaForm(e){
   const c = e.config; const bots = STATE.bots || [];
+  if(e.aba === 'blocos') return telaBlocosForm(e);
   if(e.aba === 'perfil'){
     const up = (campo, rot, dica) => {
       const url = c.perfil[campo];
@@ -13369,6 +13392,7 @@ function telaForm(e){
       <div class="grid gap-4 sm:grid-cols-2">${up('logo', 'Logo da sua marca (topo da página)', 'Fundo transparente fica melhor. Até 5 MB.')}${telaCampoTxt('Nome da marca (se não enviar logo)', 'perfil.marca', c.perfil.marca, 'maxlength="40" placeholder="Ex.: Minha Marca"')}</div>
       ${telaCampoTxt('Nome do perfil <span style="color:var(--danger)">*</span>', 'perfil.nome', c.perfil.nome, 'maxlength="80" placeholder="Ex.: Maria Oliveira"')}
       ${telaCampoTxt('Usuário', 'perfil.usuario', c.perfil.usuario, 'maxlength="40" placeholder="seu_usuario"')}
+      ${telaCampoTxt('Cidade <span style="color:var(--text-faint)">(opcional)</span>', 'perfil.cidade', c.perfil.cidade, 'maxlength="60" placeholder="Ex.: Recife, Brasil"')}
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Bio</label>
         <textarea class="w-full" rows="4" maxlength="400" oninput="telaSet('perfil.bio', this.value)" placeholder="Fale em poucas linhas o que a pessoa vai encontrar.">${esc(c.perfil.bio)}</textarea></div>
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Endereço da página</label>
@@ -13434,7 +13458,7 @@ function telaForm(e){
   if(e.aba === 'links'){
     return `<h2 class="tela-h">Links</h2><div class="space-y-4">
       <p class="text-[12px]" style="color:var(--text-dim)">Digite só o seu usuário em cada rede. Os ícones aparecem logo abaixo do seu @ na página e levam para o perfil. Deixe em branco as que não quiser mostrar.</p>
-      <div class="space-y-3">${[['instagram','Instagram','https://www.instagram.com/'],['tiktok','TikTok','https://www.tiktok.com/@'],['x','X','https://x.com/'],['facebook','Facebook','https://www.facebook.com/']].map(([k, r, pre]) => `
+      <div class="space-y-3">${[['instagram','Instagram','https://www.instagram.com/'],['tiktok','TikTok','https://www.tiktok.com/@'],['x','X','https://x.com/'],['facebook','Facebook','https://www.facebook.com/'],['youtube','YouTube','https://www.youtube.com/@'],['telegram','Telegram','https://t.me/']].map(([k, r, pre]) => `
         <div><label class="mb-1.5 flex items-center gap-2 text-[11px] font-medium" style="color:var(--text-dim)">${TELA_ICONES[k]}${r}</label>
           <div class="tela-slug"><span>${esc(pre)}</span><input value="${esc(telaHandle(k, c.redes[k]))}" maxlength="120" placeholder="seu.usuario" oninput="telaRede('${k}', this.value)" onchange="render()" /></div></div>`).join('')}</div>
       <p class="text-[12px] pt-2" style="color:var(--text-dim)">Outros links</p>
@@ -13664,6 +13688,7 @@ function telaForm(e){
       <div class="seg">${[['escuro', 'Escuro'], ['claro', 'Claro']].map(([v, r]) => `<button type="button" class="${c.estilo.tema === v ? 'on' : ''}" onclick="telaSet('estilo.tema','${v}'); render()">${r}</button>`).join('')}</div></div>
     ${c.tipo === 'venda' ? `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Fonte</label>
       <select class="w-full" onchange="telaSet('estilo.fonte', this.value)">${[['padrao','Poppins (padrão)'],['jakarta','Jakarta'],['inter','Inter'],['arredondada','Arredondada'],['serifada','Serifada'],['condensada','Condensada'],['mono','Monoespaçada'],['sistema','Do sistema (mais rápida)']].map(([v, r]) => `<option value="${v}" ${(c.estilo.fonte || 'padrao') === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+    ${telaAparenciaExtra(c)}
     <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Título da aba do navegador (opcional)</label>
       <input class="w-full" maxlength="70" value="${esc(c.tituloAba || '')}" oninput="telaSet('tituloAba', this.value)" placeholder="${esc(c.perfil.nome || 'Nome do perfil')}" /></div>` : ''}
     <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Texto no rodapé</label>
@@ -13722,7 +13747,7 @@ function bioPainel(e){
   }
   if(a === 'redes'){
     return `<div class="space-y-3"><p class="text-[12px]" style="color:var(--text-dim)">Digite só o usuário. Os ícones aparecem abaixo do título.</p>
-      ${[['instagram','Instagram','https://www.instagram.com/'],['tiktok','TikTok','https://www.tiktok.com/@'],['x','X','https://x.com/'],['facebook','Facebook','https://www.facebook.com/']].map(([k, r, pre]) => `
+      ${[['instagram','Instagram','https://www.instagram.com/'],['tiktok','TikTok','https://www.tiktok.com/@'],['x','X','https://x.com/'],['facebook','Facebook','https://www.facebook.com/'],['youtube','YouTube','https://www.youtube.com/@'],['telegram','Telegram','https://t.me/']].map(([k, r, pre]) => `
         <div><label class="mb-1.5 flex items-center gap-2 text-[11px] font-medium" style="color:var(--text-dim)">${TELA_ICONES[k]}${r}</label>
           <div class="tela-slug"><span>${esc(pre)}</span><input value="${esc(telaHandle(k, c.redes[k]))}" maxlength="120" placeholder="seu.usuario" oninput="telaRede('${k}', this.value)" onchange="render()" /></div></div>`).join('')}</div>`;
   }
@@ -13974,6 +13999,143 @@ function bioEditor(){
       </div>
     </div></div>`;
 }
+/* ---- Montar página: seções e blocos livres em qualquer ordem (config.blocos) ----
+   Enquanto a pessoa não mexe aqui, config.blocos não existe e a página segue a ordem padrão. */
+const TELA_FIXAS = {
+  perfil:['Perfil','Capa, foto, nome e redes','user','perfil'], planos:['Planos','Botões que geram PIX','credit-card','planos'], links:['Links','Seus outros endereços','link','links'],
+  feed:['Feed','Contadores e post com cadeado','lock','contadores'], midias:['Mídias','Grade de fotos e vídeos','layout-grid','midias'], combo:['Combo','Pacote com destaque','package','combo'], faq:['Perguntas','Abre e fecha','message-square','faq'],
+};
+const TELA_BLOCOS = {
+  capa:['Capa','Imagem larga','image','Estrutura',{ url:'' }], titulo:['Título','Manchete','heading','Estrutura',{ olho:'', texto:'Novo título', tam:'g', alin:'esq' }],
+  texto:['Texto','Parágrafo','text','Estrutura',{ texto:'Escreva aqui.', alin:'esq' }], espaco:['Espaço','Respiro entre blocos','chevron-down','Estrutura',{ altura:28 }], divisor:['Divisor','Linha','minus','Estrutura',{}],
+  ofertas:['Ofertas','Planos com recado e preço','tag','Venda',{ titulo:'Oferta de assinatura', recado:'', itens:[], miudo:'' }], botao:['Botão','PIX, link ou bot','mouse-pointer-click','Venda',{ texto:'Quero entrar', acao:'plano', plano_id:'', url:'' }],
+  contador:['Contador','Prazo de verdade','timer','Venda',{ texto:'Termina em', fim:'' }], aviso:['Aviso','Faixa curta','megaphone','Venda',{ texto:'Pagamento seguro via PIX' }],
+  numeros:['Números','Suas métricas','bar-chart-3','Conteúdo',{ itens:'' }], lista:['Lista','Benefícios','list','Conteúdo',{ titulo:'O que está incluso', itens:'' }], depoimento:['Depoimento','Frase de cliente','quote','Conteúdo',{ texto:'', autor:'' }],
+  imagem:['Imagem','Uma foto','image-plus','Mídia',{ url:'', legenda:'' }], galeria:['Galeria','Várias fotos','layout-grid','Mídia',{ fotos:[] }], video:['Vídeo','YouTube','youtube','Mídia',{ url:'' }],
+};
+const telaBlocosPadrao = () => Object.keys(TELA_FIXAS).map(t => ({ t }));
+const telaBlocoId = (b) => TELA_FIXAS[b.t] ? b.t : b.id;
+function telaBlocosLista(){ const c = STATE.telaEd.config; return Array.isArray(c.blocos) && c.blocos.length ? c.blocos : telaBlocosPadrao(); }
+function telaBlocosEditar(){ const e = STATE.telaEd; if(!Array.isArray(e.config.blocos) || !e.config.blocos.length) e.config.blocos = telaBlocosPadrao(); e.sujo = true; return e.config.blocos; }
+const telaBlocoAchar = (id) => telaBlocosLista().find(b => telaBlocoId(b) === id);
+function telaBlocoSel(id){ const e = STATE.telaEd; e.bloco = e.bloco === id ? null : id; render(); }
+function telaBlocoAdd(t){
+  const l = telaBlocosEditar(), e = STATE.telaEd;
+  if(l.length >= 60){ toast('Máximo de 60 blocos', 'warn'); return; }
+  const novo = TELA_FIXAS[t] ? { t } : { id:'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t, ...JSON.parse(JSON.stringify(TELA_BLOCOS[t][4])) };
+  const pos = l.findIndex(b => telaBlocoId(b) === e.bloco);
+  l.splice(pos < 0 ? l.length : pos + 1, 0, novo);
+  e.bloco = telaBlocoId(novo); render();
+  document.querySelector('.tb-item.on')?.scrollIntoView({ block:'nearest' });
+}
+function telaBlocoMover(id, d){ const l = telaBlocosEditar(), i = l.findIndex(b => telaBlocoId(b) === id), j = i + d; if(i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; render(); }
+function telaBlocoSoltar(alvo){
+  const de = STATE.telaEd.arrasta; STATE.telaEd.arrasta = null; if(!de || de === alvo) return;
+  const l = telaBlocosEditar(), i = l.findIndex(b => telaBlocoId(b) === de), j = l.findIndex(b => telaBlocoId(b) === alvo);
+  if(i < 0 || j < 0) return; const [x] = l.splice(i, 1); l.splice(j, 0, x); render();
+}
+function telaBlocoOff(id){ telaBlocosEditar(); const b = telaBlocoAchar(id); if(b){ if(b.off) delete b.off; else b.off = true; render(); } }
+function telaBlocoDup(id){ const l = telaBlocosEditar(), i = l.findIndex(b => b.id === id); if(i < 0) return; const n = JSON.parse(JSON.stringify(l[i])); n.id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); l.splice(i + 1, 0, n); STATE.telaEd.bloco = n.id; render(); }
+function telaBlocoDel(id){ const l = telaBlocosEditar(), i = l.findIndex(b => telaBlocoId(b) === id); if(i < 0) return; l.splice(i, 1); if(STATE.telaEd.bloco === id) STATE.telaEd.bloco = null; render(); }
+function telaBlocoSet(id, campo, v, redesenha){ telaBlocosEditar(); const b = telaBlocoAchar(id); if(!b) return; b[campo] = v; if(redesenha) render(); else telaPreviaDeb(); }
+function telaBlocosZerar(){ if(!confirm('Voltar para a ordem padrão? Os blocos que você adicionou nesta tela serão apagados.')) return; const e = STATE.telaEd; delete e.config.blocos; e.bloco = null; e.sujo = true; render(); }
+function telaOfertaPlano(id, plano, on){ telaBlocosEditar(); const b = telaBlocoAchar(id); if(!b) return; b.itens = (b.itens || []).filter(i => i.plano_id !== plano); if(on) b.itens.push({ plano_id:plano, nome:'', de:'' }); render(); }
+function telaOfertaSet(id, plano, campo, v){ const i = telaBlocoAchar(id)?.itens?.find(x => x.plano_id === plano); if(!i) return; i[campo] = v; STATE.telaEd.sujo = true; telaPreviaDeb(); }
+async function telaBlocoFoto(id, input, varias){
+  const files = Array.from(input.files || []); input.value = ''; if(!files.length) return;
+  telaBlocosEditar(); const e = STATE.telaEd, b = telaBlocoAchar(id); if(!b) return;
+  const uid = STATE.currentUser?.id || 'anon'; toast('Enviando…');
+  for(const f of files.slice(0, varias ? 12 - (b.fotos || []).length : 1)){
+    if(!/^image\//.test(f.type)){ toast('Só é permitido enviar imagem', 'danger'); continue; }
+    if(f.size > 5 * 1024 * 1024){ toast('Cada imagem precisa ter até 5 MB', 'danger'); continue; }
+    const ext = ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
+    const caminho = `${uid}/tela-b-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from('midias').upload(caminho, f, { contentType:f.type, upsert:false });
+    if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); continue; }
+    const url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
+    if(varias) (b.fotos = b.fotos || []).push(url); else b.url = url;
+  }
+  e.sujo = true; if(STATE.telaEd === e) render();
+}
+function telaFotoTirar(id, i){ const b = telaBlocoAchar(id); if(!b?.fotos) return; b.fotos.splice(i, 1); STATE.telaEd.sujo = true; render(); }
+// data local para o campo e ISO para guardar (o prazo é o mesmo para todo mundo)
+function telaDataLocal(iso){ const d = new Date(iso || ''); return isNaN(d) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+function telaBlocoCampos(b, c){
+  const id = b.id, lab = (t, dica) => `<label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)" for="tb-${id}-${slugify(t)}">${t}${dica ? ` <span style="color:var(--text-faint)">${dica}</span>` : ''}</label>`;
+  const txt = (t, campo, max, ph = '', dica) => `<div>${lab(t, dica)}<input id="tb-${id}-${slugify(t)}" class="w-full" maxlength="${max}" value="${esc(b[campo] ?? '')}" placeholder="${esc(ph)}" oninput="telaBlocoSet('${id}','${campo}',this.value)" /></div>`;
+  const area = (t, campo, max, linhas, ph = '', dica) => `<div>${lab(t, dica)}<textarea id="tb-${id}-${slugify(t)}" class="w-full" rows="${linhas}" maxlength="${max}" placeholder="${esc(ph)}" oninput="telaBlocoSet('${id}','${campo}',this.value)">${esc(b[campo] ?? '')}</textarea></div>`;
+  const seg = (t, campo, ops, pad) => `<div><p class="mb-1.5 text-[11px] font-medium" style="color:var(--text-dim)">${t}</p><div class="seg">${ops.map(([v, r]) => `<button type="button" class="${(b[campo] || pad) === v ? 'on' : ''}" onclick="telaBlocoSet('${id}','${campo}','${v}',true)">${r}</button>`).join('')}</div></div>`;
+  const alin = seg('Alinhamento', 'alin', [['esq','Esquerda'],['centro','Centro']], 'esq');
+  const foto = `<div>${lab('Imagem', 'até 5 MB')}<div class="tela-up"><div class="tela-up-prev banner" style="${b.url ? `background-image:url('${esc(b.url)}')` : ''}">${b.url ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div><div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaBlocoFoto('${id}', this)" /> Enviar imagem</label>${b.url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaBlocoSet('${id}','url','',true)">Remover</button>` : ''}</div></div></div>`;
+  const planos = (c.planos || []).map(x => (STATE.plans || []).find(p => p.id === x.plan_id && p.status === 'active')).filter(Boolean);
+  const semPlano = `<p class="text-[12px]" style="color:var(--warn)">Esta tela ainda não tem plano. <button type="button" style="text-decoration:underline" onclick="telaAba('planos')">Escolher planos</button></p>`;
+  switch(b.t){
+    case 'capa': return foto;
+    case 'titulo': return area('Título', 'texto', 120, 2) + txt('Linha de cima', 'olho', 60, 'Ex.: Novidade', '(opcional)') + seg('Tamanho', 'tam', [['m','Médio'],['g','Grande'],['e','Enorme']], 'g') + alin;
+    case 'texto': return area('Texto', 'texto', 1500, 5) + alin;
+    case 'espaco': return `<div>${lab('Altura')}<input id="tb-${id}-altura" type="range" min="8" max="120" value="${Number(b.altura) || 28}" class="w-full" oninput="telaBlocoSet('${id}','altura',Number(this.value))" /></div>`;
+    case 'divisor': return '<p class="text-[12px]" style="color:var(--text-faint)">Uma linha fina. Não tem opções.</p>';
+    case 'aviso': return txt('Texto', 'texto', 140);
+    case 'contador': return txt('Texto', 'texto', 60, 'Termina em') + `<div>${lab('Termina em')}<input id="tb-${id}-termina-em" type="datetime-local" class="w-full" value="${telaDataLocal(b.fim)}" onchange="telaBlocoSet('${id}','fim', this.value ? new Date(this.value).toISOString() : '')" /></div><p class="text-[11px]" style="color:var(--text-faint)">O prazo é igual para todo mundo e o relógio some da página quando acaba. Ele não muda o preço sozinho.</p>`;
+    case 'numeros': return area('Números', 'itens', 400, 4, '120 | vídeos\n2 anos | de conteúdo', 'um por linha: número | legenda') + '<p class="text-[11px]" style="color:var(--text-faint)">Use números reais do seu conteúdo.</p>';
+    case 'lista': return txt('Título', 'titulo', 60) + area('Itens', 'itens', 1500, 5, 'Conteúdo novo toda semana\nGrupo fechado', 'um por linha');
+    case 'depoimento': return area('Frase', 'texto', 400, 3, 'O que o cliente escreveu') + txt('Autor', 'autor', 60, 'Ex.: Marcos') + '<p class="text-[11px]" style="color:var(--text-faint)">Publique só o que um cliente seu disse de verdade.</p>';
+    case 'imagem': return foto + txt('Legenda', 'legenda', 140, '', '(opcional)');
+    case 'galeria': return `<div class="tb-gal">${(b.fotos || []).map((u, i) => `<button type="button" style="background-image:url('${esc(u)}')" onclick="telaFotoTirar('${id}',${i})" aria-label="Remover foto ${i + 1}"><i data-lucide="x" style="width:14px;height:14px"></i></button>`).join('')}</div>${(b.fotos || []).length < 12 ? `<label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" multiple style="display:none" onchange="telaBlocoFoto('${id}', this, true)" /><i data-lucide="plus" style="width:13px;height:13px"></i> Enviar fotos</label>` : ''}`;
+    case 'video': return txt('Link do YouTube', 'url', 200, 'https://www.youtube.com/watch?v=...');
+    case 'botao': return txt('Texto', 'texto', 40) + seg('Ao tocar', 'acao', [['plano','Gerar PIX'],['link','Abrir link'],['bot','Abrir o bot']], 'plano')
+      + ((b.acao || 'plano') === 'plano' ? (planos.length ? `<div>${lab('Plano')}<select id="tb-${id}-plano" class="w-full" onchange="telaBlocoSet('${id}','plano_id',this.value)"><option value="">Escolha um plano</option>${planos.map(p => `<option value="${p.id}" ${p.id === b.plano_id ? 'selected' : ''}>${esc(p.name)} · ${esc(moeda(p.price))}</option>`).join('')}</select></div>` : semPlano) : b.acao === 'link' ? txt('Endereço', 'url', 500, 'https://...') : '');
+    case 'ofertas': return txt('Título', 'titulo', 60) + txt('Recado', 'recado', 140, 'Ex.: Te espero lá dentro', '(aparece com a sua foto)')
+      + (planos.length ? `<div class="space-y-2"><p class="text-[11px] font-medium" style="color:var(--text-dim)">Planos desta oferta</p>${planos.map(p => { const i = (b.itens || []).find(x => x.plano_id === p.id); return `<div class="tela-plano ${i ? 'on' : ''}"><label class="tela-plano-topo"><input type="checkbox" class="tgl" ${i ? 'checked' : ''} onchange="telaOfertaPlano('${id}','${p.id}',this.checked)" /><span><b>${esc(p.name)}</b><small>${esc(moeda(p.price))}</small></span></label>${i ? `<div class="tela-plano-ops"><input value="${esc(i.nome || '')}" maxlength="60" placeholder="Texto do botão (opcional)" aria-label="Texto do botão" oninput="telaOfertaSet('${id}','${p.id}','nome',this.value)" /><input value="${esc(i.de || '')}" inputmode="decimal" maxlength="9" placeholder="Preço anterior" aria-label="Preço anterior" oninput="telaOfertaSet('${id}','${p.id}','de',this.value.replace(/[^0-9.,]/g,''))" /></div>` : ''}</div>`; }).join('')}
+        <p class="text-[11px]" style="color:var(--text-faint)">Preencha o preço anterior só se você já vendeu por ele: anunciar desconto que não existe é propaganda enganosa. O valor cobrado é sempre o do plano.</p></div>` : semPlano) + txt('Texto miúdo', 'miudo', 200, '', '(opcional)');
+  }
+  return '';
+}
+function telaBlocosForm(e){
+  const c = e.config, l = telaBlocosLista(), usadas = new Set(l.filter(b => TELA_FIXAS[b.t]).map(b => b.t));
+  const ligada = { feed:c.contadores.mostrar, midias:c.midias.ativo, combo:c.combo.ativo, faq:c.faq.ativo, links:(c.links || []).length > 0 };
+  const vende = l.some(b => !b.off && (b.t === 'planos' || b.t === 'ofertas' || b.t === 'botao'));
+  const linha = (b, i) => {
+    const fx = TELA_FIXAS[b.t], m = fx || TELA_BLOCOS[b.t]; if(!m) return '';
+    const id = telaBlocoId(b), on = e.bloco === id;
+    const res = fx ? (ligada[b.t] === false ? 'Vazia ou desligada' : '') : String(b.texto || b.titulo || '').slice(0, 40);
+    const bt = (ic, rot, fn, off) => `<button type="button" onclick="${fn}" ${off ? 'disabled' : ''} aria-label="${rot} ${esc(m[0])}" title="${rot}"><i data-lucide="${ic}" style="width:14px;height:14px"></i></button>`;
+    return `<li class="tb-item ${on ? 'on' : ''} ${b.off ? 'off' : ''}" draggable="${on ? 'false' : 'true'}" ondragstart="STATE.telaEd.arrasta='${id}'" ondragover="event.preventDefault(); this.classList.add('sobre')" ondragleave="this.classList.remove('sobre')" ondrop="event.preventDefault(); telaBlocoSoltar('${id}')">
+      <div class="tb-linha"><button type="button" class="tb-nome" aria-expanded="${on}" onclick="telaBlocoSel('${id}')"><i data-lucide="${m[2]}" style="width:16px;height:16px"></i><span><b>${m[0]}</b>${b.off ? '<small>Escondido</small>' : res ? `<small>${esc(res)}</small>` : ''}</span></button>
+        <span class="tb-ac">${bt('arrow-up', 'Subir', `telaBlocoMover('${id}',-1)`, i === 0)}${bt('arrow-down', 'Descer', `telaBlocoMover('${id}',1)`, i === l.length - 1)}${bt(b.off ? 'eye-off' : 'eye', b.off ? 'Mostrar' : 'Esconder', `telaBlocoOff('${id}')`)}</span></div>
+      ${on ? `<div class="tb-campos">${fx ? `<p class="text-[12px]" style="color:var(--text-dim)">${fx[1]}.</p><button type="button" class="btn btn-sm btn-ghost" onclick="telaAba('${fx[3]}')"><i data-lucide="pencil" style="width:13px;height:13px"></i> Editar ${m[0].toLowerCase()}</button>` : `${telaBlocoCampos(b, c)}<div class="flex gap-2 pt-1"><button type="button" class="btn btn-sm btn-ghost" onclick="telaBlocoDup('${id}')"><i data-lucide="copy" style="width:13px;height:13px"></i> Duplicar</button><button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaBlocoDel('${id}')"><i data-lucide="trash-2" style="width:13px;height:13px"></i> Remover</button></div>`}</div>` : ''}</li>`;
+  };
+  const card = (t, m) => `<button type="button" onclick="telaBlocoAdd('${t}')"><i data-lucide="${m[2]}" style="width:17px;height:17px"></i><span><b>${m[0]}</b><small>${m[1]}</small></span></button>`;
+  const faltam = Object.entries(TELA_FIXAS).filter(([k]) => !usadas.has(k));
+  return `<div class="flex items-center justify-between gap-3 mb-4"><h2 class="tela-h" style="margin:0">Montar página</h2>${Array.isArray(c.blocos) && c.blocos.length ? '<button type="button" class="btn btn-sm btn-ghost" onclick="telaBlocosZerar()">Ordem padrão</button>' : ''}</div>
+    <p class="text-[12px] mb-4" style="color:var(--text-dim)">Arraste ou use as setas para mudar a ordem. Toque num bloco aqui ou na prévia para editar.</p>
+    ${vende ? '' : '<p class="text-[12.5px] rounded-lg p-3 mb-3" style="background:var(--surface-3);color:var(--warn)">Sem Planos, Ofertas ou Botão visível, quem entra na página não tem como comprar.</p>'}
+    <ol class="tb-lista">${l.map(linha).join('')}</ol>
+    <h3 class="font-display text-[14px] font-semibold mt-6 mb-1">Adicionar bloco</h3>
+    <p class="text-[12px] mb-3" style="color:var(--text-faint)">${e.bloco ? 'Entra logo abaixo do bloco aberto.' : 'Entra no fim da página.'}</p>
+    ${faltam.length ? `<p class="tb-grupo">Seções</p><div class="tb-add">${faltam.map(([k, m]) => card(k, m)).join('')}</div>` : ''}
+    ${['Estrutura','Venda','Conteúdo','Mídia'].map(g => `<p class="tb-grupo">${g}</p><div class="tb-add">${Object.entries(TELA_BLOCOS).filter(([, m]) => m[3] === g).map(([k, m]) => card(k, m)).join('')}</div>`).join('')}`;
+}
+// toque num bloco dentro da prévia abre ele no editor
+window.addEventListener('message', (ev) => {
+  const e = STATE.telaEd, id = ev.data && ev.data.telaBloco;
+  if(!e || e.aba !== 'blocos' || typeof id !== 'string' || ev.source !== document.getElementById('tela-previa')?.contentWindow || !telaBlocoAchar(id)) return;
+  if(e.bloco !== id){ e.bloco = id; render(); document.querySelector('.tb-item.on')?.scrollIntoView({ block:'nearest' }); }
+});
+function telaCorSet(k, v){ const es = STATE.telaEd.config.estilo; es.cores = { ...(es.cores || {}) }; if(v) es.cores[k] = v; else delete es.cores[k]; STATE.telaEd.sujo = true; if(v) telaPreviaDeb(); else render(); }
+function telaAparenciaExtra(c){
+  const es = c.estilo, cx = es.cores || {}, cl = es.tema === 'claro';
+  const pad = { fundo:cl ? '#f8f5f0' : '#07050d', cartao:cl ? '#ffffff' : '#100c1a', texto:cl ? '#1a2233' : '#ffffff', apoio:cl ? '#6b7385' : '#a79fb8', botaoTexto:es.degrade ? '#111111' : '#ffffff' };
+  const cor = (k, r) => `<div class="tb-cor"><input type="color" id="tb-cor-${k}" value="${esc(cx[k] || pad[k])}" oninput="telaCorSet('${k}', this.value)" /><label for="tb-cor-${k}">${r}</label>${cx[k] ? `<button type="button" onclick="telaCorSet('${k}','')" aria-label="Voltar ${r} ao padrão" title="Voltar ao padrão"><i data-lucide="x" style="width:13px;height:13px"></i></button>` : ''}</div>`;
+  const faixa = (r, k, min, max, p) => `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)" for="tb-f-${k}">${r}</label><input id="tb-f-${k}" type="range" class="w-full" min="${min}" max="${max}" value="${Number(es[k] ?? p)}" oninput="telaSet('estilo.${k}', Number(this.value))" /></div>`;
+  const sel = (r, k, ops, p) => `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)" for="tb-s-${k}">${r}</label><select id="tb-s-${k}" class="w-full" onchange="telaSet('estilo.${k}', this.value)">${ops.map(([v, t]) => `<option value="${v}" ${String(es[k] ?? p) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+  return `<details class="tb-det" ${Object.keys(cx).length ? 'open' : ''}><summary>Cores e forma</summary><div class="space-y-4 pt-3">
+      <div class="tb-cores">${cor('fundo','Fundo')}${cor('cartao','Cartão')}${cor('texto','Texto')}${cor('apoio','Texto de apoio')}${cor('botaoTexto','Texto do botão')}</div>
+      <div class="grid gap-4 sm:grid-cols-2">${faixa('Cantos dos cartões', 'cantos', 0, 36, 22)}${faixa('Largura no computador', 'largura', 360, 720, 480)}</div></div></details>
+    <details class="tb-det"><summary>Marca acima da capa</summary><div class="space-y-4 pt-3">
+      <div class="grid gap-4 sm:grid-cols-2">${sel('Fonte', 'marcaFonte', [['','Igual à página'],['jakarta','Jakarta'],['inter','Inter'],['arredondada','Arredondada'],['serifada','Serifada'],['condensada','Condensada'],['mono','Monoespaçada']], '')}${sel('Peso', 'marcaPeso', [['400','Regular'],['500','Médio'],['600','Seminegrito'],['700','Negrito'],['800','Pesado']], '600')}</div>
+      ${faixa('Tamanho', 'marcaTam', 14, 34, 19)}${switchLinha('Itálico', 'Vale para o nome da marca, não para o logo', 'tb-ital', es.marcaItalico === true, "telaSet('estilo.marcaItalico', this.checked)")}</div></details>`;
+}
 function telaEditor(){
   const e = STATE.telaEd;
   if(e.config.tipo === 'bio' || e.config.tipo === 'presell') return bioEditor();
@@ -14001,9 +14163,10 @@ function telaEditor(){
           return `<button class="btn btn-ghost" ${ant ? `onclick="telaAba('${ant[0]}')"` : 'disabled'}><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Anterior</button>
                   ${prox ? `<button class="btn btn-primary" onclick="telaAba('${prox[0]}')">Continuar <i data-lucide="arrow-right" style="width:14px;height:14px"></i></button>` : ''}`; })()}</div></div>
       <aside class="tela-previa-col ${e.verPrevia ? 'aberta' : ''}">
-        <div class="flex items-center justify-between mb-2"><p class="text-[11px]" style="color:var(--text-faint)">Prévia ao vivo</p>
-          ${e.config.acao === 'link' ? '' : `<div class="seg seg-sm">${[['pagina','Página'],['entrega','Entrega']].map(([v, r]) => `<button type="button" class="${(e.previaModo || 'pagina') === v ? 'on' : ''}" onclick="telaPreviaModo('${v}')">${r}</button>`).join('')}</div>`}</div>
-        <div class="tela-fone"><iframe id="tela-previa" title="Prévia da página" sandbox="allow-scripts"></iframe></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><p class="text-[11px]" style="color:var(--text-faint)">Prévia ao vivo</p>
+          ${e.config.acao === 'link' ? '' : `<div class="seg seg-sm">${[['pagina','Página'],['entrega','Entrega']].map(([v, r]) => `<button type="button" class="${(e.previaModo || 'pagina') === v ? 'on' : ''}" onclick="telaPreviaModo('${v}')">${r}</button>`).join('')}</div>`}
+          <div class="seg seg-sm">${[['cel','Celular'],['pc','Computador']].map(([v, r]) => `<button type="button" class="${(e.previaTela || 'cel') === v ? 'on' : ''}" onclick="STATE.telaEd.previaTela='${v}'; render()">${r}</button>`).join('')}</div></div>
+        <div class="tela-fone ${e.previaTela === 'pc' ? 'pc' : ''}"><iframe id="tela-previa" title="Prévia da página" sandbox="allow-scripts"></iframe></div>
         ${pub ? `<a class="btn btn-sm btn-ghost mt-3" href="${esc(telaUrl(e.slug))}" target="_blank" rel="noopener"><i data-lucide="external-link" style="width:12px;height:12px"></i> Abrir página pública</a>` : '<p class="text-[11px] mt-3" style="color:var(--text-faint)">Publique para ter o link público.</p>'}
       </aside>
     </div></div>`;
@@ -14070,6 +14233,10 @@ async function telaSalvar(modo){
       if(!(ent.mensagem || '').trim() && !ent.link){ toast('Entregável: escreva a mensagem ou informe um link', 'warn'); telaAba('entregavel'); return; }
       if(ent.link && !/^https:\/\//i.test(ent.link)){ toast('O link do entregável precisa começar com https://', 'warn'); telaAba('entregavel'); return; }
     }
+  }
+  if(c.tipo === 'venda' && Array.isArray(c.blocos)){
+    const ruimB = c.blocos.find(b => !b.off && b.t === 'botao' && b.acao === 'link' && (!https_ok(b.url) || !String(b.texto || '').trim()));
+    if(ruimB){ e.bloco = ruimB.id; toast('O bloco Botão precisa de texto e de um endereço https://', 'warn'); telaAba('blocos'); return; }
   }
   for(const k of Object.keys(c.redes)){ c.redes[k] = (c.redes[k] || '').trim(); }
   const redeRuim = Object.entries(c.redes).find(([, v]) => v && !/^[A-Za-z0-9._-]{1,60}$/.test(v));

@@ -18,6 +18,8 @@ const REDES = {
   tiktok: { nome: 'TikTok', base: 'https://www.tiktok.com/@', hosts: ['tiktok.com'], svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>' },
   x: { nome: 'X', base: 'https://x.com/', hosts: ['x.com', 'twitter.com'], svg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' },
   facebook: { nome: 'Facebook', base: 'https://www.facebook.com/', hosts: ['facebook.com'], svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.95.4-1.7 1.8-1.7h1.6V3.8c-.3 0-1.3-.1-2.4-.1-2.5 0-4.1 1.5-4.1 4.2v2.6H7.6v3.3h2.8V22z"/></svg>' },
+  youtube: { nome: 'YouTube', base: 'https://www.youtube.com/@', hosts: ['youtube.com'], svg: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>' },
+  telegram: { nome: 'Telegram', base: 'https://t.me/', hosts: ['t.me'], svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 3-20 8 7 2.5L12 21l3.5-5.5L20 19z"/><path d="m9 13.5 8-6"/></svg>' },
 };
 // aceita só o usuário (com ou sem @) ou o endereço completo da própria rede; devolve o link seguro ou ''
 function urlRede(k, v) {
@@ -736,6 +738,78 @@ const FONTES_TELA = {
   mono: ["'JetBrains Mono'", 'JetBrains+Mono:wght@400;600;700;800'],
   sistema: ['system-ui', ''],
 };
+/* ---------------- Página montada em blocos (config.blocos) ----------------
+   Lista ordenada. Seções fixas: perfil, planos, links, feed, midias, combo, faq. O resto são blocos livres.
+   Sem config.blocos a página sai exatamente na ordem antiga. */
+const CSS_BLOCOS = `.bl{margin:14px 14px 0}.bl-c{background:var(--card);border:1px solid var(--bor);border-radius:20px;padding:16px}
+.bl-tt{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-wrap:balance;overflow-wrap:break-word}.bl-tt.m{font-size:22px}.bl-tt.g{font-size:28px}.bl-tt.e{font-size:36px}
+.bl-ol{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--ac)}.bl-tx{margin:0;font-size:15px;line-height:1.6;white-space:pre-line;color:var(--mut);overflow-wrap:break-word}
+.bl-cen{text-align:center}.bl-hr{border:0;border-top:1px solid var(--bor)}
+.bl-img{display:block;width:100%;border-radius:20px}.bl-capa{height:180px;border-radius:20px;background:var(--soft) center/cover}
+.bl-leg{margin:8px 0 0;font-size:13px;color:var(--mut);text-align:center}
+.bl-gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bl-gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block}
+.bl-av{display:block;padding:11px 16px;border-radius:14px;background:color-mix(in srgb,var(--ac) 16%,var(--card));border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);text-align:center;font-size:14px;font-weight:600}
+.bl-rl{text-align:center}.bl-rl p{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--mut)}.bl-rl div{display:flex;justify-content:center;gap:8px}
+.bl-rl b{min-width:58px;padding:9px 6px;border-radius:12px;background:var(--soft);font-size:23px;line-height:1.1;font-variant-numeric:tabular-nums}.bl-rl small{display:block;margin-top:3px;font-size:11px;font-weight:500;color:var(--mut)}
+.bl h2{margin:0 0 12px}.bl-ls{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px;line-height:1.4}.bl-ls li{display:flex;gap:10px}.bl-ls svg{flex:0 0 auto;margin-top:1px;color:var(--ac)}
+.bl-nm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bl-nm div{padding:14px;border-radius:14px;background:var(--soft)}.bl-nm b{display:block;font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:break-word}.bl-nm span{font-size:13px;color:var(--mut)}
+.bl-dp{margin:0;font-size:17px;line-height:1.45;font-weight:600}.bl-dp+p{margin:8px 0 0;font-size:13px;color:var(--mut)}
+.bl-vd{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#000 center/cover}.bl-vd iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.bl-vd i{position:absolute;inset:0;margin:auto;width:62px;height:44px;border-radius:12px;background:rgba(0,0,0,.72);display:grid;place-items:center}
+.bl-rc{display:flex;align-items:center;gap:10px;margin:0 0 14px}.bl-rc .av{width:40px;height:40px;margin:0;border:0;font-size:16px}.bl-rc p{margin:0;padding:9px 14px;border-radius:16px 16px 16px 4px;background:var(--soft);font-size:14px;line-height:1.4}
+.bl-of .plano:last-child{margin-bottom:0}.bl-de{display:flex;justify-content:space-between;gap:10px;margin:-3px 6px 12px;font-size:13px;color:var(--mut)}.bl-de b{color:#1f9d55;font-weight:700}
+.bl .plano{margin-bottom:10px}.bl .plano.dest .pl-nome{margin-top:0}.bl-bt .plano{margin:0}.cid{margin:6px 0 0;font-size:13px;color:var(--mut)}
+[data-bl]{cursor:pointer}[data-bl].bl-on{outline:3px solid var(--ac);outline-offset:3px;border-radius:22px}`;
+const SCRIPT_RELOGIO = `(function(){var l=[].slice.call(document.querySelectorAll('[data-fim]'));if(!l.length)return;function p(n){return n<10?'0'+n:''+n;}function t(){l.forEach(function(e){var s=Math.floor((Number(e.getAttribute('data-fim'))-Date.now())/1000);if(s<=0){e.style.display='none';return;}var v=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60],b=e.querySelectorAll('b');for(var i=0;i<4;i++)b[i].firstChild.nodeValue=p(v[i]);b[0].style.display=v[0]?'':'none';});}t();setInterval(t,1000);})();`;
+const idYoutube = (u) => { const m = String(u || '').trim().match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
+const FIXAS = ['perfil', 'planos', 'links', 'feed', 'midias', 'combo', 'faq'];
+// devolve o HTML do bloco livre ou '' quando está vazio/inválido (na prévia, um aviso no lugar)
+function blocoHtml(b, d, x) {
+  const t = (v, n) => String(v ?? '').trim().slice(0, n);
+  const vazio = (msg) => (x.preview ? `<div class="bl bl-c bl-cen"><p class="bl-tx">${esc(msg)}</p></div>` : '');
+  const cen = b.alin === 'centro' ? ' bl-cen' : '';
+  const linhas = (v, n, tam) => String(v ?? '').split('\n').map((l) => l.trim().slice(0, tam)).filter(Boolean).slice(0, n);
+  const botao = (nome, preco, attr, dest) => `<a class="plano${dest ? ' dest' : ''}" data-cta${attr} href="${esc(x.href)}"><span class="pl-nome">${esc(nome)}</span><b>${esc(preco)}</b></a>`;
+  if (b.t === 'capa') { const u = https(b.url); return u ? `<div class="bl bl-capa" style="background-image:url(&quot;${esc(u)}&quot;)"></div>` : vazio('Capa: envie uma imagem'); }
+  if (b.t === 'titulo') { const v = t(b.texto, 120), o = t(b.olho, 60); return v ? `<div class="bl${cen}">${o ? `<p class="bl-ol">${esc(o)}</p>` : ''}<h2 class="bl-tt ${['m', 'g', 'e'].includes(b.tam) ? b.tam : 'g'}">${esc(v)}</h2></div>` : vazio('Título: escreva o texto'); }
+  if (b.t === 'texto') { const v = t(b.texto, 1500); return v ? `<div class="bl${cen}"><p class="bl-tx">${esc(v)}</p></div>` : vazio('Texto: escreva o parágrafo'); }
+  if (b.t === 'espaco') return `<div style="height:${Math.min(120, Math.max(8, parseInt(b.altura, 10) || 28))}px"></div>`;
+  if (b.t === 'divisor') return '<hr class="bl bl-hr">';
+  if (b.t === 'aviso') { const v = t(b.texto, 140); return v ? `<div class="bl bl-av">${esc(v)}</div>` : vazio('Aviso: escreva o texto'); }
+  if (b.t === 'contador') {
+    const f = Date.parse(b.fim || '');
+    if (!Number.isFinite(f)) return vazio('Contador: escolha quando termina');
+    if (f <= Date.now()) return vazio('Contador: o prazo já passou, então ele não aparece na página');
+    return `<div class="bl bl-c bl-rl" data-fim="${f}"><p>${esc(t(b.texto, 60) || 'Termina em')}</p><div>${['dias', 'horas', 'min', 'seg'].map((n) => `<b>00<small>${n}</small></b>`).join('')}</div></div>`;
+  }
+  if (b.t === 'lista') { const it = linhas(b.itens, 12, 120), h = t(b.titulo, 60); return it.length ? `<div class="bl bl-c">${h ? `<h2>${esc(h)}</h2>` : ''}<ul class="bl-ls">${it.map((i) => `<li><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${esc(i)}</span></li>`).join('')}</ul></div>` : vazio('Lista: escreva os itens'); }
+  if (b.t === 'numeros') { const it = linhas(b.itens, 6, 60).map((l) => { const [n, ...q] = l.split('|'); return [n.trim(), q.join('|').trim()]; }).filter((q) => q[0]); return it.length ? `<div class="bl bl-c bl-nm">${it.map(([n, q]) => `<div><b>${esc(n)}</b><span>${esc(q)}</span></div>`).join('')}</div>` : vazio('Números: escreva os seus'); }
+  if (b.t === 'depoimento') { const v = t(b.texto, 400), a = t(b.autor, 60); return v ? `<div class="bl bl-c"><p class="bl-dp">“${esc(v)}”</p>${a ? `<p>${esc(a)}</p>` : ''}</div>` : vazio('Depoimento: escreva a frase'); }
+  if (b.t === 'imagem') { const u = https(b.url), l = t(b.legenda, 140); return u ? `<div class="bl"><img class="bl-img" src="${esc(u)}" alt="${esc(l)}" loading="lazy">${l ? `<p class="bl-leg">${esc(l)}</p>` : ''}</div>` : vazio('Imagem: envie uma foto'); }
+  if (b.t === 'galeria') { const f = (Array.isArray(b.fotos) ? b.fotos : []).map(https).filter(Boolean).slice(0, 12); return f.length ? `<div class="bl bl-gal">${f.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>` : vazio('Galeria: envie as fotos'); }
+  if (b.t === 'video') {
+    const id = idYoutube(b.url); if (!id) return vazio('Vídeo: cole um link do YouTube');
+    return x.preview ? `<div class="bl bl-vd" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M8 5v14l11-7z"/></svg></i></div>`
+      : `<div class="bl bl-vd"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="Vídeo" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+  }
+  if (b.t === 'botao') {
+    const v = t(b.texto, 40);
+    if (b.acao === 'link') { const u = https(b.url); return v && u ? `<div class="bl bl-bt"><a class="plano dest" href="${esc(x.preview ? '#' : u)}" target="_blank" rel="noopener noreferrer"><span class="pl-nome">${esc(v)}</span><b>→</b></a></div>` : vazio('Botão: escreva o texto e o endereço https://'); }
+    if (b.acao === 'bot') return `<div class="bl bl-bt"><a class="plano dest" data-cta href="${esc(x.bot)}"><span class="pl-nome">${esc(v || 'Entrar no Telegram')}</span><b>→</b></a></div>`;
+    const pl = (d.planos || []).find((q) => q.id === b.plano_id);
+    return pl ? `<div class="bl bl-bt">${botao(v || pl.rotulo || pl.name, brl(pl.price), ` data-plano="${esc(pl.id)}"`, true)}</div>` : vazio('Botão: escolha o plano');
+  }
+  if (b.t === 'ofertas') {
+    const it = (Array.isArray(b.itens) ? b.itens : []).map((i) => ({ ...i, pl: (d.planos || []).find((q) => q.id === (i && i.plano_id)) })).filter((i) => i.pl).slice(0, 8);
+    if (!it.length) return vazio('Ofertas: marque os planos');
+    const h = t(b.titulo, 60), rc = t(b.recado, 140), mi = t(b.miudo, 200);
+    return `<div class="bl bl-c bl-of">${h ? `<h2>${esc(h)}</h2>` : ''}${rc ? `<div class="bl-rc"><div class="av">${x.avatar}</div><p>${esc(rc)}</p></div>` : ''}${it.map((i, n) => {
+      const de = Number(String(i.de ?? '').replace(',', '.')) || 0, por = Number(i.pl.price), pct = de > por ? Math.round((1 - por / de) * 100) : 0;
+      return botao(t(i.nome, 60) || i.pl.rotulo || i.pl.name, brl(por), ` data-plano="${esc(i.pl.id)}"`, n === 0) + (de > por ? `<div class="bl-de"><span>Antes <s>${esc(brl(de))}</s></span>${pct ? `<b>Economize ${pct}%</b>` : ''}</div>` : '');
+    }).join('')}${mi ? `<p class="bl-leg">${esc(mi)}</p>` : ''}</div>`;
+  }
+  return '';
+}
+
 export function renderTela(d, op = {}) {
   const c = d.config || {};
   if (c.tipo === 'bio') return renderBio(d, op);
@@ -802,9 +876,18 @@ export function renderTela(d, op = {}) {
     ? '--bg:#f8f5f0;--card:#ffffff;--txt:#1a2233;--mut:#6b7385;--bor:rgba(26,34,51,.10);--soft:#efe8dd;--tela:#f3ede3'
     : '--bg:#07050d;--card:#100c1a;--txt:#ffffff;--mut:#a79fb8;--bor:rgba(255,255,255,.12);--soft:rgba(255,255,255,.06);--tela:#171126';
 
+  // Aparência avançada: só entra o que o dono mudou
+  const cx = est.cores || {}, hx = (v) => /^#[0-9a-fA-F]{6}$/.test(v || '');
+  const temaDono = [['bg', 'fundo'], ['card', 'cartao'], ['txt', 'texto'], ['mut', 'apoio']].filter(([, k]) => hx(cx[k])).map(([v, k]) => `;--${v}:${cx[k]}`).join('')
+    + (hx(cx.fundo) || hx(cx.cartao) || hx(cx.texto) ? ';--soft:color-mix(in srgb,var(--txt) 7%,var(--card));--tela:var(--soft)' : '');
+  const raio = est.cantos === undefined || est.cantos === null || est.cantos === '' ? null : Math.min(36, Math.max(0, parseInt(est.cantos, 10) || 0));
+  const larg = est.largura ? Math.min(720, Math.max(360, parseInt(est.largura, 10) || 480)) : null;
+  const FT_MARCA = FONTES_TELA[est.marcaFonte] || null;
+  const cssDono = `${hx(cx.botaoTexto) ? `.plano,.plano b,.plano .pl-nome{color:${cx.botaoTexto}}` : ''}${raio !== null ? `.cartao,.post,.abas,.sec,.bl-c,.bl-img,.bl-capa,.bl-vd{border-radius:${raio}px}` : ''}${larg ? `.pag{max-width:${larg}px}` : ''}${FT_MARCA ? `.barra{font-family:${FT_MARCA[0]},sans-serif}` : ''}${est.marcaPeso ? `.barra{font-weight:${[400, 500, 600, 700, 800].includes(Number(est.marcaPeso)) ? Number(est.marcaPeso) : 600}}` : ''}${est.marcaTam ? `.barra{font-size:${Math.min(34, Math.max(14, parseInt(est.marcaTam, 10) || 19))}px}` : ''}${est.marcaItalico === true ? '.barra{font-style:italic}' : ''}`;
+
   const css = `
 *{box-sizing:border-box}html,body{margin:0}
-body{${tema};--ac:${acento};background:var(--bg);color:var(--txt);font-family:${fonte[0]},Poppins,Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body{${tema}${temaDono};--ac:${acento};background:var(--bg);color:var(--txt);font-family:${fonte[0]},Poppins,Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .pag{max-width:480px;margin:0 auto;padding:0 0 40px}
 .redes{display:flex;gap:10px;margin:12px 0 0;flex-wrap:wrap}.redes a{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--txt);text-decoration:none;transition:transform .15s}.redes a:hover{transform:translateY(-1px)}
 .logo{max-height:34px;max-width:70%;object-fit:contain;display:inline-block;vertical-align:middle}
@@ -884,19 +967,60 @@ h2{margin:18px 0 8px;font-size:15px;font-weight:700}
   const titulo = esc(nome);
   const tituloAba = esc(String(c.tituloAba || '').trim().slice(0, 70)) || titulo;
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
+  const parte = {
+    perfil: `<div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
+<h1>${titulo}${p.verificado !== false ? '<span class="vf" title="Verificado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 1.8 3-.1 1 2.8 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-1 2.8-3-.1L12 22l-2.4-1.8-3 .1-1-2.8-2.4-1.8.9-2.9-.9-2.9 2.4-1.8 1-2.8 3 .1z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${String(p.cidade || '').trim() ? `<p class="cid">${esc(String(p.cidade).trim().slice(0, 60))}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? (est.degrade === true && String(p.bio).length > 120 ? `<input class="lm" type="checkbox" id="lm"><p class="bio cl">${esc(p.bio)}</p><label class="lm-b" for="lm">Ler mais</label>` : `<p class="bio">${esc(p.bio)}</p>`) : ''}`,
+    planos: `<h2 id="sec-planos">${esc(c.textos?.planos || 'Assinaturas')}</h2>${planos}${semPlanos}`,
+    links: `${links ? `<h2 id="sec-links">${esc(c.textos?.links || 'Links')}</h2>${links}` : ''}`,
+    feed: `${cont.mostrar ? `<div class="abas" id="sec-abas"><div class="aba on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 19h4"/></svg>${inteiro(cont.fotos)} Postagens</div><div class="aba"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="m3 9 18-3M7.5 4.8 9 8M13 3.8 14.5 7"/><path d="m10.5 13 4.5 2.5-4.5 2.5z"/></svg>${inteiro(cont.videos)} Mídias</div></div>
+<div class="post" id="sec-post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
+${travaHtml}</div>` : ''}`,
+    midias: ex.midias, combo: ex.combo, faq: ex.faq,
+  };
+  const rodapeHtml = `${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}`;
+  const blocos = Array.isArray(c.blocos) && c.blocos.length ? c.blocos.filter((x) => x && typeof x === 'object' && !x.off).slice(0, 60) : null;
+  let meio;
+  if (!blocos) {
+    meio = `<div class="cartao"><div class="ban"></div><div class="corpo">${parte.perfil}
+${parte.planos}
+${parte.links}
+${rodapeHtml}</div></div>
+${parte.feed}
+${ex.midias}${ex.combo}${ex.faq}`;
+  } else {
+    // perfil, planos e links seguidos ficam no mesmo cartão; separados, cada um ganha o seu
+    const feitos = new Set(), saida = [];
+    let cartao = null;
+    const sel = op.foco === 'blocos' ? op.bloco : null;
+    const marca = (id) => (preview ? ` data-bl="${esc(id)}"${sel === id ? ' class="bl-on"' : ''}` : '');
+    const fecha = () => { if (cartao) { saida.push(cartao); cartao = null; } };
+    const cxBloco = { preview, href, bot: preview ? '#' : ctaUrl(d, op), avatar: foto ? `<img src="${esc(foto)}" alt="">` : inicial };
+    for (const b of blocos) {
+      const fixa = FIXAS.includes(b.t);
+      if (fixa) { if (feitos.has(b.t)) continue; feitos.add(b.t); }
+      const id = fixa ? b.t : String(b.id || '');
+      if (['perfil', 'planos', 'links'].includes(b.t)) {
+        const h = parte[b.t]; if (!h.trim()) continue;
+        if (b.t === 'perfil') { fecha(); cartao = { ban: true, h: '' }; }
+        if (!cartao) cartao = { ban: false, h: '' };
+        cartao.h += `<div${marca(id)}>${h}</div>`;
+        continue;
+      }
+      const h = fixa ? parte[b.t] : blocoHtml(b, d, cxBloco);
+      if (!h) continue;
+      fecha(); saida.push(preview ? `<div${marca(id)}>${h}</div>` : h);
+    }
+    fecha();
+    const ult = saida.map((x) => typeof x === 'object').lastIndexOf(true);
+    meio = saida.map((x, n) => (typeof x === 'object' ? `<div class="cartao">${x.ban ? '<div class="ban"></div>' : ''}<div class="corpo">${x.h}${n === ult ? rodapeHtml : ''}</div></div>` : x)).join('\n') + (ult < 0 ? rodapeHtml : '')
+      + (blocos.some((x) => x.t === 'contador') ? `<script>${SCRIPT_RELOGIO}</script>` : '')
+      + (preview && op.foco === 'blocos' ? `<script>document.addEventListener('click',function(e){var x=e.target.closest('[data-bl]');e.preventDefault();e.stopPropagation();if(x)parent.postMessage({telaBloco:x.getAttribute('data-bl')},'*');},true);(function(){var x=document.querySelector('.bl-on');if(x)x.scrollIntoView({block:'center'});})();</script>` : '');
+  }
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${tituloAba}</title><meta property="og:title" content="${titulo}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
-${fonte[1] ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=${fonte[1]}&display=swap" rel="stylesheet">` : ''}<meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_BASE_EXTRA}${est.degrade === true ? CSS_DEGRADE : ''}${CSS_CK}${ex.css}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}</style></head>
+${fonte[1] ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=${fonte[1]}&display=swap" rel="stylesheet">` : ''}${FT_MARCA && FT_MARCA[1] && FT_MARCA[1] !== fonte[1] ? `<link href="https://fonts.googleapis.com/css2?family=${FT_MARCA[1]}&display=swap" rel="stylesheet">` : ''}<meta name="robots" content="index,follow"><meta name="theme-color" content="${claro ? '#f4f2f8' : '#07050d'}"><style>${css}${CSS_BASE_EXTRA}${est.degrade === true ? CSS_DEGRADE : ''}${CSS_CK}${ex.css}${c.popup && c.popup.ativo === true ? CSS_POPUP : ''}${blocos ? CSS_BLOCOS : ''}.cid{margin:6px 0 0;font-size:13px;color:var(--mut)}${cssDono}</style></head>
 <body><div class="pag"><div class="barra">${logo ? `<img class="logo" src="${esc(logo)}" alt="${titulo}">` : esc(String(p.marca || '').trim().slice(0, 40) || nome)}</div>
-<div class="cartao"><div class="ban"></div><div class="corpo"><div class="topo"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div class="cts">${contadores}</div></div>
-<h1>${titulo}${p.verificado !== false ? '<span class="vf" title="Verificado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 1.8 3-.1 1 2.8 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-1 2.8-3-.1L12 22l-2.4-1.8-3 .1-1-2.8-2.4-1.8.9-2.9-.9-2.9 2.4-1.8 1-2.8 3 .1z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}${p.bio ? (est.degrade === true && String(p.bio).length > 120 ? `<input class="lm" type="checkbox" id="lm"><p class="bio cl">${esc(p.bio)}</p><label class="lm-b" for="lm">Ler mais</label>` : `<p class="bio">${esc(p.bio)}</p>`) : ''}
-<h2 id="sec-planos">${esc(c.textos?.planos || 'Assinaturas')}</h2>${planos}${semPlanos}
-${links ? `<h2 id="sec-links">${esc(c.textos?.links || 'Links')}</h2>${links}` : ''}
-${c.rodape ? `<p class="rod">${esc(c.rodape)}</p>` : ''}</div></div>
-${cont.mostrar ? `<div class="abas" id="sec-abas"><div class="aba on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 19h4"/></svg>${inteiro(cont.fotos)} Postagens</div><div class="aba"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="m3 9 18-3M7.5 4.8 9 8M13 3.8 14.5 7"/><path d="m10.5 13 4.5 2.5-4.5 2.5z"/></svg>${inteiro(cont.videos)} Mídias</div></div>
-<div class="post" id="sec-post"><div class="post-top"><div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : inicial}</div><div>${titulo}${usuario ? `<small>@${esc(usuario)}</small>` : ''}</div><i>&#8942;</i></div>
-${travaHtml}</div>` : ''}
-${ex.midias}${ex.combo}${ex.faq}
+${meio}
 <p class="by">Feito com FalconBot</p></div>${modalCk}${popupHtml(c, d, op)}${focoCk}${abreOferta}${scripts}</body></html>`;
   // modo link: os botões dos planos viram links comuns (o clique conta no pixel e vai para o endereço do dono)
   return linkAcao ? html.replace(/\sdata-plano="[^"]*"/g, '') : html;
