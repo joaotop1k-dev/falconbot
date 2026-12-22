@@ -5522,7 +5522,7 @@ async function duplicateFlow(id){
   const sourceVersionId = original.published_version_id || original.draft_version_id;
 
   const { data: newFlow } = await sb.from('flows')
-    .insert({ bot_id: original.bot_id, name: `${original.name} (cópia)`, mode: original.mode, status:'paused', welcome_message: original.welcome_message })
+    .insert({ owner_id: original.owner_id, bot_id: original.bot_id, name: `${original.name} (cópia)`, mode: original.mode, status:'paused', welcome_message: original.welcome_message })
     .select().single();
   const { data: newVersion } = await sb.from('flow_versions')
     .insert({ flow_id: newFlow.id, version_number: 1, status:'draft' }).select().single();
