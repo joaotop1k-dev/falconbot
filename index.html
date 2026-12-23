@@ -2613,6 +2613,12 @@ html #app-root .nav-item > svg, html #app-root .nav-item > .nav-label{transition
 /* passar o mouse (ou tocar) leva a aba para o lado: o cartão anda e o texto anda um pouco mais. No menu recolhido só sobra o ícone, então fica parado */
 @media (prefers-reduced-motion:no-preference){
 html body #app-root #sidebar:not(.collapsed) #nav{padding-right:8px;margin-right:-8px}
+/* menu encolhido: ícones centrados sem cortar a borda da aba ativa; o nome do grupo vira um traço */
+html body #app-root #sidebar.collapsed #nav{margin-inline:-11px;padding-inline:0;align-items:center}
+html body #app-root #sidebar.collapsed #nav .nav-item{width:46px !important;margin:3px 0 !important;padding:0 !important;justify-content:center !important;gap:0 !important}
+html body #app-root #sidebar.collapsed .nav-grupo{width:24px;height:1px;min-height:0;margin:9px 0 !important;padding:0 !important;overflow:hidden;font-size:0 !important;color:transparent !important;background:color-mix(in srgb,var(--signal) 35%,transparent)}
+html body #app-root #sidebar.collapsed .nav-grupo::before, html body #app-root #sidebar.collapsed .nav-grupo::after{content:none !important}
+html body #app-root #sidebar.collapsed .nav-grupo:first-child{display:none}
 html #app-root #sidebar{touch-action:pan-y;user-select:none;-webkit-user-select:none;overscroll-behavior-x:none}
 html #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:active,:focus-visible){transform:translateX(7px)}
 html #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:active,:focus-visible) > .nav-label{transform:translateX(5px)}
