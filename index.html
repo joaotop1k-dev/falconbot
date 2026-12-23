@@ -292,6 +292,17 @@
   @media (prefers-reduced-motion:no-preference){ .imp-gira{ animation:impGira 1s linear infinite } }
   @keyframes impGira{ to{ transform:rotate(360deg) } }
   @media (max-width:560px){ .imp-topo, .imp-corpo, .imp-pe{ padding-inline:16px } .imp-pe .btn{ flex:1 1 auto; justify-content:center } }
+  /* ---------- Modelos de fluxo ---------- */
+  .modal-backdrop > .imp.mod{ max-width:760px }
+  .mod-bot{ display:grid; gap:6px } .mod-bot label{ font-size:12.5px; font-weight:550; color:var(--text-dim) } .mod-bot select{ width:100%; max-width:340px }
+  .mod-lista{ display:grid; border:1px solid var(--border); border-radius:12px; background:var(--surface); overflow:hidden }
+  .mod-item{ display:flex; align-items:center; gap:16px; padding:16px 18px } .mod-item + .mod-item{ border-top:1px solid var(--border-soft) }
+  .mod-ic{ flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:10px; background:var(--signal-dim); color:var(--signal) } .mod-ic svg{ width:19px; height:19px }
+  .mod-txt{ flex:1; min-width:0 } .mod-txt h3{ font-size:15px; font-weight:650; color:var(--text) } .mod-txt > p{ margin-top:2px; font-size:13px; line-height:1.45; color:var(--text-dim) }
+  .mod-passos{ list-style:none; margin:9px 0 0; padding:0; display:flex; flex-wrap:wrap; row-gap:5px; font-size:12px; color:var(--text-dim) }
+  .mod-passos li{ display:flex; align-items:center } .mod-passos li + li::before{ content:""; width:14px; height:1.5px; margin:0 7px; background:var(--signal); opacity:.7 }
+  .mod-item .btn{ flex:none }
+  @media (max-width:640px){ .mod-item{ flex-wrap:wrap; align-items:flex-start; gap:12px } .mod-txt{ flex:1 1 calc(100% - 60px) } .mod-item .btn{ width:100%; justify-content:center } .mod-bot select{ max-width:none } }
   /* ---------- Integrações ---------- */
   .integ-abas{ display:flex; gap:2px; border-bottom:2px solid var(--border-soft); margin-bottom:20px }
   /* No celular as 3 abas (Gateway/Webhooks/Trackeamento) somam ~399px e
@@ -5865,11 +5876,14 @@ function pageFlows(){
     <div class="space-y-6 fade-in">
       ${pageHeader('git-branch', 'Meus Fluxos', vendoTodos
               ? `Automações que realmente executam no Telegram — ${STATE.flows.length} funil(is) em ${STATE.bots.length} bot(s)`
-              : `Mostrando só os funis de <strong>${esc(botDoFiltro?.name || '')}</strong>. Outros bots podem ter funis próprios.`, `<div class="flex items-center gap-2">
+              : `Mostrando só os funis de <strong>${esc(botDoFiltro?.name || '')}</strong>. Outros bots podem ter funis próprios.`, `<div class="flex flex-wrap items-center gap-2">
           <select class="w-56" onchange="STATE.flowBotFilter=this.value; loadFlows(this.value).then(render)">
             <option value="todos" ${vendoTodos?'selected':''}>Todos os bots</option>
             ${STATE.bots.map(b=>`<option value="${b.id}" ${STATE.flowBotFilter===b.id?'selected':''}>${esc(b.name)}</option>`).join('')}
           </select>
+          <button class="btn btn-ghost" ${STATE.bots.length===0?'disabled':''} onclick="abrirModelos()">
+            <i data-lucide="layout-template" style="width:15px;height:15px"></i> Modelos
+          </button>
           <button class="btn btn-ghost" ${STATE.bots.length===0?'disabled':''} onclick="abrirImportar()">
             <i data-lucide="upload" style="width:15px;height:15px"></i> Importar
           </button>
@@ -6179,7 +6193,7 @@ function impDaShark(f){
       nodes.push({ node_key:chave, type:tipo, config:{ text:impPuro(q.message), midias:midias(q.midias), atraso_min:espera, desconto_pct:pct, plan_id:alvo[0] || planos[0]?.ref || null,
         accept_label:impTxt(q.acceptButtonText, 60).trim() || null, decline_label:impTxt(q.declineButtonText, 60).trim() || null, esconder_recusar:q.hideDeclineButton === true, prazo_min:0, apagar_min:null } });
     });
-    if(tipo === 'downsell' && seqs.length) avisos.add('Na Shark o downsell sai por tempo para quem não comprou. Aqui ele aparece para quem recusa a oferta anterior.');
+    if(seqs.length) avisos.add('Upsell e downsell chegam montados, mas o bot ainda não envia as ofertas que ficam depois dos planos. Por enquanto, use as ofertas das Telas.');
   }
   nodes.forEach((n, i) => { n.sort_order ??= i + 1; n.position_x = 40; n.position_y = i * 120; });
   const edges = nodes.slice(1).map((n, i) => ({ source_node_key:nodes[i].node_key, target_node_key:n.node_key, branch_label:null }));
@@ -6461,6 +6475,89 @@ async function planosSemGrupo(flowId){
 async function podeAtivarFluxo(flowId){
   const sem = await planosSemGrupo(flowId).catch(() => []);
   return !sem.length || confirm(`${sem.length === 1 ? 'O plano "' + sem[0] + '" está' : sem.length + ' planos deste fluxo estão'} sem grupo.\n\nQuem pagar não recebe o acesso sozinho. Ativar mesmo assim?`);
+}
+
+/* ==================================================================
+   BIBLIOTECA DE MODELOS: funis prontos para editar. Só entram aqui
+   modelos feitos com etapas que o bot executa de verdade.
+   A primeira mensagem usa a chave 'boas_vindas', que o Ativar exige.
+   ================================================================== */
+const MODELOS_FLUXO = (() => {
+  const msg = (k, text) => ({ node_key:k, type:'message', config:{ __modulo:'texto', text, midias:[] } });
+  const planos = text => ({ node_key:'planos', type:'payment', config:{ __modulo:'pix', plan_ids:[], text, midias:[] } });
+  const start = { node_key:'start', type:'start', config:{} };
+  const L = (de, para, ramo) => ({ source_node_key:de, target_node_key:para, branch_label:ramo || null });
+  const em = (n, c, l = 1) => ({ ...n, position_x:120 + l * 130, position_y:40 + c * 130 });
+  return [
+    { id:'direta', nome:'Venda direta', icone:'zap', mode:'basic', para:'Quem já chega decidido, vindo de anúncio ou do seu canal.',
+      passos:['Boas-vindas', 'Planos'],
+      nodes:[ start, { node_key:'boas_vindas', type:'message', config:{ text:'Oi, {nome}! Que bom te ver por aqui. 👋\n\nO acesso sai automático, direto neste chat, assim que o pagamento é confirmado.', midias:[], buttons:[], redirects:[], cta:null, apagar_min:null } },
+        { node_key:'planos', type:'plan', config:{ plan_ids:[], text:'Qual plano combina com você?' } } ],
+      edges:[ L('start', 'boas_vindas'), L('boas_vindas', 'planos') ] },
+    { id:'aquecimento', nome:'Aquecimento antes do preço', icone:'flame', mode:'advanced', para:'Quem ainda não conhece você e precisa entender antes de ver o valor.',
+      passos:['Boas-vindas', 'Digitando', 'Como funciona', 'Pausa de 20 s', 'Planos'],
+      nodes:[ em(start, 0), em(msg('boas_vindas', '{saudacao}, {nome}! 👋\n\nAntes de falar de valores, deixa eu te mostrar como funciona. É rapidinho.'), 1),
+        em({ node_key:'digitando', type:'typing', config:{ __modulo:'digitando', acao:'typing', segundos:4 } }, 2),
+        em(msg('como_funciona', '1️⃣ Você escolhe um plano\n2️⃣ Paga pelo PIX aqui mesmo\n3️⃣ O acesso chega neste chat, sem esperar ninguém\n\nQualquer dúvida, é só chamar.'), 3),
+        em({ node_key:'pausa', type:'delay', config:{ __modulo:'pausa', seconds:20 } }, 4), em(planos('Pronto para entrar? Escolha seu plano:'), 5) ],
+      edges:[ L('start', 'boas_vindas'), L('boas_vindas', 'digitando'), L('digitando', 'como_funciona'), L('como_funciona', 'pausa'), L('pausa', 'planos') ] },
+    { id:'conversa', nome:'Conversa com nome', icone:'message-circle-question', mode:'advanced', para:'Atendimento mais próximo: o bot pergunta o nome e usa na conversa.',
+      passos:['Boas-vindas', 'Pergunta o nome', 'Resposta pessoal', 'Planos'],
+      nodes:[ em(start, 0), em(msg('boas_vindas', 'Oi! Que bom que você chegou. 😊'), 1),
+        em({ node_key:'pergunta', type:'capture', config:{ __modulo:'input', text:'Como posso te chamar?', key:'apelido', validacao:'texto', max_tentativas:3, erro_msg:'Me diz só o seu nome, por favor.', timeout_min:0 } }, 2),
+        em(msg('resposta', 'Prazer, {apelido}!\n\nSeparei as opções de acesso para você. O pagamento é por PIX e a liberação é automática.'), 3), em(planos('{apelido}, qual plano faz mais sentido para você?'), 4) ],
+      edges:[ L('start', 'boas_vindas'), L('boas_vindas', 'pergunta'), L('pergunta', 'resposta'), L('resposta', 'planos') ] },
+    { id:'assinante', nome:'Separar quem já é cliente', icone:'user-check', mode:'advanced', para:'Canais com assinantes: quem já paga não recebe a oferta de novo.',
+      passos:['Já é assinante?', 'Sim: aviso', 'Não: boas-vindas', 'Planos'],
+      nodes:[ em(start, 0), em({ node_key:'ja_cliente', type:'condition', config:{ __modulo:'condicao', check:'subscription_active' } }, 1),
+        em(msg('cliente_ativo', 'Oi de novo, {nome}! 💙\n\nSua assinatura está ativa. Se perdeu o link de acesso, fale com o suporte.'), 2, 0),
+        em(msg('boas_vindas', 'Oi, {nome}! 👋\n\nPara entrar, é só escolher um plano e pagar pelo PIX. O acesso chega aqui no chat.'), 2, 2), em(planos('Escolha seu plano:'), 3, 2) ],
+      edges:[ L('start', 'ja_cliente'), L('ja_cliente', 'cliente_ativo', 'sim'), L('ja_cliente', 'boas_vindas', 'nao'), L('boas_vindas', 'planos') ] },
+    { id:'teste', nome:'Teste de duas mensagens', icone:'split', mode:'advanced', para:'Descobrir qual abertura funciona melhor: metade recebe a A, metade a B.',
+      passos:['Divide meio a meio', 'Mensagem A ou B', 'Planos'],
+      nodes:[ em(start, 0), em({ node_key:'divide', type:'ab_split', config:{ __modulo:'ab', peso_a:50, peso_b:50 } }, 1),
+        em(msg('boas_vindas', 'Oi, {nome}! 👋\n\nPagamento por PIX e acesso liberado na hora, aqui mesmo no chat.'), 2, 0),
+        em(msg('mensagem_b', '{saudacao}, {nome}!\n\nFalta só um passo para o seu acesso: escolher o plano. O resto é automático.'), 2, 2), em(planos('Escolha seu plano:'), 3) ],
+      edges:[ L('start', 'divide'), L('divide', 'boas_vindas', 'a'), L('divide', 'mensagem_b', 'b'), L('boas_vindas', 'planos'), L('mensagem_b', 'planos') ] },
+  ].map(m => ({ ...m, nodes:m.nodes.map((n, i) => ({ position_x:40, position_y:i * 120, ...n, sort_order:i + 1 })) }));
+})();
+function abrirModelos(){
+  if(!STATE.bots.length){ toast('Conecte um bot primeiro para usar um modelo', 'warn'); return; }
+  openModal('modelosFluxo', { botId: STATE.flowBotFilter && STATE.flowBotFilter !== 'todos' ? STATE.flowBotFilter : STATE.bots[0].id });
+}
+function modalModelos(){
+  const nPlanos = (STATE.plans || []).filter(p => p.botId === modal.botId && p.status === 'active').length;
+  return `
+    <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this && !modal.criando) closeModal()" onkeydown="if(event.key==='Escape' && !modal.criando) closeModal()">
+      <div class="imp mod surface-2 rounded-xl" role="dialog" aria-modal="true" aria-labelledby="mod-titulo">
+        <div class="imp-topo"><div><h2 id="mod-titulo">Modelos de fluxo</h2><p>Escolha um, troque os textos e ative. Ele entra pausado.</p></div>
+          <button type="button" class="imp-x" aria-label="Fechar" onclick="closeModal()"><i data-lucide="x"></i></button></div>
+        <div class="imp-corpo modal-rola">
+          <div class="mod-bot"><label for="mod-bot">Bot que recebe</label>
+            <select id="mod-bot" onchange="modal.botId=this.value; render()">${STATE.bots.map(b => `<option value="${b.id}" ${b.id === modal.botId ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+            <p class="${nPlanos ? 'imp-nota' : 'imp-alerta'}">${nPlanos ? (nPlanos === 1 ? 'O plano ativo dele já entra no modelo.' : `Os ${Math.min(10, nPlanos)} planos ativos dele já entram no modelo.`) : 'Este bot ainda não tem plano ativo. Crie um em Planos antes de ativar o fluxo.'}</p></div>
+          <div class="mod-lista">${MODELOS_FLUXO.map(m => `
+            <article class="mod-item">
+              <span class="mod-ic"><i data-lucide="${m.icone}"></i></span>
+              <div class="mod-txt"><h3>${m.nome}</h3><p>${m.para}</p>
+                <ol class="mod-passos" aria-label="Etapas">${m.passos.map(p => `<li>${p}</li>`).join('')}</ol></div>
+              <button type="button" class="btn btn-ghost" ${modal.criando ? 'disabled' : ''} onclick="usarModelo('${m.id}')">${modal.criando === m.id ? 'Criando…' : 'Usar modelo'}</button>
+            </article>`).join('')}</div>
+        </div>
+      </div>
+    </div>`;
+}
+async function usarModelo(id){
+  const m = MODELOS_FLUXO.find(x => x.id === id); if(!m || !modal || modal.criando) return;
+  const bot_id = modal.botId; modal.criando = id; render();
+  const ids = (STATE.plans || []).filter(p => p.botId === bot_id && p.status === 'active').slice(0, 10).map(p => p.id);
+  const nodes = m.nodes.map(n => Array.isArray(n.config.plan_ids) ? { ...n, config:{ ...n.config, plan_ids:ids } } : n);
+  const { data, error } = await sb.rpc('criar_fluxo', { p_bot_id:bot_id, p_nome:m.nome, p_modo:m.mode, p_definicao:{ nodes, edges:m.edges } });
+  if(error || !data?.ok){ console.error(error); if(modal) modal.criando = null; render(); toast('Não consegui criar o fluxo', 'danger'); return; }
+  toast(ids.length ? `"${m.nome}" criado, pausado. Troque os textos e ative.` : `"${m.nome}" criado. Falta criar um plano para este bot.`, ids.length ? 'ok' : 'warn');
+  await registrarLog('bot', `Fluxo "${m.nome}" criado de um modelo`);
+  closeModal(); STATE.flowBotFilter = bot_id;
+  await loadFlows(bot_id); await openFlowEditor(data.flow_id);
 }
 
 async function submitTestFlow(form){
@@ -16994,6 +17091,7 @@ function renderModal(){
   if(!modal) return '';
 
   if(modal.type === 'importarFluxo') return modalImportar();
+  if(modal.type === 'modelosFluxo') return modalModelos();
   if(modal.type === 'grupoWhats'){
     const item = (ic, t, d) => `<li><i data-lucide="${ic}"></i><span><b>${t}</b>${d}</span></li>`;
     return `
@@ -17710,6 +17808,7 @@ function renderModal(){
               <option value="advanced">Avançado (nós completos)</option>
             </select>
           </div>
+          ${STATE.templates.length ? `
           <div>
             <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Começar de um modelo</label>
             <select name="template_id" class="w-full" onchange="mostrarDescricaoTemplate(this.value)">
@@ -17720,6 +17819,8 @@ function renderModal(){
               Escolha um modelo para já vir com as mensagens e a estrutura montadas. Você edita tudo depois.
             </p>
           </div>
+          ` : `<input type="hidden" name="template_id" value="" />
+          <button type="button" class="btn btn-ghost w-full" style="justify-content:center" onclick="closeModal(); abrirModelos()"><i data-lucide="layout-template" style="width:15px;height:15px"></i> Começar de um modelo pronto</button>`}
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
