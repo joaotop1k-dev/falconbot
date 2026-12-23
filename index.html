@@ -6558,6 +6558,8 @@ async function usarModelo(id){
   await registrarLog('bot', `Fluxo "${m.nome}" criado de um modelo`);
   closeModal(); STATE.flowBotFilter = bot_id;
   await loadFlows(bot_id); await openFlowEditor(data.flow_id);
+  // a altura de cada cartão só existe depois de desenhado: espaça as etapas com o mesmo botão "Arrumar"
+  if(m.mode === 'advanced') setTimeout(() => { if(ed()?.flowId === data.flow_id && cardsSobrepostos()) arrumarDesenho(); }, 450);
 }
 
 async function submitTestFlow(form){
