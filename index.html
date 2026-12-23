@@ -616,6 +616,8 @@
   #main .surface{max-width:100%}
   @keyframes toastIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
   .toast{animation:toastIn .2s ease}
+  /* os avisos ficam fora do #app-root e pegavam o fundo claro: aqui seguem o tema escuro do painel */
+  html:not([data-theme="azul"]) .toast.surface-2{background:#0f1a33 !important;color:#eaf0ff !important;border:1px solid #2b4a86;--text:#fff;--text-dim:#b9c7e6;--border:#2b4a86;--border-strong:#47bfff}
   @keyframes finSwim{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 
   /* ---- tela de login (FalconBot) ---- */
@@ -2606,8 +2608,15 @@ html #app-root .btn{transition:transform .12s ease, background .15s ease, filter
 html #app-root .btn:hover{transform:translateY(-1px)}
 html #app-root .btn:active{transform:scale(.97)}
 html #app-root .btn-primary:hover{box-shadow:0 6px 18px rgba(246,139,60,.28) !important}
-html #app-root .nav-item{transition:background .15s ease, color .15s ease, transform .15s ease}
-html #app-root .nav-item:hover{transform:translateX(2px)}
+html #app-root .nav-item{transition:background .15s ease, color .15s ease, transform .22s cubic-bezier(.2,.9,.3,1.25) !important}
+html #app-root .nav-item > svg, html #app-root .nav-item > .nav-label{transition:transform .22s cubic-bezier(.2,.9,.3,1.25)}
+/* passar o mouse (ou tocar) leva a aba para o lado: o cartão anda e o texto anda um pouco mais. No menu recolhido só sobra o ícone, então fica parado */
+@media (prefers-reduced-motion:no-preference){
+html body #app-root #sidebar:not(.collapsed) #nav{padding-right:8px;margin-right:-8px}
+html #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:active,:focus-visible){transform:translateX(7px)}
+html #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:active,:focus-visible) > .nav-label{transform:translateX(5px)}
+html #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:active,:focus-visible) > svg{transform:translateX(2px) scale(1.12)}
+}
 html #app-root .tela-abas button{transition:background .15s ease, border-color .15s ease}
 html #app-root .modal-root > *{animation:subir .25s ease both}
 }
@@ -7717,6 +7726,12 @@ async function soltarModulo(ev){
 
 async function criarNoNoCanvas(mod, x, y){
   const e = ed();
+  // clique duplo ou dois arrastes seguidos: o segundo pegava o mesmo nome do primeiro, ainda não salvo, e o banco recusava
+  if(e._criandoNo) return;
+  e._criandoNo = true;
+  try{ await criarNoDeVerdade(e, mod, x, y); } finally{ e._criandoNo = false; }
+}
+async function criarNoDeVerdade(e, mod, x, y){
   if(!e.versaoId){ toast('Funil sem versão — abra e salve uma seção primeiro', 'danger'); return; }
 
   // node_key único e legível: o engine referencia nó por chave, não por id
