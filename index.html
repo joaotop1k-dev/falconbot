@@ -6267,9 +6267,11 @@ function modalImportar(){
   if(i.etapa === 'esperando') return casca('Importar fluxos', 'Buscando os fluxos na outra aba.', i.erro
       ? `<div class="imp-vazio"><i data-lucide="unplug"></i><b>${esc(i.erro)}</b><p>${esc(i.dica || 'Deixe a aba da Shark aberta e clique no favorito mais uma vez.')}</p></div>`
       : `<div class="imp-vazio"><i data-lucide="loader-circle" class="imp-gira"></i><b>${i.lendo ? 'Lendo o fluxo…' : 'Recebendo seus fluxos…'}</b><p>Leva alguns segundos. Não feche a aba da Shark.</p></div>`,
-      i.erro ? `<button type="button" class="btn btn-ghost" onclick="impVoltarLista()">${i.lista ? 'Voltar para a lista' : 'Ver o passo a passo'}</button>` : '');
+      i.erro ? (i.fechada ? `<button type="button" class="btn btn-ghost" onclick="STATE.imp.lista=null; impVoltarLista()">Ver o passo a passo</button>
+        <a class="btn btn-primary" href="https://sharkbot.com.br/fluxos" target="_blank" rel="noopener">Abrir a Shark</a>`
+        : `<button type="button" class="btn btn-ghost" onclick="impVoltarLista()">${i.lista ? 'Voltar para a lista' : 'Ver o passo a passo'}</button>`) : '');
 
-  if(i.etapa === 'lista') return casca('Qual fluxo você quer trazer?', 'Um por vez. No fim dá para voltar e trazer outro.', `
+  if(i.etapa === 'lista') return casca('Qual fluxo você quer trazer?', 'Um por vez. Deixe a aba da Shark aberta até terminar.', `
       <div class="imp-lista">${i.lista.map((x, k) => `<button type="button" class="imp-item ${x.bloqueado ? 'off' : ''}" ${x.bloqueado ? 'disabled' : ''} onclick="impLer(STATE.imp.lista[${k}].id)">
         <span><b>${esc(x.nome)}</b>${x.bloqueado || x.trazido ? `<small>${esc(x.bloqueado || 'Já importado')}</small>` : ''}</span>${x.bloqueado ? '' : '<i data-lucide="chevron-right"></i>'}</button>`).join('') || '<p class="imp-nota">Nenhum fluxo nessa conta da Shark.</p>'}</div>`,
       `<button type="button" class="btn btn-ghost" onclick="fecharImportar()">Cancelar</button>`);
@@ -6310,7 +6312,7 @@ function modalImportar(){
 function impProg(t){ if(STATE.imp) STATE.imp.prog = t; const el = document.getElementById('imp-prog'); if(el) el.textContent = t; }
 // baixa a mídia pela aba da outra plataforma (lá o arquivo é do próprio site) ou direto, se for do FalconBot
 function impBaixar(url){
-  if(_impPorta && IMP_ORIGENS.includes(new URL(url).origin)) return new Promise((ok, nao) => {
+  if(_impPorta && !_impPorta.win.closed && IMP_ORIGENS.includes(new URL(url).origin)) return new Promise((ok, nao) => {
     const id = Math.random().toString(36).slice(2);
     const t = setTimeout(() => { _impPedidos.delete(id); nao(new Error('demorou')); }, 90000);
     _impPedidos.set(id, d => { clearTimeout(t); d.erro || !(d.dados instanceof ArrayBuffer) ? nao(new Error('falhou')) : ok(new Blob([d.dados], { type:String(d.tipo || '').split(';')[0].trim() })); });
@@ -6383,6 +6385,7 @@ async function impUm(x, i, feitas){
 }
 async function impConfirmar(){
   const i = STATE.imp, sel = i.itens.filter(x => x.sel && !x.bloqueado); if(!sel.length) return;
+  if(i.lista && impAbaFechada() && sel.some(x => impMidias(x.pacote).length)){ impSemAba(i); return; }
   i.etapa = 'importando'; i.feitos = []; render();
   const feitas = new Map();
   for(const x of sel){
@@ -6422,14 +6425,20 @@ window.addEventListener('message', ev => {
 });
 // um fluxo por vez, só o que a pessoa escolheu: a Shark trava quem lê vários seguidos
 let _impEspera = null;
+const impAbaFechada = () => !_impPorta || _impPorta.win.closed;
+function impSemAba(i){ clearInterval(_impVigia); clearTimeout(_impEspera); Object.assign(i, { etapa:'esperando', lendo:'', fechada:true, erro:'A aba da Shark foi fechada.', dica:'É por ela que o fluxo e as mídias chegam. Abra de novo, clique no favorito e deixe a aba aberta até terminar.' }); render(); }
+let _impVigia = null;
 function impLer(id){
-  const i = STATE.imp; if(!i || !_impPorta) return;
+  const i = STATE.imp; if(!i) return;
+  if(impAbaFechada()){ impSemAba(i); return; }
+  clearInterval(_impVigia);
+  _impVigia = setInterval(() => { if(STATE.imp !== i || !i.lendo) clearInterval(_impVigia); else if(impAbaFechada()) impSemAba(i); }, 700);
   Object.assign(i, { etapa:'esperando', lendo:id, atual:id, erro:'', dica:'' }); render();
   _impPorta.win.postMessage({ falcon:'ler', id }, _impPorta.origem);
   clearTimeout(_impEspera);
-  _impEspera = setTimeout(() => { if(STATE.imp === i && i.lendo === id){ i.lendo = ''; i.erro = 'A aba da Shark não respondeu.'; i.dica = 'Volte nela e clique no favorito mais uma vez.'; render(); } }, 30000);
+  _impEspera = setTimeout(() => { if(STATE.imp === i && i.lendo === id){ i.lendo = ''; i.erro = 'A aba da Shark não respondeu.'; i.dica = 'Se você recarregou ou trocou de página lá, clique no favorito mais uma vez.'; render(); } }, 20000);
 }
-function impVoltarLista(){ const i = STATE.imp; if(!i) return; Object.assign(i, { etapa:i.lista ? 'lista' : 'origem', erro:'', dica:'', lendo:'', itens:[] }); render(); }
+function impVoltarLista(){ const i = STATE.imp; if(!i) return; Object.assign(i, { etapa:i.lista ? 'lista' : 'origem', fechada:false, erro:'', dica:'', lendo:'', itens:[] }); render(); }
 function impChegada(){
   try{ if(sessionStorage.getItem('falcon_importar') !== '1') return false; sessionStorage.removeItem('falcon_importar'); }catch(e){ return false; }
   go('flows'); abrirImportar(); if(!STATE.imp) return true;
