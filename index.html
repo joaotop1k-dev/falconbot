@@ -2324,7 +2324,9 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
   .tela-fone iframe{height:560px}
 }
 /* geolocalização (Dashboard) */
-.geo-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.geo-topo{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.geo-ctrl{display:flex;flex-wrap:wrap;gap:8px}
+.geo-grade{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:center}
 /* Aulas: capas e leitor no tema do painel */
 .aula-card{display:block;overflow:hidden;cursor:pointer;text-align:left;padding:0;transition:transform .18s,box-shadow .18s,border-color .18s}
 .aula-card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.35);border-color:var(--signal)}
@@ -2360,26 +2362,47 @@ html .modal-backdrop .modal-rola > p, html .modal-backdrop .modal-rola li{ overf
 /* tooltip animado dos gráficos e do mapa do Dashboard */
 #dash-tip{position:fixed;z-index:300;pointer-events:none;opacity:0;transform:translateY(8px) scale(.94);transition:opacity .16s ease,transform .18s cubic-bezier(.2,.8,.3,1);background:var(--surface-2);border:1px solid var(--border-strong,var(--border));border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:240px}
 #dash-tip.on{opacity:1;transform:none}
+html:not([data-theme="azul"]) #dash-tip{background:#0f1a33;color:#c3d0ea;border-color:#2b4a86}html:not([data-theme="azul"]) #dash-tip b{color:#fff}
 #dash-tip b{display:block;font-size:12.5px;margin-bottom:2px}
 .pt-linha{opacity:0;transition:opacity .15s}.pt-dot{transition:r .18s cubic-bezier(.2,.8,.3,1),opacity .15s}.pt-dot:not(.tem){opacity:0}
 .pt:hover .pt-linha{opacity:.55}.pt:hover .pt-dot{r:6;opacity:1}
-.geo-map path{transition:filter .15s,stroke-width .15s}.geo-map path:hover{filter:brightness(1.35);stroke-width:1.6}
-.geo-mapa-caixa{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
-.geo-map{width:100%;max-width:340px;height:auto}
-.geo-map path{fill:var(--c,var(--surface-3));stroke:var(--border);stroke-width:.7;stroke-linejoin:round;transition:fill .2s,stroke .15s;cursor:default}
-.geo-map path:hover{stroke:var(--signal);stroke-width:1.6}
-.geo-legenda{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-faint)}
-.geo-legenda i{display:block;width:70px;height:4px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--signal) 30%,var(--surface-3)),var(--signal))}
-.geo-lista{display:flex;flex-direction:column;gap:10px}
-.geo-item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline}
-.geo-nome{font-size:13px;font-weight:500;min-width:0}
+.geo-mapa-caixa{min-width:0}
+.geo-3d{position:relative;width:100%;height:clamp(320px,38vw,480px);overflow:hidden}
+.geo-map{position:absolute;inset:0;margin:auto;height:100%;max-width:100%}
+.geo-3d.pronto .geo-map{display:none}
+.geo-map path{fill:var(--c,var(--surface-3));stroke:var(--border);stroke-width:.7;stroke-linejoin:round;transition:fill .2s,stroke .15s;cursor:pointer}
+.geo-map path:hover,.geo-map path.sel{stroke:var(--signal);stroke-width:1.6}
+.geo-rot{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.geo-rot span{position:absolute;left:0;top:0;font-size:11px;font-weight:600;color:var(--text-dim);opacity:.75;text-shadow:0 1px 3px rgba(2,8,24,.7)}
+.geo-rot span.tem{color:#fff;opacity:1;font-weight:700}.geo-rot span.sel{font-size:14px}
+html[data-theme="azul"] .geo-rot span{text-shadow:none}
+.geo-ajuda{margin:4px 0 0;text-align:center;font-size:12px;line-height:1.5;color:var(--text-dim)}
+.geo-det{min-width:0}
+.geo-det h3{font-size:20px;font-weight:700;margin:10px 0 12px}.geo-det h4{font-size:12.5px;font-weight:600;color:var(--text-dim);margin:18px 0 9px}
+.geo-total{font-size:13.5px;color:var(--text-dim)}.geo-total b{display:block;font-size:30px;line-height:1.15;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.geo-aprov{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
+.geo-total + .geo-lista,.geo-aprov + .geo-lista{margin-top:14px}
+.geo-lista{display:flex;flex-direction:column;gap:3px}
+.geo-lista.geo-2col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:4px 28px}
+.geo-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:baseline;width:100%;padding:6px 8px;margin:0 -8px;border-radius:8px;text-align:left;font:inherit;color:inherit;box-sizing:content-box}
+.geo-2col .geo-item{box-sizing:border-box;width:auto;margin:0}
+button.geo-item{cursor:pointer;width:100%}button.geo-item:hover{background:var(--surface-3)}
+.geo-item:focus-visible,.geo-volta:focus-visible,.geo-mais:focus-visible,.geo-cids button:focus-visible,.geo-pe button:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
+.geo-nome{font-size:13px;font-weight:500;min-width:0;overflow-wrap:anywhere}
 .geo-nome b{display:inline-block;min-width:26px;color:var(--signal);font-weight:700}
-.geo-num{font-size:11.5px;color:var(--text-dim);text-align:right}
-.geo-num b{color:var(--text);font-weight:600}
+.geo-num{font-size:12.5px;color:var(--text-dim);text-align:right;font-variant-numeric:tabular-nums}
+.geo-num b{color:var(--text);font-weight:650}.geo-num i{font-style:normal;display:inline-block;min-width:34px}
 .geo-barra{grid-column:1/-1;display:block;height:4px;border-radius:99px;background:color-mix(in srgb,var(--signal) 12%,var(--border-soft));overflow:hidden}
 .geo-barra i{display:block;height:100%;border-radius:99px;background:var(--signal)}
-.geo-vazio{margin:0;text-align:center;font-size:13px;color:var(--text-dim);padding:28px 8px}
-@media (max-width:767px){.geo-grade{grid-template-columns:1fr}.geo-num{font-size:11px}}
+.geo-vazio{margin:0;text-align:center;font-size:13px;line-height:1.6;color:var(--text-dim);padding:28px 8px}.geo-vazio.esq{text-align:left;padding:4px 0}
+.geo-volta,.geo-mais,.geo-pe button{font-size:12.5px;font-weight:600;color:var(--signal)}.geo-volta{display:inline-flex;align-items:center;gap:6px;padding:6px 0}.geo-volta svg{width:14px;height:14px}
+.geo-mais{padding:9px 0 2px}.geo-volta:hover,.geo-mais:hover,.geo-pe button:hover{text-decoration:underline;text-underline-offset:3px}
+.geo-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;border-top:1px solid var(--border-soft)}
+.geo-nums div{padding:11px 0;border-bottom:1px solid var(--border-soft)}.geo-nums dt{font-size:12px;color:var(--text-dim)}.geo-nums dd{margin:1px 0 0;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}.geo-nums small{font-size:12px;color:var(--text-dim)}
+.geo-cids{display:flex;flex-wrap:wrap;gap:7px;margin:0}.geo-cids button{font-size:12.5px;padding:6px 11px;border:1px solid var(--border);border-radius:8px;color:var(--text-dim)}.geo-cids button:hover{border-color:var(--signal);color:var(--text)}.geo-cids b{color:var(--text);margin-left:3px}
+.geo-pe{margin-top:16px;padding-top:13px;border-top:1px solid var(--border-soft);display:grid;gap:4px;font-size:12px;line-height:1.55;color:var(--text-dim)}.geo-pe b{color:var(--text);font-weight:600}
+@media (max-width:900px){.geo-grade{grid-template-columns:1fr;gap:18px}}
+@media (max-width:767px){.geo-3d{height:78vw;max-height:380px}.geo-ctrl{width:100%}.geo-ctrl .seg{display:flex;width:100%}.geo-ctrl .seg button{flex:1 1 auto;padding-inline:6px;font-size:12px}}
 /* mapa de desistência do funil (Analytics) */
 .funil-resumo{margin:0 0 14px;padding:10px 14px;border-radius:12px;font-size:12.5px;line-height:1.5;color:var(--text-dim);background:color-mix(in srgb,var(--warn) 9%,transparent);border:1px solid color-mix(in srgb,var(--warn) 28%,var(--border))}
 .funil-resumo b{color:var(--text);font-weight:600}
@@ -4810,11 +4833,11 @@ function go(id){
     if(y < 8) y = ev.clientY + 18;
     t.style.left = Math.max(8, x) + 'px'; t.style.top = y + 'px';
   };
+  const escrever = (txt) => { const t = get(); t._txt = null; t.textContent = ''; String(txt).split('\n').forEach((l, i) => { const n = document.createElement(i === 0 ? 'b' : 'div'); n.textContent = l; t.appendChild(n); }); };
+  window.dashTip = { mostrar(txt, ev){ if(!tip || tip._txt !== txt){ escrever(txt); tip._txt = txt; } mover(ev); tip.classList.add('on'); }, esconder(){ if(tip){ tip.classList.remove('on'); tip._txt = null; } } };
   document.addEventListener('mouseover', ev => {
     const el = ev.target.closest && ev.target.closest('[data-tip]'); if(!el) return;
-    const t = get(); t.textContent = '';
-    String(el.getAttribute('data-tip')).split('\n').forEach((l, i) => { const n = document.createElement(i === 0 ? 'b' : 'div'); n.textContent = l; t.appendChild(n); });
-    mover(ev); t.classList.add('on');
+    escrever(el.getAttribute('data-tip')); mover(ev); get().classList.add('on');
   });
   document.addEventListener('mousemove', ev => { if(tip && tip.classList.contains('on')) mover(ev); });
   document.addEventListener('mouseout', ev => {
@@ -15265,80 +15288,139 @@ function bandeira(cod){
   if(!/^[A-Z]{2}$/.test(cod)) return '🌐';
   return String.fromCodePoint(...[...cod].map(c => 127397 + c.charCodeAt(0)));
 }
+/* ---- números do cartão de localização ----
+   Cliques vêm dos links do bot (redirect_clicks, já limitado pelo RLS aos bots da pessoa);
+   starts, vendas e receita vêm das funções geo_resumo e geo_cidades. */
+const GEO_MET = { cliques:['Cliques','clique','cliques'], starts:['Starts','start','starts'], vendas:['Vendas','venda','vendas'], receita:['Faturamento','',''] };
+const GEO_MAX_CLIQUES = 10000;
+async function loadGeoCliques(dias){
+  const desde = new Date(Date.now() - dias * 86400000).toISOString();
+  const pag = (n, contar) => {
+    let q = sb.from('redirect_clicks').select('pais,uf,cidade,redirect_links!inner(bot_id)', contar ? { count:'exact' } : undefined).gte('created_at', desde).order('created_at', { ascending:false }).range(n * 1000, n * 1000 + 999);
+    if(STATE.dashBot) q = q.eq('redirect_links.bot_id', STATE.dashBot);
+    return q;
+  };
+  const p0 = await pag(0, true);
+  if(p0.error) throw p0.error;
+  const total = p0.count || 0, resto = [];
+  for(let n = 1; n < Math.min(GEO_MAX_CLIQUES, total) / 1000; n++) resto.push(pag(n));
+  const outras = await Promise.all(resto);
+  return { linhas:[p0, ...outras].flatMap(r => r.data || []), total, cortado: total > GEO_MAX_CLIQUES };
+}
+let _geoVez = 0;
 async function loadGeo(){
-  const dias = { hoje:1, '7d':7, '30d':30 }[STATE.dashPeriodo] || 30;
-  const [{ data, error }, { data: cid, error: eCid }] = await Promise.all([
+  const vez = ++_geoVez, dias = { hoje:1, '7d':7, '30d':30 }[STATE.dashPeriodo] || 30;
+  const [{ data, error }, { data: cid, error: eCid }, cl] = await Promise.all([
     sb.rpc('geo_resumo', { p_dias: dias, p_bot: STATE.dashBot || null }),
     sb.rpc('geo_cidades', { p_dias: dias, p_bot: STATE.dashBot || null }),
+    loadGeoCliques(dias).catch(e => { console.error('[geo cliques]', e?.message || e); return null; }),
   ]);
+  if(vez !== _geoVez) return;   // trocou o período antes de chegar: vale o último pedido
   if(error) console.error('[geo_resumo]', error.message);
   if(eCid) console.error('[geo_cidades]', eCid.message);
-  // cidades por estado, da que mais tem starts para a que menos tem
-  const cidades = {};
-  (cid || []).forEach(c => { (cidades[c.uf] = cidades[c.uf] || []).push({ cidade:c.cidade, starts:Number(c.starts), vendas:Number(c.vendas), receita:Number(c.receita) }); });
-  STATE.geo = { rows: (data || []).map(r => ({ ...r, starts:Number(r.starts), vendas:Number(r.vendas), receita:Number(r.receita) })), cidades, erro: !!error, aba: STATE.geo?.aba || 'estados' };
+  const novo = () => ({ cliques:0, starts:0, vendas:0, receita:0 });
+  const ufs = {}, paises = {}, cid2 = {};
+  const soma = (o, k, x) => { const a = o[k] = o[k] || novo(); for(const m in x) a[m] += x[m]; };
+  const rows = (data || []).map(r => ({ ...r, starts:Number(r.starts), vendas:Number(r.vendas), receita:Number(r.receita) }));
+  rows.forEach(r => { if(!r.pais) return; const x = { starts:r.starts, vendas:r.vendas, receita:r.receita }; soma(paises, r.pais, x); if(r.pais === 'BR' && UF_NOME[r.uf]) soma(ufs, r.uf, x); });
+  (cid || []).forEach(c => { if(UF_NOME[c.uf]) soma(cid2[c.uf] = cid2[c.uf] || {}, c.cidade, { starts:Number(c.starts), vendas:Number(c.vendas), receita:Number(c.receita) }); });
+  (cl?.linhas || []).forEach(c => {
+    if(!c.pais) return; soma(paises, c.pais, { cliques:1 });
+    if(c.pais === 'BR' && UF_NOME[c.uf]){ soma(ufs, c.uf, { cliques:1 }); if(c.cidade) soma(cid2[c.uf] = cid2[c.uf] || {}, c.cidade, { cliques:1 }); }
+  });
+  const antes = STATE.geo || {};
+  STATE.geo = { rows, ufs, paises, cid:cid2, cortado:!!cl?.cortado, semCliques:!cl?.linhas?.length, erro:!!error, aba:antes.aba || 'estados', met:antes.met || null, sel:antes.sel || null, todos:!!antes.todos };
 }
-function setGeoAba(a){ STATE.geo = { ...(STATE.geo || { rows:[] }), aba:a }; render(); }
+const geoMet = () => STATE.geo?.met || (STATE.geo?.semCliques ? 'starts' : 'cliques');
+function geoPinta(){ const el = document.getElementById('geo-bloco'); if(!el) return; el.innerHTML = blocoGeo(); lucide.createIcons(); iniciarMapa3d(); }
+function setGeo(campo, v){ STATE.geo = { ...(STATE.geo || { rows:[] }), [campo]:v }; geoPinta(); }
+function geoEstado(uf){ setGeo('sel', STATE.geo?.sel === uf ? null : uf); }
+function geoValor(m, v){ return m === 'receita' ? mon(moeda(v)) : Number(v).toLocaleString('pt-BR'); }
+function geoTexto(m, v){ return m === 'receita' ? geoValor(m, v) : `${geoValor(m, v)} ${v === 1 ? GEO_MET[m][1] : GEO_MET[m][2]}`; }
+// de cada 100: só faz sentido com base suficiente; abaixo disso a porcentagem engana
+function geoTaxa(parte, base){ return base >= 5 ? Math.min(100, Math.round(parte / base * 100)) + '%' : null; }
+function geoDica(uf){
+  const r = STATE.geo?.ufs?.[uf];
+  if(!r) return `${UF_NOME[uf]} (${uf})\nSem dados no período`;
+  const cs = Object.entries(STATE.geo.cid?.[uf] || {}).sort((a, b) => b[1][geoMet()] - a[1][geoMet()] || b[1].cliques - a[1].cliques).slice(0, 2).map(c => c[0]);
+  return `${UF_NOME[uf]} (${uf})\n${geoTexto('cliques', r.cliques)}\n${geoTexto('starts', r.starts)}\n${geoTexto('vendas', r.vendas)}${r.receita ? '\n' + (STATE.dashOculto ? '•••' : moeda(r.receita)) : ''}${cs.length ? '\n' + cs.join(', ') : ''}`;
+}
+function geoLinhas(lista, m, total){
+  const max = Math.max(1e-9, ...lista.map(x => x.v));
+  return lista.map(x => `<${x.uf ? `button type="button" onclick="geoEstado('${x.uf}')"` : 'div'} class="geo-item">
+    <span class="geo-nome">${x.nome}</span><span class="geo-num"><b>${geoValor(m, x.v)}</b>${total ? ` <i>${Math.round(x.v / total * 100)}%</i>` : ''}</span>
+    <span class="geo-barra"><i style="width:${Math.max(2, Math.round(x.v / max * 100))}%"></i></span></${x.uf ? 'button' : 'div'}>`).join('');
+}
 function blocoGeo(){
-  const g = STATE.geo;
-  const aba = g?.aba || 'estados';
-  const rows = g?.rows || [];
-  const sem = rows.filter(r => !r.pais).reduce((t, r) => t + r.starts, 0);
-  const comLoc = rows.filter(r => r.pais);
+  const g = STATE.geo, aba = g?.aba || 'estados', m = geoMet();
+  const seg = (rot, itens, atual, campo) => `<div class="seg" role="group" aria-label="${rot}">${itens.map(([id, l]) => `<button type="button" class="${atual === id ? 'on' : ''}" aria-pressed="${atual === id}" onclick="setGeo('${campo}','${id}')">${l}</button>`).join('')}</div>`;
   const cabeca = `
-    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+    <div class="geo-topo">
       <div class="flex items-start gap-2.5">
         <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--violet);margin-top:3px"></i>
-        <div>
-          <h2 class="font-display text-[15px] font-semibold">Geolocalização</h2>
-          <p class="text-[12px] mt-0.5" style="color:var(--text-dim)">Starts e vendas por localização</p>
-        </div>
+        <div><h2 class="font-display text-[15px] font-semibold">Geolocalização</h2>
+          <p class="text-[12px] mt-0.5" style="color:var(--text-dim)">De onde vem quem clica, entra no bot e compra</p></div>
       </div>
-      <div class="seg" role="group" aria-label="Tipo de localização">
-        ${[['estados','Estados'],['paises','Países']].map(([id,l]) => `<button type="button" class="${aba===id?'on':''}" onclick="setGeoAba('${id}')">${l}</button>`).join('')}
-      </div>
+      <div class="geo-ctrl">${seg('O que mostrar', Object.entries(GEO_MET).map(([k, v]) => [k, v[0]]), m, 'met')}${seg('Tipo de localização', [['estados','Estados'],['paises','Países']], aba, 'aba')}</div>
     </div>`;
-  const aviso = sem ? `<p class="text-[11.5px] mt-3" style="color:var(--text-faint)">${sem} ${sem===1?'lead':'leads'} sem localização (abriram o bot sem passar por um link de rastreio).</p>` : '';
-  if(g === undefined) return `<div class="surface rounded-xl p-5">${cabeca}<p class="text-[13px]" style="color:var(--text-faint)">Carregando…</p></div>`;
+  if(g === undefined || !g.ufs) return `<div class="surface rounded-xl p-5">${cabeca}<p class="text-[13px]" style="color:var(--text-dim)">Carregando…</p></div>`;
 
-  if(aba === 'paises'){
-    const porPais = new Map();
-    comLoc.forEach(r => { const p = porPais.get(r.pais) || { pais:r.pais, starts:0, vendas:0, receita:0 }; p.starts += r.starts; p.vendas += r.vendas; p.receita += r.receita; porPais.set(r.pais, p); });
-    const lista = [...porPais.values()].sort((a,b) => b.starts - a.starts);
-    const max = Math.max(1, ...lista.map(x => x.starts));
-    return `<div class="surface rounded-xl p-5">${cabeca}${lista.length ? `
-      <div class="geo-lista">${lista.map(p => `
-        <div class="geo-item"><span class="geo-nome">${bandeira(p.pais)} ${esc(nomePais(p.pais))}</span>
-          <span class="geo-num"><b>${p.starts}</b> ${p.starts===1?'start':'starts'} · ${p.vendas} ${p.vendas===1?'venda':'vendas'}${p.receita ? ' · ' + mon(moeda(p.receita)) : ''}</span>
-          <span class="geo-barra"><i style="width:${Math.max(3, Math.round(p.starts / max * 100))}%"></i></span></div>`).join('')}</div>` : `
-      <p class="geo-vazio">Nenhum país identificado neste período</p>`}${aviso}</div>`;
+  const starts = g.rows.reduce((t, r) => t + r.starts, 0), sem = g.rows.filter(r => !r.pais).reduce((t, r) => t + r.starts, 0);
+  const pe = `<div class="geo-pe">
+    ${sem ? `<p><b>${sem} de ${starts} ${starts === 1 ? 'lead' : 'leads'} sem localização.</b> Entraram no bot sem passar por um link do FalconBot. <button type="button" onclick="go('rastreio')">Criar link no Rastreio</button></p>` : ''}
+    <p>A localização vem da internet da pessoa: o estado costuma acertar, a cidade pode errar, principalmente em 4G.${g.cortado ? ' Mapa feito com os 10 mil cliques mais recentes do período.' : ''}</p></div>`;
+  const fonte = aba === 'paises' ? g.paises : g.ufs;
+  const lista = Object.entries(fonte).map(([k, r]) => ({ k, r, v:r[m] })).filter(x => x.v > 0).sort((a, b) => b.v - a.v || b.r.cliques - a.r.cliques);
+  const total = lista.reduce((t, x) => t + x.v, 0);
+
+  if(aba === 'paises') return `<div class="surface rounded-xl p-5">${cabeca}${lista.length ? `
+    <div class="geo-lista geo-2col">${geoLinhas(lista.slice(0, 20).map(x => ({ v:x.v, nome:`${bandeira(x.k)} ${esc(nomePais(x.k))}` })), m, m === 'receita' && STATE.dashOculto ? 0 : total)}</div>` : `<p class="geo-vazio">Nenhum país com ${GEO_MET[m][0].toLowerCase()} neste período</p>`}${pe}</div>`;
+
+  const max = Math.max(1e-9, ...lista.map(x => x.v)), porUf = Object.fromEntries(lista.map(x => [x.k, x.v]));
+  const plano = Object.entries(BR_MAPA).map(([uf, d]) => { const v = porUf[uf]; return `<path d="${d}" data-tip="${esc(geoDica(uf))}" class="${g.sel === uf ? 'sel' : ''}" onclick="geoEstado('${uf}')" style="${v ? `--c:color-mix(in srgb, var(--signal) ${Math.round(30 + 70 * Math.sqrt(v / max))}%, var(--surface-3))` : ''}"></path>`; }).join('');
+  const mapa = `<div class="geo-mapa-caixa"><div class="geo-3d" id="geo-3d" role="img" aria-label="Mapa do Brasil em 3D com ${GEO_MET[m][0].toLowerCase()} por estado. Os mesmos números estão na lista ao lado."><svg class="geo-map" viewBox="${BR_MAPA_VB}" aria-hidden="true">${plano}</svg></div>
+    <p class="geo-ajuda">Quanto mais alto, mais ${m === 'receita' ? 'faturamento' : GEO_MET[m][2]}. Arraste para girar, toque num estado para ver as cidades.</p></div>`;
+
+  let lado;
+  if(g.sel){
+    const uf = g.sel, r = g.ufs[uf] || { cliques:0, starts:0, vendas:0, receita:0 };
+    const cs = Object.entries(g.cid?.[uf] || {}).map(([nome, x]) => ({ nome:esc(nome), v:x[m] })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 8);
+    const t1 = geoTaxa(r.starts, r.cliques), t2 = geoTaxa(r.vendas, r.starts);
+    lado = `<div class="geo-det"><button type="button" class="geo-volta" onclick="setGeo('sel',null)"><i data-lucide="arrow-left"></i> Todos os estados</button>
+      <h3>${UF_NOME[uf]}</h3>
+      <dl class="geo-nums"><div><dt>Cliques</dt><dd>${geoValor('cliques', r.cliques)}</dd></div><div><dt>Starts</dt><dd>${geoValor('starts', r.starts)}</dd>${t1 ? `<small>${t1} dos cliques</small>` : ''}</div>
+        <div><dt>Vendas</dt><dd>${geoValor('vendas', r.vendas)}</dd>${t2 ? `<small>${t2} dos starts</small>` : ''}</div><div><dt>Faturamento</dt><dd>${geoValor('receita', r.receita)}</dd></div></dl>
+      <h4>Cidades por ${m === 'receita' ? 'faturamento' : GEO_MET[m][2]}</h4>
+      ${cs.length ? `<div class="geo-lista">${geoLinhas(cs, m, 0)}</div>` : `<p class="geo-vazio esq">Nenhuma cidade com ${GEO_MET[m][0].toLowerCase()} neste período.</p>`}</div>`;
+  } else if(!lista.length){
+    lado = `<div class="geo-det"><p class="geo-vazio">Nenhum estado com ${GEO_MET[m][0].toLowerCase()} neste período.<br>Tente outro período ou veja outro número acima.</p></div>`;
+  } else {
+    const br = Object.values(g.ufs).reduce((t, r) => ({ c:t.c + r.cliques, s:t.s + r.starts, v:t.v + r.vendas }), { c:0, s:0, v:0 }), t1 = geoTaxa(br.s, br.c), t2 = geoTaxa(br.v, br.s);
+    const cids = Object.entries(g.cid || {}).flatMap(([uf, o]) => Object.entries(o).map(([nome, x]) => ({ nome, uf, v:x[m] }))).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 4);
+    lado = `<div class="geo-det">
+      <p class="geo-total"><b>${geoValor(m, total)}</b> ${m === 'receita' ? 'faturados' : (total === 1 ? GEO_MET[m][1] : GEO_MET[m][2])} em ${lista.length} ${lista.length === 1 ? 'estado' : 'estados'}</p>
+      ${t1 || t2 ? `<p class="geo-aprov">${[t1 && `${t1} dos cliques viraram start`, t2 && `${t2} dos starts compraram`].filter(Boolean).join('. ')}.</p>` : ''}
+      <div class="geo-lista">${geoLinhas(lista.slice(0, g.todos ? 27 : 5).map(x => ({ uf:x.k, v:x.v, nome:`<b>${x.k}</b> ${UF_NOME[x.k]}` })), m, m === 'receita' && STATE.dashOculto ? 0 : total)}</div>
+      ${lista.length > 5 ? `<button type="button" class="geo-mais" onclick="setGeo('todos',${!g.todos})">${g.todos ? 'Mostrar só os 5 primeiros' : `Ver os ${lista.length} estados`}</button>` : ''}
+      ${cids.length ? `<h4>Cidades com mais ${m === 'receita' ? 'faturamento' : GEO_MET[m][2]}</h4><p class="geo-cids">${cids.map(c => `<button type="button" onclick="geoEstado('${c.uf}')">${esc(c.nome)}, ${c.uf} <b>${geoValor(m, c.v)}</b></button>`).join('')}</p>` : ''}</div>`;
   }
-
-  const br = comLoc.filter(r => r.pais === 'BR' && r.uf);
-  const max = Math.max(1, ...br.map(r => r.starts));
-  const porUf = Object.fromEntries(br.map(r => [r.uf, r]));
-  const ranking = [...br].sort((a,b) => b.starts - a.starts);
-  const mapa = Object.entries(BR_MAPA).map(([uf, d]) => {
-    const r = porUf[uf];
-    const pct = r ? Math.round(30 + 70 * r.starts / max) : 0;
-    const cs = (g?.cidades?.[uf] || []).slice(0, 5);
-    const linhasCid = cs.length ? '\n――――――\n' + cs.map(c => `${c.cidade}: ${c.starts} ${c.starts===1?'start':'starts'}${c.vendas ? ', ' + c.vendas + (c.vendas===1?' comprou':' compraram') : ''}`).join('\n') : '';
-    const dica = r ? `${UF_NOME[uf]} (${uf})\n${r.starts} ${r.starts===1?'start':'starts'}\n${r.vendas} ${r.vendas===1?'pessoa comprou':'pessoas compraram'}${r.receita ? '\n' + (STATE.dashOculto ? '•••' : moeda(r.receita)) : ''}${linhasCid}` : `${UF_NOME[uf]} (${uf})\nSem dados no período`;
-    return `<path d="${d}" data-tip="${esc(dica)}" style="${r ? `--c:color-mix(in srgb, var(--signal) ${pct}%, var(--surface-3))` : ''}"></path>`;
-  }).join('');
-  return `<div class="surface rounded-xl p-5">${cabeca}
-    <div class="geo-grade">
-      <div class="geo-mapa-caixa">
-        <svg class="geo-map" viewBox="${BR_MAPA_VB}" role="img" aria-label="Mapa do Brasil com starts por estado">${mapa}</svg>
-        <div class="geo-legenda"><span>Menos starts</span><i></i><span>Mais starts</span></div>
-      </div>
-      <div>${ranking.length ? `
-        <div class="geo-lista">${ranking.slice(0, 10).map(r => `
-          <div class="geo-item"><span class="geo-nome"><b>${esc(r.uf)}</b> ${esc(UF_NOME[r.uf] || '')}</span>
-            <span class="geo-num"><b>${r.starts}</b> ${r.starts===1?'start':'starts'} · ${r.vendas} ${r.vendas===1?'venda':'vendas'}${r.receita ? ' · ' + mon(moeda(r.receita)) : ''}</span>
-            <span class="geo-barra"><i style="width:${Math.max(3, Math.round(r.starts / max * 100))}%"></i></span></div>`).join('')}</div>`
-        : `<p class="geo-vazio">Nenhum estado identificado neste período</p>`}${aviso}</div>
-    </div></div>`;
+  return `<div class="surface rounded-xl p-5">${cabeca}<div class="geo-grade">${mapa}${lado}</div>${pe}</div>`;
+}
+let _mapa3dFalhou = false;
+function iniciarMapa3d(){
+  const host = document.getElementById('geo-3d'); if(!host || _mapa3dFalhou) return;
+  const ligar = () => {
+    const h = document.getElementById('geo-3d'), g = STATE.geo; if(!h || !g?.ufs) return;
+    const m = geoMet(), max = Math.max(1e-9, ...Object.values(g.ufs).map(r => r[m])), dados = {};
+    for(const uf in g.ufs) dados[uf] = { pct:g.ufs[uf][m] / max };
+    window.Mapa3D.iniciar(h, { formas:BR_MAPA, vb:BR_MAPA_VB.split(' ').map(Number), dados, sel:g.sel,
+      aoPassar:(uf, ev) => uf ? dashTip.mostrar(geoDica(uf), ev) : dashTip.esconder(), aoClicar:uf => { dashTip.esconder(); geoEstado(uf); } })
+      .then(() => h.classList.add('pronto')).catch(e => { _mapa3dFalhou = true; console.warn('[mapa 3d]', e?.message || e); });
+  };
+  if(window.Mapa3D) return ligar();
+  if(document.getElementById('mapa3d-js')) return;
+  const s = document.createElement('script'); s.id = 'mapa3d-js'; s.src = '/assets/mapa3d.js?v=1'; s.async = true; s.onload = ligar; s.onerror = () => { _mapa3dFalhou = true; };
+  document.head.appendChild(s);
 }
 
 /* ---------------- MAPA DE DESISTÊNCIA DO FUNIL ----------------
@@ -18838,6 +18920,7 @@ function render(){
   }
   lucide.createIcons();
   if(document.getElementById('globo')) iniciarGlobo();
+  if(document.getElementById('geo-3d')) iniciarMapa3d();
   if(trocou && window.animarPainel) animarPainel(mainEl);
   window._paginaAnterior = current;
 
