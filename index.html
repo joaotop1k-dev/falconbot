@@ -275,6 +275,7 @@
   .imp-nota{ font-size:12.5px; line-height:1.55; color:var(--text-dim) }
   .imp-lista{ display:grid; gap:8px }
   .imp-item{ display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); cursor:pointer }
+  .modal-root button.imp-item{ width:100%; border-radius:12px !important; text-align:left; font:inherit } button.imp-item span{ flex:1 } button.imp-item > svg{ width:18px; height:18px; flex:none; color:var(--text-dim) } button.imp-item:not(:disabled):hover{ border-color:var(--signal) } button.imp-item:focus-visible{ outline:2px solid var(--signal); outline-offset:2px }
   .imp-item:has(input:checked){ border-color:var(--signal) } .imp-item.off{ opacity:.6; cursor:default }
   .imp-item input, .imp-check input{ flex:none }
   .imp-item span, .imp-check span{ min-width:0 } .imp-item b, .imp-check b{ display:block; font-size:14px; font-weight:600; color:var(--text); overflow-wrap:anywhere }
@@ -6058,10 +6059,10 @@ function impFavorito(O){
   if(window.__falconImp) window.__falconImp();
   var cx = document.createElement('div'), tx = document.createElement('div'), bt = document.createElement('button');
   cx.style.cssText = 'position:fixed;z-index:2147483647;right:20px;bottom:20px;max-width:320px;padding:16px 18px;border-radius:14px;background:#0c1730;color:#eaf0ff;border:1px solid #2b4a86;font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5)';
-  bt.style.cssText = 'margin-top:12px;padding:9px 14px;border:0;border-radius:9px;background:#f68b3c;color:#1a0d02;font:600 13px system-ui,sans-serif;cursor:pointer';
+  bt.style.cssText = 'margin-top:12px;padding:9px 14px;border:0;border-radius:9px;background:#1f6fff;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
   cx.appendChild(tx); document.body.appendChild(cx);
   var diz = function(t){ tx.textContent = t; };
-  var w = null, lista = null, pronto = false, links = {}, falhou = '';
+  var w = null, lista = null, pronto = false, links = {}, ids = {}, falhou = '';
   var abrir = function(){ w = window.open(O + '/?importar=1', 'falconbot_importar'); return w; };
   var manda = function(m, tr){ if(w) w.postMessage(m, O, tr || []); };
   var midias = function(a, u){
@@ -6094,7 +6095,8 @@ function impFavorito(O){
     if(ev.origin !== O || !w || ev.source !== w || !ev.data) return;
     var d = ev.data;
     if(d.falcon === 'pronto'){ pronto = true; entrega(); }
-    if(d.falcon === 'fim') diz('Pronto! Seus fluxos estão no FalconBot. Já pode fechar este aviso.');
+    if(d.falcon === 'fim') diz('Pronto! O fluxo está no FalconBot. Para trazer outro, continue lá.');
+    if(d.falcon === 'ler' && ids[d.id]) pega('/api/flows/' + encodeURIComponent(d.id)).then(function(x){ manda({ falcon:'fluxo', id:d.id, fluxo:limpa((x.data && x.data.flow) || x.data || {}) }); }, function(e){ manda({ falcon:'fluxo', id:d.id, erro:typeof e === 'number' ? e : 1 }); });
     if(d.falcon === 'midia' && links[d.url]){
       fetch(d.url).then(function(r){ if(!r.ok) throw 0; var t = r.headers.get('content-type') || ''; return r.arrayBuffer().then(function(b){ manda({ falcon:'midia', id:d.id, tipo:t, dados:b }, [b]); }); })
         .catch(function(){ manda({ falcon:'midia', id:d.id, erro:1 }); });
@@ -6110,14 +6112,9 @@ function impFavorito(O){
   }
   var pega = function(u){ return fetch(u, { credentials:'include' }).then(function(r){ if(!r.ok) throw r.status; return r.json(); }); };
   pega('/api/flows?limit=200').then(function(j){
-    var fs = (j.data && j.data.flows) || [], out = [], n = 0;
-    var passo = function(){
-      if(n >= fs.length){ lista = out; if(w) diz('Achei ' + out.length + ' fluxo(s). Continue na aba do FalconBot e deixe esta aberta até terminar.'); entrega(); return; }
-      var f = fs[n++];
-      if(f.mode !== 'basico'){ out.push({ id:f._id, name:f.name, mode:f.mode }); return passo(); }
-      return pega('/api/flows/' + encodeURIComponent(f._id)).then(function(x){ out.push(limpa((x.data && x.data.flow) || x.data || {})); }, function(){ out.push({ id:f._id, name:f.name, mode:'erro' }); }).then(passo);
-    };
-    return passo();
+    lista = ((j.data && j.data.flows) || []).map(function(f){ ids[f._id] = 1; return { id:f._id, name:f.name, mode:f.mode }; });
+    if(w) diz('Achei ' + lista.length + ' fluxo(s). Continue na aba do FalconBot e deixe esta aberta até terminar.');
+    entrega();
   }).catch(function(e){
     falhou = e === 401 || e === 403 ? 'Você não está logado na Shark Bot. Entre lá e clique no favorito de novo.' : 'Não consegui ler seus fluxos na Shark Bot.';
     diz(falhou); entrega();
@@ -6258,7 +6255,7 @@ function modalImportar(){
             <a class="imp-fav" draggable="true" href="${esc(impFavoritoLink())}" onclick="event.preventDefault(); toast('Arraste o botão até a barra de favoritos do navegador, sem clicar', 'warn')">Levar para o FalconBot</a>
             <span>A barra não aparece? Aperte ${/Mac/i.test(navigator.platform || '') ? '⌘' : 'Ctrl'} + Shift + B.</span></div></li>
           <li><div><b>Abra a <a href="https://sharkbot.com.br/fluxos" target="_blank" rel="noopener">Shark Bot</a> com a sua conta logada</b></div></li>
-          <li><div><b>Clique no favorito lá</b><span>O FalconBot abre com a lista dos seus fluxos para você escolher.</span></div></li>
+          <li><div><b>Clique no favorito lá</b><span>O FalconBot abre com a lista dos seus fluxos. Escolha um e confira antes de importar.</span></div></li>
         </ol>
         <p class="imp-nota">O favorito só lê os seus fluxos. Token do bot, vendas e clientes não saem de lá. Precisa ser no computador: no celular o navegador não roda esse tipo de favorito.</p>
       </section>
@@ -6268,9 +6265,14 @@ function modalImportar(){
       </section>`);
 
   if(i.etapa === 'esperando') return casca('Importar fluxos', 'Buscando os fluxos na outra aba.', i.erro
-      ? `<div class="imp-vazio"><i data-lucide="unplug"></i><b>${esc(i.erro)}</b><p>Deixe a aba da Shark aberta e clique no favorito mais uma vez.</p></div>`
-      : `<div class="imp-vazio"><i data-lucide="loader-circle" class="imp-gira"></i><b>Recebendo seus fluxos…</b><p>Leva alguns segundos. Não feche a aba da Shark.</p></div>`,
-      i.erro ? `<button type="button" class="btn btn-ghost" onclick="STATE.imp.etapa='origem'; STATE.imp.erro=''; render()">Ver o passo a passo</button>` : '');
+      ? `<div class="imp-vazio"><i data-lucide="unplug"></i><b>${esc(i.erro)}</b><p>${esc(i.dica || 'Deixe a aba da Shark aberta e clique no favorito mais uma vez.')}</p></div>`
+      : `<div class="imp-vazio"><i data-lucide="loader-circle" class="imp-gira"></i><b>${i.lendo ? 'Lendo o fluxo…' : 'Recebendo seus fluxos…'}</b><p>Leva alguns segundos. Não feche a aba da Shark.</p></div>`,
+      i.erro ? `<button type="button" class="btn btn-ghost" onclick="impVoltarLista()">${i.lista ? 'Voltar para a lista' : 'Ver o passo a passo'}</button>` : '');
+
+  if(i.etapa === 'lista') return casca('Qual fluxo você quer trazer?', 'Um por vez. No fim dá para voltar e trazer outro.', `
+      <div class="imp-lista">${i.lista.map((x, k) => `<button type="button" class="imp-item ${x.bloqueado ? 'off' : ''}" ${x.bloqueado ? 'disabled' : ''} onclick="impLer(STATE.imp.lista[${k}].id)">
+        <span><b>${esc(x.nome)}</b>${x.bloqueado || x.trazido ? `<small>${esc(x.bloqueado || 'Já importado')}</small>` : ''}</span>${x.bloqueado ? '' : '<i data-lucide="chevron-right"></i>'}</button>`).join('') || '<p class="imp-nota">Nenhum fluxo nessa conta da Shark.</p>'}</div>`,
+      `<button type="button" class="btn btn-ghost" onclick="fecharImportar()">Cancelar</button>`);
 
   if(i.etapa === 'importando') return casca('Importando', 'Deixe esta aba e a da Shark abertas até terminar.', `
       <div class="imp-vazio"><i data-lucide="loader-circle" class="imp-gira"></i><b id="imp-prog" role="status" aria-live="polite">${esc(i.prog || 'Começando…')}</b></div>`);
@@ -6281,13 +6283,13 @@ function modalImportar(){
       ${i.feitos.map(x => `<div class="imp-feito ${x.flow_id ? '' : 'ruim'}"><i data-lucide="${x.flow_id ? 'circle-check' : 'circle-alert'}"></i><div><b>${esc(x.nome)}</b><span>${esc(x.resumo)}</span></div>
         ${x.flow_id ? `<button type="button" class="btn btn-sm btn-primary" onclick="STATE.imp=null; closeModal(); openFlowEditor('${esc(x.flow_id)}')">Abrir no editor</button>` : ''}</div>`).join('')}
       ${avisos.length ? `<section class="imp-bloco"><h3>Confira antes de ativar</h3><ul class="imp-avisos">${avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>` : ''}`,
-      `<button type="button" class="btn btn-ghost" onclick="fecharImportar()">Fechar</button>`);
+      `${i.lista ? '<button type="button" class="btn btn-ghost" onclick="impVoltarLista()">Trazer outro</button>' : ''}<button type="button" class="btn btn-ghost" onclick="fecharImportar()">Fechar</button>`);
   }
 
   // escolher
   const sel = i.itens.filter(x => x.sel && !x.bloqueado), grupos = impGrupos(i.bot_id), comPlanos = sel.some(x => (x.pacote.planos || []).length);
   const avisos = [...new Set(sel.flatMap(x => x.avisos))];
-  return casca('Escolha o que importar', i.itens.length === 1 ? '1 fluxo encontrado.' : i.itens.length + ' fluxos encontrados.', `
+  return casca('Conferir e importar', 'O fluxo entra pausado no bot que você escolher.', `
       <div class="imp-lista">${i.itens.map((x, k) => `
         <label class="imp-item ${x.bloqueado ? 'off' : ''}"><input type="checkbox" ${x.sel ? 'checked' : ''} ${x.bloqueado ? 'disabled' : ''} onchange="STATE.imp.itens[${k}].sel=this.checked; render()">
           <span><b>${esc(x.nome)}</b><small>${esc(x.bloqueado || impResumo(x.pacote))}</small></span></label>`).join('') || '<p class="imp-nota">Nenhum fluxo nessa conta.</p>'}</div>
@@ -6300,7 +6302,7 @@ function modalImportar(){
         ${comPlanos && i.planos && !i.grupo_id ? '<p class="imp-alerta">Sem um grupo, quem pagar não recebe o acesso sozinho. Escolha o grupo em Planos antes de ativar o fluxo.</p>' : ''}
       </section>` : ''}
       ${avisos.length ? `<section class="imp-bloco"><h3>O que muda aqui</h3><ul class="imp-avisos">${avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>` : ''}`,
-      `<button type="button" class="btn btn-ghost" onclick="fecharImportar()">Cancelar</button>
+      `${i.lista ? '<button type="button" class="btn btn-ghost" onclick="impVoltarLista()">Voltar</button>' : '<button type="button" class="btn btn-ghost" onclick="fecharImportar()">Cancelar</button>'}
        <button type="button" class="btn btn-primary" ${sel.length ? '' : 'disabled'} onclick="impConfirmar()">${sel.length > 1 ? 'Importar ' + sel.length + ' fluxos' : 'Importar fluxo'}</button>`);
 }
 
@@ -6387,7 +6389,8 @@ async function impConfirmar(){
     try{ i.feitos.push(await impUm(x, i, feitas)); }
     catch(e){ console.error('[importar]', e); i.feitos.push({ nome:x.nome, resumo:'Parou no meio. Confira a internet e tente de novo.', avisos:[] }); }
   }
-  if(i.feitos.some(x => x.flow_id)){ STATE.flowBotFilter = i.bot_id; await loadFlows(i.bot_id); if(_impPorta) _impPorta.win.postMessage({ falcon:'fim' }, _impPorta.origem); }
+  if(i.feitos.some(x => x.flow_id)){ STATE.flowBotFilter = i.bot_id; await loadFlows(i.bot_id); if(_impPorta) _impPorta.win.postMessage({ falcon:'fim' }, _impPorta.origem);
+    for(const x of i.lista || []) if(x.id === i.atual) x.trazido = true; }
   i.etapa = 'pronto'; render();
 }
 
@@ -6405,12 +6408,28 @@ window.addEventListener('message', ev => {
   const i = STATE.imp; if(!i || i.etapa !== 'esperando') return;
   _impPorta = { win:ev.source, origem:ev.origin };
   if(d.falcon === 'erro'){ i.erro = impTxt(d.msg, 160) || 'Não consegui ler seus fluxos.'; render(); return; }
-  if(d.falcon === 'fluxos' && Array.isArray(d.lista)) impReceber(d.lista.slice(0, 200).map(f => {
-    const nome = impTxt(f?.name, 80).trim() || 'Sem nome';
-    if(f?.mode !== 'basico') return { nome, avisos:[], bloqueado:f?.mode === 'ia' ? 'Modo IA: ainda não dá para trazer' : f?.mode === 'avancado' ? 'Fluxo avançado: ainda não dá para trazer' : 'Não consegui ler este fluxo' };
-    try{ const r = impDaShark(f); return { nome, ...r }; }catch(e){ console.error('[importar]', e); return { nome, avisos:[], bloqueado:'Não consegui ler este fluxo' }; }
-  }));
+  if(d.falcon === 'fluxos' && Array.isArray(d.lista)){
+    i.lista = d.lista.slice(0, 200).map(f => ({ id:String(f?.id || ''), nome:impTxt(f?.name, 80).trim() || 'Sem nome', avisos:[],
+      bloqueado:f?.mode === 'basico' ? '' : f?.mode === 'ia' ? 'Modo IA: ainda não dá para trazer' : 'Fluxo avançado: ainda não dá para trazer' }));
+    i.etapa = 'lista'; render();
+  }
+  if(d.falcon === 'fluxo' && d.id === i.lendo){
+    clearTimeout(_impEspera); i.lendo = '';
+    if(d.erro){ i.erro = Number(d.erro) === 429 ? 'A Shark limita quantos fluxos dá para abrir seguidos.' : 'Não consegui ler este fluxo na Shark Bot.'; i.dica = Number(d.erro) === 429 ? 'Espere alguns minutos e escolha de novo.' : 'Confira se a aba da Shark continua aberta e logada.'; render(); return; }
+    try{ const r = impDaShark(d.fluxo || {}); impReceber([{ nome:r.pacote.nome, sel:true, ...r }]); }
+    catch(e){ console.error('[importar]', e); i.erro = 'Este fluxo tem um formato que ainda não conheço.'; i.dica = 'Escolha outro ou monte este à mão.'; render(); }
+  }
 });
+// um fluxo por vez, só o que a pessoa escolheu: a Shark trava quem lê vários seguidos
+let _impEspera = null;
+function impLer(id){
+  const i = STATE.imp; if(!i || !_impPorta) return;
+  Object.assign(i, { etapa:'esperando', lendo:id, atual:id, erro:'', dica:'' }); render();
+  _impPorta.win.postMessage({ falcon:'ler', id }, _impPorta.origem);
+  clearTimeout(_impEspera);
+  _impEspera = setTimeout(() => { if(STATE.imp === i && i.lendo === id){ i.lendo = ''; i.erro = 'A aba da Shark não respondeu.'; i.dica = 'Volte nela e clique no favorito mais uma vez.'; render(); } }, 30000);
+}
+function impVoltarLista(){ const i = STATE.imp; if(!i) return; Object.assign(i, { etapa:i.lista ? 'lista' : 'origem', erro:'', dica:'', lendo:'', itens:[] }); render(); }
 function impChegada(){
   try{ if(sessionStorage.getItem('falcon_importar') !== '1') return false; sessionStorage.removeItem('falcon_importar'); }catch(e){ return false; }
   go('flows'); abrirImportar(); if(!STATE.imp) return true;
