@@ -2613,6 +2613,7 @@ html #app-root .nav-item > svg, html #app-root .nav-item > .nav-label{transition
 /* passar o mouse (ou tocar) leva a aba para o lado: o cartão anda e o texto anda um pouco mais. No menu recolhido só sobra o ícone, então fica parado */
 @media (prefers-reduced-motion:no-preference){
 html body #app-root #sidebar:not(.collapsed) #nav{padding-right:8px;margin-right:-8px}
+html #app-root #sidebar{touch-action:pan-y;user-select:none;-webkit-user-select:none;overscroll-behavior-x:none}
 html #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:active,:focus-visible){transform:translateX(7px)}
 html #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:active,:focus-visible) > .nav-label{transform:translateX(5px)}
 html #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:active,:focus-visible) > svg{transform:translateX(2px) scale(1.12)}
@@ -4875,6 +4876,33 @@ function toggleSidebar(){
   if(ic){ ic.setAttribute('data-lucide', sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'); }
   lucide.createIcons();
 }
+/* Passar o dedo para o lado em cima do menu: esquerda encolhe, direita abre.
+   Vale para dois dedos no trackpad (evento wheel na horizontal), dedo na tela e arrastar com o mouse. */
+(function(){
+  const sb = document.getElementById('sidebar'); if(!sb) return;
+  const mudar = recolher => { if(recolher === sidebarCollapsed) return false; toggleSidebar(); return true; };
+  let soma = 0, fim = 0, preso = false;
+  sb.addEventListener('wheel', ev => {
+    if(ev.ctrlKey || Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;   // subir e descer a lista continua normal
+    ev.preventDefault();                                                    // senão o Chrome entende como "voltar página"
+    clearTimeout(fim); fim = setTimeout(() => { soma = 0; preso = false; }, 160);
+    if(preso) return;                                                       // um gesto muda uma vez só: ignora o embalo do trackpad
+    soma += ev.deltaX * (ev.deltaMode === 1 ? 16 : 1);
+    if(Math.abs(soma) > 45){ preso = true; mudar(soma > 0); }
+  }, { passive:false });
+  let ini = null, arrastou = false;
+  sb.addEventListener('pointerdown', ev => { arrastou = false; ini = ev.button > 0 ? null : { x:ev.clientX, y:ev.clientY, id:ev.pointerId }; });
+  window.addEventListener('pointermove', ev => {
+    if(!ini || ev.pointerId !== ini.id) return;
+    const dx = ev.clientX - ini.x, dy = ev.clientY - ini.y;
+    if(Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    ini = null; arrastou = mudar(dx < 0);
+    if(arrastou) setTimeout(() => { arrastou = false; }, 600);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { ini = null; }));
+  sb.addEventListener('click', ev => { if(arrastou){ arrastou = false; ev.preventDefault(); ev.stopPropagation(); } }, true);   // arrastar não abre a aba embaixo do dedo
+  sb.addEventListener('dragstart', ev => ev.preventDefault());
+})();
 window.addEventListener('load', () => {
   try{ if(localStorage.getItem('falcon_menu_recolhido') === '1' && !sidebarCollapsed && document.getElementById('sidebar')) toggleSidebar(); }catch(e){}
 });
