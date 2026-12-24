@@ -25,6 +25,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="FalconBot">
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=2">
+<script>
+/* Volta do Stripe (conectar conta): ?code=ac_… ou ?error=… com o nosso state. Sai da barra antes de o login olhar o endereço. */
+(function(){ try{
+  var q = new URLSearchParams(location.search), st = q.get('state') || '';
+  if(st.indexOf('.') > 20 && (/^ac_/.test(q.get('code') || '') || q.get('error'))){
+    sessionStorage.setItem('falcon_stripe', JSON.stringify({ code:q.get('code') || '', erro:q.get('error') || '', state:st }));
+    history.replaceState(null, '', location.pathname);
+  }
+}catch(e){} })();
+</script>
 <script type="importmap">
 {
   "imports": {
@@ -292,6 +302,13 @@
   @media (prefers-reduced-motion:no-preference){ .imp-gira{ animation:impGira 1s linear infinite } }
   @keyframes impGira{ to{ transform:rotate(360deg) } }
   @media (max-width:560px){ .imp-topo, .imp-corpo, .imp-pe{ padding-inline:16px } .imp-pe .btn{ flex:1 1 auto; justify-content:center } }
+  /* ---------- Conectar Stripe ---------- */
+  .stp-usos{ border:0; padding:0; margin:0; display:grid; gap:12px; min-width:0 } .stp-usos legend, .stp-rot{ font-size:12.5px; font-weight:550; color:var(--text-dim); margin-bottom:8px }
+  .stp-moedas, .stp-bots{ display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px } .stp-moedas{ padding-left:30px } .stp-moedas label, .stp-bots label{ display:flex; align-items:center; gap:8px; cursor:pointer }
+  .stp-botao{ display:grid; gap:14px } .stp-rot{ margin:0 0 -6px } .stp-ir{ width:100%; justify-content:center; min-height:46px; font-size:14.5px }
+  .stp-chave{ border-top:1px solid var(--border-soft); padding-top:12px } .stp-chave summary{ cursor:pointer; font-size:13px; font-weight:550; color:var(--text-dim); padding:4px 0 } .stp-chave > div{ display:grid; gap:12px; padding-top:12px } .stp-chave .btn{ justify-self:start }
+  .stp-conta{ display:flex; align-items:center; gap:12px; padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--surface) } .stp-conta svg{ width:20px; height:20px; flex:none; color:var(--pulse) } .stp-conta div{ min-width:0 } .stp-conta b{ display:block; font-size:14px } .stp-conta span{ font-size:12.5px; color:var(--text-dim); overflow-wrap:anywhere }
+
   /* ---------- Modelos de fluxo ---------- */
   .modal-backdrop > .imp.mod{ max-width:760px }
   .mod-bot{ display:grid; gap:6px } .mod-bot label{ font-size:12.5px; font-weight:550; color:var(--text-dim) } .mod-bot select{ width:100%; max-width:340px }
@@ -3887,7 +3904,7 @@ html[data-theme="azul"] body #app-root .editor-cheio{background:#f6f8fc !importa
 /* página de entrada: aparece para quem não está logado; "Entrar" e "Criar conta" abrem o cartão de login */
 function lIr(id){ const el = document.getElementById(id); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
 function entradaDireta(){
-  try{ if(localStorage.getItem('falcon_convite') || sessionStorage.getItem('falcon_importar')) return true; }catch(e){}
+  try{ if(localStorage.getItem('falcon_convite') || sessionStorage.getItem('falcon_importar') || sessionStorage.getItem('falcon_stripe')) return true; }catch(e){}
   return /access_token|refresh_token|type=recovery|error_description|[?&#]code=|[?&#]entrar|[?&]convite=|[?&]importar=/i.test(location.hash + location.search);
 }
 /* Convite de equipe: o link traz ?convite=TOKEN. Guardamos o token (o login com Google recarrega a página)
@@ -12954,9 +12971,11 @@ function secaoStripe(){
             <span class="gw-nome">Stripe</span>
             ${c.conta ? `<span class="gw-tag">${esc(c.conta)}</span>` : ''}
             ${g.sandbox ? '<span class="gw-tag" style="--gw:var(--warn)">modo teste</span>' : ''}
+            ${c.liberada === false ? '<span class="gw-tag" style="--gw:var(--warn)">falta concluir o cadastro no Stripe</span>' : ''}
           </div>
           <div class="gw-desc">
             <span class="gw-bot"><i data-lucide="bot" style="width:11px;height:11px"></i>${esc(nomeBot(g.bot_id))}</span>
+            <span class="gw-bot">${c.conexao === 'connect' ? 'Conta conectada' : 'Por chave'}</span>
             <span class="gw-bot">${c.cartao_brl !== false ? '✓' : '✕'} Cartão em reais</span>
             <span class="gw-bot">${c.global !== false ? '✓ Venda global: ' + esc(moedas) : '✕ Venda global'}</span>
             ${g.last_used_at ? `último uso ${quandoRelativo(g.last_used_at)}` : 'ainda sem venda'}
@@ -12983,19 +13002,52 @@ function secaoStripe(){
     </div>
     ${lista.length ? `<div class="gw-grade">${lista.map(cartao).join('')}</div>` : ''}`;
 }
-function abrirStripe(botId, gwId){ modal = { type:'integStripe', botId, gwId }; render(); }
+// Conexão pelo botão (Stripe Connect): a pessoa autoriza na página do Stripe e volta conectada, sem copiar chave.
+// Só aparece quando a plataforma está cadastrada no Stripe; até lá o caminho é a chave secreta.
+async function abrirStripe(botId, gwId){
+  modal = { type:'integStripe', botId, gwId }; render();
+  if(STATE.stripeModo?.connect) return;
+  const r = await chamarInteg('stripe-modo', {});
+  STATE.stripeModo = r.erro ? { connect:false } : r;
+  if(modal?.type === 'integStripe') render();
+}
+function stripeUsos(form){
+  const moedas = [...form.querySelectorAll('input[name=moeda]:checked')].map(i => i.value), cartao_brl = form.cartao_brl.checked, global = form.global.checked;
+  if(!cartao_brl && !global){ toast('Ligue pelo menos um: cartão em reais ou venda global', 'warn'); return null; }
+  if(global && !moedas.length){ toast('Escolha pelo menos uma moeda para a venda global', 'warn'); return null; }
+  return { cartao_brl, global, moedas };
+}
+async function conectarStripe(btn){
+  const form = btn.closest('form'), config = stripeUsos(form); if(!config) return;
+  const bot_ids = [...form.querySelectorAll('input[name=bot]:checked')].map(i => i.value);
+  if(!bot_ids.length) return toast('Escolha pelo menos um bot', 'warn');
+  btn.disabled = true; btn.textContent = 'Abrindo o Stripe…';
+  const r = await chamarInteg('stripe-conectar', { bot_ids, config });
+  if(r.erro || !/^https:\/\/connect\.stripe\.com\//.test(r.url || '')){ btn.disabled = false; btn.textContent = 'Conectar com o Stripe'; return toast(r.erro || 'Não consegui abrir o Stripe', 'danger'); }
+  location.href = r.url;
+}
+function stripeVolta(){
+  let d; try{ d = JSON.parse(sessionStorage.getItem('falcon_stripe') || 'null'); sessionStorage.removeItem('falcon_stripe'); }catch(e){}
+  if(!d) return false;
+  go('integracoes');
+  if(d.erro){ toast(d.erro === 'access_denied' ? 'Você não autorizou no Stripe. Nada foi conectado.' : 'O Stripe devolveu um erro e nada foi conectado', 'warn'); return true; }
+  modal = { type:'stripeVolta' }; render();
+  chamarInteg('stripe-concluir', { code:d.code, state:d.state }).then(async r => {
+    await loadIntegracoes();
+    if(modal?.type === 'stripeVolta') modal = { type:'stripeVolta', ...(r.erro ? { erro:r.erro } : { ok:r }) };
+    render();
+  });
+  return true;
+}
 async function salvarStripe(form){
-  const moedas = [...form.querySelectorAll('input[name=moeda]:checked')].map(i => i.value);
-  const cartao_brl = form.cartao_brl.checked, global = form.global.checked;
-  if(!cartao_brl && !global) return toast('Ligue pelo menos um: cartão em reais ou venda global', 'warn');
-  if(global && !moedas.length) return toast('Escolha pelo menos uma moeda para a venda global', 'warn');
+  const config = stripeUsos(form); if(!config) return;
   const btn = form.querySelector('button[type=submit]');
   if(btn){ btn.disabled = true; btn.textContent = 'Conferindo a chave…'; }
   const r = await chamarInteg('save-stripe', {
     bot_id: form.bot_id && !form.bot_id.disabled ? form.bot_id.value : form.dataset.bot,
     gateway_id: form.dataset.gw || undefined,
-    api_key: form.api_key.value.trim(),
-    config: { cartao_brl, global, moedas },
+    api_key: form.api_key?.value.trim() || '',
+    config,
   });
   if(btn){ btn.disabled = false; btn.textContent = 'Salvar'; }
   if(r.erro) return toast(r.erro, 'danger');
@@ -13422,7 +13474,7 @@ async function salvarGatewayNovo(form){
   const ids = [], falhas = [];
   for(const b of alvos){
     const r = await chamarInteg('save-gateway', {
-      bot_id: b.id, provider, api_key: form.api_key.value.trim(), sandbox: form.sandbox.checked,
+      bot_id: b.id, provider, api_key: form.api_key?.value.trim() || '', sandbox: form.sandbox.checked,
       base_url: form.base_url?.value.trim() || null, charge_path: form.charge_path?.value.trim() || null,
       api_secret: form.api_secret?.value.trim() || undefined,
     });
@@ -13455,7 +13507,7 @@ async function salvarGateway(form){
     bot_id: (form.bot_id && !form.bot_id.disabled) ? form.bot_id.value : form.dataset.bot,
     gateway_id: form.dataset.gw || undefined,
     provider: form.provider?.disabled ? form.provider_fixo.value : form.provider.value,
-    api_key: form.api_key.value.trim(), sandbox: form.sandbox.checked,
+    api_key: form.api_key?.value.trim() || '', sandbox: form.sandbox.checked,
     base_url: form.base_url?.value.trim() || null,
     charge_path: form.charge_path?.value.trim() || null,
     api_secret: form.api_secret?.value.trim() || undefined,
@@ -17479,52 +17531,52 @@ function renderModal(){
       </div>`;
   }
 
+  if(modal.type === 'stripeVolta'){
+    const r = modal.ok, lado = !r && !modal.erro;
+    return `<div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4"><div class="imp surface-2 rounded-xl" style="max-width:440px" role="dialog" aria-modal="true" aria-label="Conexão com o Stripe">
+      <div class="imp-vazio">${lado ? `<i data-lucide="loader-circle" class="imp-gira"></i><b>Concluindo com o Stripe…</b><p>Leva alguns segundos. Não feche a página.</p>`
+        : r ? `<i data-lucide="circle-check"></i><b>Stripe conectado: ${esc(r.conta)}</b><p>${r.bots === 1 ? '1 bot já aceita cartão.' : r.bots + ' bots já aceitam cartão.'}${r.teste ? ' Está em modo teste: nenhuma venda real será cobrada.' : ''}</p>${r.liberada === false ? '<p class="imp-alerta">O Stripe ainda não liberou cobranças nessa conta. Entre no Stripe e termine o cadastro.</p>' : ''}`
+        : `<i data-lucide="circle-alert"></i><b>Não conectou</b><p>${esc(modal.erro)}</p>`}</div>
+      ${lado ? '' : `<div class="imp-pe">${r ? '' : `<button type="button" class="btn btn-ghost" onclick="abrirStripe()">Tentar de novo</button>`}<button type="button" class="btn btn-primary" onclick="closeModal()">${r ? 'Pronto' : 'Fechar'}</button></div>`}</div></div>`;
+  }
   if(modal.type === 'integStripe'){
     const g = modal.gwId ? STATE.integ.gateways.find(x => x.id === modal.gwId) : null;
-    const c = g?.config || {};
+    const c = g?.config || {}, porBotao = c.conexao === 'connect';
     const livres = STATE.bots.filter(b => !STATE.integ.gateways.some(x => x.provider === 'stripe' && x.bot_id === b.id));
     const botAtual = g?.bot_id || modal.botId || (livres[0] || {}).id;
-    const moedas = c.moedas || ['usd','eur','gbp'];
+    const moedas = c.moedas || ['usd','eur','gbp'], modo = STATE.stripeModo, connect = !!modo?.connect;
+    const usos = `
+          <fieldset class="stp-usos"><legend>Onde o cartão aparece</legend>
+            <label class="imp-check"><input type="checkbox" name="cartao_brl" ${c.cartao_brl !== false ? 'checked' : ''} /><span><b>Cartão em reais</b><small>Botão “Pagar com cartão” junto do PIX.</small></span></label>
+            <label class="imp-check"><input type="checkbox" name="global" ${c.global !== false ? 'checked' : ''} /><span><b>Venda global</b><small>Quem usa o Telegram em outro idioma paga no cartão, na moeda dele.</small></span></label>
+            <div class="stp-moedas" role="group" aria-label="Moedas da venda global">${MOEDAS_STRIPE.map(([m,r]) => `<label><input type="checkbox" name="moeda" value="${m}" ${moedas.includes(m)?'checked':''} /> ${r}</label>`).join('')}</div>
+            <p class="imp-nota">O preço em cada moeda fica no cadastro do plano. Em branco, o bot converte pelo câmbio do dia.</p>
+          </fieldset>`;
+    const chave = `
+          <div><label class="mb-1.5 block text-[12.5px] font-medium" style="color:var(--text-dim)" for="stp-chave">Chave secreta do Stripe${g && !porBotao ? ' (já configurada)' : ''}</label>
+            <input id="stp-chave" name="api_key" type="password" class="w-full" autocomplete="off" placeholder="${g ? 'Deixe em branco para manter a atual' : 'sk_live_…'}" />
+            <p class="imp-nota" style="margin-top:6px">No Stripe: Desenvolvedores, Chaves de API, Chave secreta. Com <b>sk_test_</b> nada é cobrado de verdade. A chave nunca volta para o navegador.</p></div>`;
+    const botSel = `<div><label class="mb-1.5 block text-[12.5px] font-medium" style="color:var(--text-dim)" for="stp-bot">Bot</label>
+            <select id="stp-bot" name="bot_id" class="w-full" required ${g?'disabled':''}>${(g ? STATE.bots.filter(b => b.id === g.bot_id) : livres).map(b=>`<option value="${b.id}" ${b.id===botAtual?'selected':''}>${esc(b.name)}</option>`).join('')}</select></div>`;
+    const titulo = g ? 'Stripe' : 'Conectar Stripe';
     return `
-      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()">
-        <form class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" data-bot="${botAtual || ''}" ${g?`data-gw="${g.id}"`:''}
-              onsubmit="event.preventDefault(); salvarStripe(this)">
-          <h2 class="font-display text-[16px] font-semibold">${g ? 'Editar Stripe' : 'Conectar Stripe'}</h2>
-          <div class="modal-rola space-y-4">
-          <div>
-            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Bot</label>
-            <select name="bot_id" class="w-full" required ${g?'disabled':''}>
-              ${(g ? STATE.bots.filter(b => b.id === g.bot_id) : livres).map(b=>`<option value="${b.id}" ${b.id===botAtual?'selected':''}>${esc(b.name)}</option>`).join('')}
-            </select>
+      <div class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop px-4" onclick="if(event.target===this) fecharModalFora()" onkeydown="if(event.key==='Escape') closeModal()">
+        <form class="imp surface-2 rounded-xl" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="stp-t" data-bot="${botAtual || ''}" ${g?`data-gw="${g.id}"`:''} onsubmit="event.preventDefault(); salvarStripe(this)">
+          <div class="imp-topo"><div><h2 id="stp-t">${titulo}</h2><p>Receba no cartão, em reais ou em outra moeda. O dinheiro cai na sua conta Stripe.</p></div>
+            <button type="button" class="imp-x" aria-label="Fechar" onclick="closeModal()"><i data-lucide="x"></i></button></div>
+          <div class="imp-corpo modal-rola">
+            ${porBotao ? `<div class="stp-conta"><i data-lucide="circle-check"></i><div><b>${esc(c.conta || 'Conta conectada')}</b><span>${esc(c.conta_id || '')}, usada pelo bot ${esc(nomeBot(g.bot_id))}</span></div></div>` : ''}
+            ${connect && !porBotao ? `<section class="stp-botao">
+              ${g ? `<input type="checkbox" name="bot" value="${g.bot_id}" checked hidden />` : `<p class="stp-rot">Quais bots vão usar esta conta</p><div class="stp-bots">${livres.map(b => `<label><input type="checkbox" name="bot" value="${b.id}" checked /> ${esc(b.name)}</label>`).join('')}</div>`}
+              ${usos}
+              <button type="button" class="btn btn-primary stp-ir" onclick="conectarStripe(this)">Conectar com o Stripe</button>
+              <p class="imp-nota">Abre a página do próprio Stripe. Você entra, autoriza e volta para cá conectado, sem copiar chave. Se ainda não tem conta, dá para criar lá na hora.</p></section>
+              <details class="stp-chave" ${g ? 'open' : ''}><summary>${g ? 'Continuar usando a chave secreta' : 'Prefiro usar a chave secreta'}</summary><div>${botSel}${chave}<button type="submit" class="btn btn-ghost">${g ? 'Salvar' : 'Conectar com a chave'}</button></div></details>`
+            : `${porBotao ? '' : botSel + chave}${usos}`}
+            ${modo && !connect && !porBotao && STATE.souAdminPlataforma ? `<section class="imp-bloco"><h3>Ligar o botão “Conectar com o Stripe”</h3><p>Só você, administrador, vê este aviso. Falta cadastrar o FalconBot como plataforma no Stripe:</p>
+              <ol class="imp-avisos" style="list-style:decimal"><li>No Stripe, ative o Connect e descreva o que o FalconBot faz.</li><li>Em <a href="https://dashboard.stripe.com/settings/connect/onboarding-options/oauth" target="_blank" rel="noopener">Opções de OAuth</a>, ligue o OAuth e adicione este endereço de retorno: <b>https://escalahot.com.br/</b></li><li>No Supabase, em Edge Functions, Secrets, crie <b>STRIPE_CLIENT_ID</b> (começa com ca_) e <b>STRIPE_PLATFORM_KEY</b> (a chave secreta da plataforma).</li></ol></section>` : ''}
           </div>
-          <div>
-            <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">
-              Chave secreta do Stripe ${g ? '<span style="color:var(--text-faint);font-weight:400">— já configurada</span>' : ''}
-            </label>
-            <input name="api_key" type="password" class="w-full" autocomplete="off" ${g ? '' : 'required'}
-              placeholder="${g ? 'Deixe em branco para manter a atual' : 'sk_live_…'}" />
-            <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">No Stripe: Desenvolvedores → Chaves de API → Chave secreta. Use <b>sk_test_</b> para testar sem cobrar ninguém. O aviso de pagamento (webhook) é criado no seu Stripe sozinho. A chave nunca volta para o navegador.</p>
-          </div>
-          <label class="flex items-start gap-2 text-[12.5px]" style="color:var(--text)">
-            <input type="checkbox" name="cartao_brl" ${c.cartao_brl !== false ? 'checked' : ''} style="margin-top:3px" />
-            <span><b>Cartão em reais</b><br><span style="color:var(--text-faint)">Na mensagem do PIX aparece o botão “💳 Pagar com cartão”.</span></span>
-          </label>
-          <label class="flex items-start gap-2 text-[12.5px]" style="color:var(--text)">
-            <input type="checkbox" name="global" ${c.global !== false ? 'checked' : ''} style="margin-top:3px" />
-            <span><b>Venda global</b><br><span style="color:var(--text-faint)">Quem usa o Telegram em outro idioma vê os planos e paga no cartão na moeda dele, no lugar do PIX. Telegram em português continua no PIX.</span></span>
-          </label>
-          <div>
-            <p class="mb-1.5 text-[12px] font-medium" style="color:var(--text-dim)">Moedas da venda global</p>
-            <div class="flex flex-wrap gap-3">
-              ${MOEDAS_STRIPE.map(([m,r]) => `<label class="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" name="moeda" value="${m}" ${moedas.includes(m)?'checked':''} /> ${r}</label>`).join('')}
-            </div>
-            <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">Alemão, francês, italiano e afins pagam em euro; inglês do Reino Unido em libra; o resto em dólar. Moeda desligada cai no dólar. Os preços em cada moeda ficam no cadastro do plano.</p>
-          </div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
-            <button type="submit" class="btn btn-primary" ${botAtual ? '' : 'disabled'}>Salvar</button>
-          </div>
+          ${connect && !porBotao ? '' : `<div class="imp-pe"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button type="submit" class="btn btn-primary" ${botAtual ? '' : 'disabled'}>Salvar</button></div>`}
         </form>
       </div>`;
   }
@@ -19343,7 +19395,7 @@ async function init(){
 
   STATE.dadosProntos = true;
   render();
-  if(!impChegada()) setTimeout(convidarGrupo, 1500);
+  if(!impChegada() && !stripeVolta()) setTimeout(convidarGrupo, 1500);
 }
 
 /* ---- Convite para o grupo de networking no WhatsApp ----
