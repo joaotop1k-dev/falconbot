@@ -42,8 +42,8 @@ function ctaUrl(d, op) {
 // Fotos e videos enviados pelo painel saem pela CDN do site (/midia/...), que guarda o arquivo, em vez de baixar do Supabase a cada visita.
 const ORIGEM_MIDIA = 'https://rfecpzzumlwaydbhopgu.supabase.co/storage/v1/object/public/midias/';
 const RE_FOTO_MIDIA = new RegExp(ORIGEM_MIDIA.replace(/[.]/g, '\\.') + '([0-9a-f-]{36}/[A-Za-z0-9_-]+\\.(?:jpe?g|png|webp|gif|avif|bmp))(?![A-Za-z0-9._/-])', 'g');
-// A CDN entrega o video inteiro, sem partes, e o iPhone so toca em partes: a pagina baixa e toca do proprio aparelho. Se falhar, usa o endereco original.
-const JS_VIDEO = `function fbVid(v,u,ok){var o=${JSON.stringify(ORIGEM_MIDIA)},p=u.split('#');function d(){v.src=u;ok()}if(p[0].indexOf(o)!==0||!window.fetch||!window.URL)return d();fetch('/midia/'+p[0].slice(o.length),{redirect:'manual'}).then(function(r){if(!r.ok||!/^video/.test(r.headers.get('content-type')||''))throw 0;return r.blob()}).then(function(b){v.onerror=function(){v.onerror=null;d()};v.src=URL.createObjectURL(b)+(p[1]?'#'+p[1]:'');ok()}).catch(d)}`;
+// Android e computador tocam direto da CDN, enquanto baixa. A CDN nao entrega em partes e o iPhone so toca assim: nele a pagina baixa e toca do proprio aparelho. Se falhar, usa o endereco original.
+const JS_VIDEO = `function fbVid(v,u,ok){var o=${JSON.stringify(ORIGEM_MIDIA)},p=u.split('#');function d(){v.src=u;ok()}if(p[0].indexOf(o)!==0||!window.fetch||!window.URL)return d();var n=navigator.userAgent;if(!/iP(hone|ad|od)/.test(n)&&(/Chrom|Android|Firefox/.test(n)||!/Safari/.test(n))){v.onerror=function(){v.onerror=null;d()};v.src='/midia/'+u.slice(o.length);return ok()}fetch('/midia/'+p[0].slice(o.length),{redirect:'manual'}).then(function(r){if(!r.ok||!/^video/.test(r.headers.get('content-type')||''))throw 0;return r.blob()}).then(function(b){v.onerror=function(){v.onerror=null;d()};v.src=URL.createObjectURL(b)+(p[1]?'#'+p[1]:'');ok()}).catch(d)}`;
 const SCRIPT_VIDEO = `${JS_VIDEO}(function(){var v=document.currentScript.previousElementSibling,vis=false,foi=false;function t(){if(!vis||!v.src)return;var p=v.play();if(p&&p.catch)p.catch(function(){});}function l(){vis=true;if(foi)return t();foi=true;fbVid(v,v.getAttribute('data-src'),t);}if(!('IntersectionObserver' in window)){l();return;}new IntersectionObserver(function(e){if(e[e.length-1].isIntersecting)l();else{vis=false;if(v.src)v.pause();}},{rootMargin:'150px'}).observe(v);})();`;
 const NOMES_CONTADOR = { fotos: 'Fotos', videos: 'Vídeos', bloqueados: 'Bloqueados', curtidas: 'Curtidas' };
 
@@ -505,7 +505,7 @@ export function videoLink(u) {
   m = s.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d{5,15})(?:\/([0-9a-f]{6,20}))?/);
   return m ? { src: `https://player.vimeo.com/video/${m[1]}?autoplay=1${m[2] ? '&h=' + m[2] : ''}`, capa: '', em: false } : null;
 }
-const JS_BIO_VIDEO = `document.addEventListener('click',function(e){var b=e.target.closest('[data-vid],[data-emb]');if(!b||b.getAttribute('data-foi'))return;b.setAttribute('data-foi','1');var x,cx=b.parentNode;if(b.hasAttribute('data-emb')){x=document.createElement('iframe');x.src=b.getAttribute('data-emb');x.title='Vídeo';x.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';x.allowFullscreen=true;cx.replaceChild(x,b);return;}b.className+=' ca';x=document.createElement('video');x.controls=true;x.playsInline=true;x.setAttribute('playsinline','');x.setAttribute('controlslist','nodownload');fbVid(x,b.getAttribute('data-vid'),function(){cx.replaceChild(x,b);var p=x.play();if(p&&p.catch)p.catch(function(){x.muted=true;var q=x.play();if(q&&q.catch)q.catch(function(){})})});});`;
+const JS_BIO_VIDEO = `document.addEventListener('click',function(e){var b=e.target.closest('[data-vid],[data-emb]');if(!b||b.getAttribute('data-foi'))return;b.setAttribute('data-foi','1');var x,cx=b.parentNode;if(b.hasAttribute('data-emb')){x=document.createElement('iframe');x.src=b.getAttribute('data-emb');x.title='Vídeo';x.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';x.allowFullscreen=true;cx.replaceChild(x,b);return;}b.className+=' ca';x=document.createElement('video');x.controls=true;x.playsInline=true;x.setAttribute('playsinline','');x.setAttribute('controlslist','nodownload');fbVid(x,b.getAttribute('data-vid'),function(){if(b.parentNode===cx)cx.replaceChild(x,b);var p=x.play();if(p&&p.catch)p.catch(function(){x.muted=true;var q=x.play();if(q&&q.catch)q.catch(function(){})})});});`;
 function midiasBio(c, op) {
   const seta = '<i><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></i>';
   const grupos = { antes: '', depois: '' }; let video = false;
@@ -544,8 +544,8 @@ function renderBio(d, op) {
     const u = bot ? href : https(b.url);
     if (!u) return '';
     const ic = ICONES_BIO[b.icone] || ICONES_BIO[bot ? 'telegram' : 'link'];
-    const cb = corHex(b.cor, '');
-    return `<a class="bt ${b.estilo === 'grande' ? 'gr' : ''}"${cb ? ` style="background:${cb};border-color:${cb};color:${melhorTexto(cb)}"` : ''} ${bot ? 'data-cta' : 'target="_blank" rel="noopener noreferrer"'} href="${esc(u)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span>${esc(t)}</span></a>`;
+    const cb = corHex(b.cor, ''), im = https(b.img);
+    return `<a class="bt ${b.estilo === 'grande' ? 'gr' : ''}"${cb ? ` style="background:${cb};border-color:${cb};color:${melhorTexto(cb)}"` : ''} ${bot ? 'data-cta' : 'target="_blank" rel="noopener noreferrer"'} href="${esc(u)}">${im ? `<img class="lg" src="${esc(im)}" alt="" decoding="async">` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>`}<span>${esc(t)}</span></a>`;
   }).join('');
   const redesHtml = Object.keys(REDES).map((k) => {
     const u = urlRede(k, c.redes?.[k]);
@@ -584,6 +584,7 @@ h1{margin:0;font-size:${tt}px;line-height:1.1;font-weight:700;letter-spacing:-.8
 .bt{display:flex;align-items:center;gap:14px;padding:${bp}px 18px;border:1px solid ${cr.botao || bd};background:${cd};border-radius:${raio}px;color:${cr.botaoTx};text-decoration:none;font-size:${bf}px;font-weight:600;transition:transform .15s,border-color .15s}.bt:hover{transform:translateY(-1px);border-color:var(--ac)}
 .bt span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:center;margin-right:34px}.bt svg{flex:0 0 auto}
 .bt.gr{padding:${gp}px 18px;background:var(--ac);border-color:var(--ac);color:${melhorTexto(acento)};font-size:${gf}px}
+.bt .lg{width:38px;height:38px;object-fit:contain;border-radius:${Math.min(raio, 19) > 14 ? 19 : 9}px;margin:-9px;flex:0 0 auto}
 .mds{padding:22px 22px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.md{margin:0;grid-column:1/-1;min-width:0}.md.mt{grid-column:auto}
 .mc{position:relative;border-radius:${Math.min(raio, 22)}px;overflow:hidden;border:1px solid ${bd};background:rgba(127,127,127,.16)}.mc a{display:block}.mc img{display:block;width:100%;height:auto}
 .fq{aspect-ratio:1}.fv{aspect-ratio:9/16}.fh{aspect-ratio:16/9}.fq a,.fv a,.fh a{height:100%}.fq img,.fv img,.fh img{height:100%;object-fit:cover}

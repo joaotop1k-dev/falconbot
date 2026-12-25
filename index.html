@@ -15041,6 +15041,8 @@ async function bioLeitura(){
   try{ const m = await telaRenderizador(), x = m.coresBio(c), ruim = m.contraste(x.tx, x.base) < 3 ? 'O texto está difícil de ler nesse fundo. Troque a cor do texto ou deixe em Automática.' : x.botao && m.contraste(x.botaoTx, x.botao) < 3 ? 'O texto do botão Discreto está difícil de ler. Troque a cor ou deixe em Automática.' : ''; el.textContent = ruim; el.hidden = !ruim; }catch(err){ console.warn('[leitura]', err); }
 }
 const BIO_MAX_MIDIAS = 8, BIO_MAX_VIDEOS = 3;
+// logo no lugar do ícone do botão: aparece pequena, então sobe pequena
+async function bioBotaoLogo(i, input){ const e = STATE.telaEd, b = e?.config.bioBotoes[i], f0 = input.files?.[0]; input.value = ''; if(!b || !f0) return; toast('Enviando imagem…'); const f = await fotoPronta(f0, 160, true); if(!f) return; const url = await midiaEnviar('tela-i', f); if(!url){ toast('Erro ao enviar a imagem', 'danger'); return; } b.img = url; e.sujo = true; if(STATE.telaEd === e) render(); }
 function bioMidiaVaga(){ if(STATE.telaEd.config.bioMidias.length < BIO_MAX_MIDIAS) return true; toast(`Máximo de ${BIO_MAX_MIDIAS} fotos e vídeos`, 'warn'); return false; }
 async function bioFotoAdd(input){
   const e = STATE.telaEd, fs = Array.from(input.files || []); input.value = ''; if(!e || !fs.length || !bioMidiaVaga()) return;
@@ -15121,7 +15123,9 @@ function bioPainel(e){
         <div>${rot('Estilo')}<div class="seg">${[['discreto', 'Discreto'], ['grande', 'Grande']].map(([v, r]) => `<button type="button" class="${(b.estilo || 'discreto') === v ? 'on' : ''}" onclick="bioBotaoSet(${i}, 'estilo', '${v}', true)">${r}</button>`).join('')}</div></div>
         ${bioCor('Cor deste botão', b.cor, (x, fim) => `bioBotaoSet(${i},'cor',${x},${fim})`, 'Da aparência')}
         <div>${rot('Texto do botão')}<input class="w-full" maxlength="60" value="${esc(b.texto)}" oninput="bioBotaoSet(${i}, 'texto', this.value); this.closest('.bio-bt').querySelector('b').textContent = this.value || 'Novo botão'" /></div>
-        <div>${rot('Ícone')}<select class="w-full" onchange="bioBotaoSet(${i}, 'icone', this.value, true)">${BIO_ICONES.map(([v, r]) => `<option value="${v}" ${b.icone === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+        <div>${rot('Ícone ou logo')}<div class="flex items-center gap-3">${b.img ? `<div class="bio-mini" style="width:44px;height:44px;background-size:contain;background-image:url('${esc(b.img)}')"></div>` : `<select class="w-full" aria-label="Ícone" onchange="bioBotaoSet(${i}, 'icone', this.value, true)">${BIO_ICONES.map(([v, r]) => `<option value="${v}" ${b.icone === v ? 'selected' : ''}>${r}</option>`).join('')}</select>`}
+          <label class="btn btn-sm btn-ghost" style="cursor:pointer;flex:0 0 auto"><input type="file" accept="image/*" style="display:none" onchange="bioBotaoLogo(${i}, this)" /> <i data-lucide="image-plus" style="width:13px;height:13px"></i> ${b.img ? 'Trocar' : 'Usar minha logo'}</label>
+          ${b.img ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="bioBotaoSet(${i}, 'img', '', true)">Remover</button>` : ''}</div></div>
         <div>${rot('Destino')}<select class="w-full" onchange="bioBotaoSet(${i}, 'destino', this.value, true)"><option value="bot" ${b.destino === 'bot' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${b.destino === 'link' ? 'selected' : ''}>Link externo</option></select>
           ${b.destino === 'bot' ? '<p class="text-[10.5px] mt-1" style="color:var(--text-faint)">O clique entra na contagem da página e leva o lead para o seu bot.</p>' : ''}</div>
         ${b.destino === 'link' ? `<div>${rot('Link')}<input class="w-full" inputmode="url" value="${esc(b.url)}" placeholder="https://..." oninput="bioBotaoSet(${i}, 'url', this.value)" onchange="bioUrlArruma(${i}, this)" /></div>` : ''}
