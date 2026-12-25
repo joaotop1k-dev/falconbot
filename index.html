@@ -303,7 +303,7 @@
   @keyframes impGira{ to{ transform:rotate(360deg) } }
   @media (max-width:560px){ .imp-topo, .imp-corpo, .imp-pe{ padding-inline:16px } .imp-pe .btn{ flex:1 1 auto; justify-content:center } }
   /* ---------- Automações ---------- */
-  .fx-aviso{ margin-top:10px; padding:9px 12px; border-radius:10px; font-size:12px; line-height:1.45; color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, transparent) } .fx-aviso.grave{ color:var(--danger); background:color-mix(in srgb, var(--danger) 13%, transparent) }
+  .fx-aviso{ margin-top:10px; padding:9px 12px; border-radius:10px; font-size:12px; line-height:1.45; color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, transparent) } .fx-calar{ display:block; background:none; border:0; cursor:pointer; font-family:inherit; margin-top:7px; padding:3px 0; font-size:12px; color:var(--text-dim); text-decoration:underline; text-underline-offset:3px } .fx-calar:hover{ color:var(--text) } .fx-aviso.grave{ color:var(--danger); background:color-mix(in srgb, var(--danger) 13%, transparent) }
   .no-prob{ margin:0 8px 8px; padding:5px 7px; border-radius:7px; font-size:10px; line-height:1.35; color:var(--warn); background:color-mix(in srgb, var(--warn) 13%, transparent) } .no-prob[hidden]{ display:none }
   .fe-lado{ width:100% } @media (min-width:1280px){ .fe-lado{ width:18rem; flex:none } } @media (max-width:1279px){ .editor-grade{ flex-wrap:wrap } }
   @media (max-width:767px){ .mini-caixa{ display:none } }
@@ -5974,7 +5974,7 @@ const nomeDoNo = n => MOD_POR_ID[n.config?.__modulo]?.label || NODE_TYPES[n.type
 // um funil só, quando os outros estavam atrás do seletor.
 async function loadFlows(botId){
   let q = sb.from('flows')
-    .select('id,name,description,mode,status,bot_id,draft_version_id,published_version_id,welcome_message,updated_at');
+    .select('id,name,description,mode,status,bot_id,draft_version_id,published_version_id,welcome_message,updated_at,config');
   if(botId && botId !== 'todos') q = q.eq('bot_id', botId);
   const { data, error } = await q.order('updated_at', { ascending:false });
   if(error){ console.error(error); toast('Erro ao carregar fluxos', 'danger'); return; }
@@ -6057,7 +6057,8 @@ function pageFlows(){
               ${esc(dono?.name || 'Bot arquivado')}${dono?.username ? ' · @'+esc(dono.username) : ''}
             </p>
             ${!dono ? '<p class="fx-aviso">Este bot está arquivado, então o fluxo não responde a ninguém.</p>'
-              : semVenda ? `<p class="fx-aviso ${f.status === 'active' ? 'grave' : ''}">Planos: ${esc(semVenda)}. Abra em Editar e escolha os planos de novo.</p>`
+              : semVenda && !f.config?.sem_aviso ? `<div class="fx-aviso ${f.status === 'active' ? 'grave' : ''}">Planos: ${esc(semVenda)}. Abra em Editar e escolha os planos de novo.${f.mudo ? '' : `
+                  <button type="button" class="fx-calar" onclick="calarAvisoFluxo('${f.id}')">Não avisar mais neste fluxo</button>`}</div>`
               : f.mudo ? `<p class="fx-aviso">Não está respondendo: neste bot quem responde é "${esc(f.respondePor)}". Só um fluxo por bot atende o /start.</p>` : ''}
             <p class="text-[11px] flex items-center gap-1 mt-0.5" style="color:var(--text-faint)">
               <i data-lucide="${f.mode==='advanced'?'git-fork':'list'}" style="width:11px;height:11px"></i>
@@ -6636,6 +6637,16 @@ async function podeAtivarFluxo(flowId){
   if(sem.length && !confirm(`${sem.length === 1 ? 'O plano "' + sem[0] + '" está' : sem.length + ' planos deste fluxo estão'} sem grupo.\n\nQuem pagar não recebe o acesso sozinho. Ativar mesmo assim?`)) return false;
   if(outros?.length && !confirm(`Só um fluxo por bot responde ao /start.\n\nAo ativar este, ${outros.length === 1 ? `"${outros[0].name}" será pausado` : outros.length + ' fluxos ativos deste bot serão pausados'}. Continuar?`)) return false;
   return { pausar:(outros || []).map(x => x.id) };
+}
+// para bot que não vende pela conversa (só Telas, por exemplo): o dono desliga o aviso daquele fluxo
+async function calarAvisoFluxo(id){
+  if(!confirm('Não avisar mais neste fluxo?\n\nQuem abrir o bot continua recebendo a boas-vindas sem botão de compra.')) return;
+  const { data, error } = await sb.from('flows').select('config').eq('id', id).single();
+  const r = error ? { error } : await sb.from('flows').update({ config:{ ...(data?.config || {}), sem_aviso:true } }).eq('id', id);
+  if(r.error){ console.error(r.error); toast('Não consegui desligar o aviso. Tente de novo.', 'danger'); return; }
+  toast('Aviso desligado neste fluxo');
+  await loadFlows(STATE.flowBotFilter); render();
+  loadPendencias().then(renderNav);
 }
 async function pausarOutros(ids){
   if(!ids?.length) return;
@@ -15652,9 +15663,9 @@ async function loadPendencias(){
 }
 async function fluxosSemVenda(){
   const vivos = (STATE.bots || []).map(b => b.id); if(!vivos.length) return [];
-  const { data:fs } = await sb.from('flows').select('id,name,bot_id,published_version_id,updated_at').eq('status', 'active').in('bot_id', vivos).order('updated_at', { ascending:false });
+  const { data:fs } = await sb.from('flows').select('id,name,bot_id,published_version_id,updated_at,config').eq('status', 'active').in('bot_id', vivos).order('updated_at', { ascending:false });
   // só o fluxo que de fato responde em cada bot
-  const vis = new Set(), usa = (fs || []).filter(f => f.published_version_id && !vis.has(f.bot_id) && vis.add(f.bot_id)); if(!usa.length) return [];
+  const vis = new Set(), usa = (fs || []).filter(f => f.published_version_id && !vis.has(f.bot_id) && vis.add(f.bot_id)).filter(f => !f.config?.sem_aviso); if(!usa.length) return [];
   const { data:nos } = await sb.from('flow_nodes').select('flow_version_id,type,config').in('flow_version_id', usa.map(f => f.published_version_id)).in('type', ['plan','payment']);
   return usa.filter(f => (nos || []).some(n => n.flow_version_id === f.published_version_id && (n.config?.plan_ids || []).length && problemaDoNo(n, [f.bot_id]))).map(f => ({
     chave:'fluxo-plano:' + f.id, gravidade:'alta', titulo:`Fluxo sem nada para vender: ${f.name}`,
