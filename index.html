@@ -4317,7 +4317,15 @@ async function loadBots(){
     protegido: b.webhook_protegido,
     criadoEm: new Date(b.created_at).toLocaleDateString('pt-BR'),
   }));
+  await loadSaude();
 }
+// situação de cada bot no Telegram (o servidor confere a cada 3 minutos)
+async function loadSaude(){
+  const { data, error } = await sb.from('bot_saude').select('bot_id,situacao,desde');
+  if(error){ console.error('[saude]', error.message); STATE.saude = STATE.saude || {}; return; }
+  STATE.saude = Object.fromEntries((data || []).map(x => [x.bot_id, x]));
+}
+const botCaiu = (id) => STATE.saude?.[id]?.situacao === 'caiu';
 
 async function loadTemplates(){
   const { data, error } = await sb.from('flow_templates')
@@ -5946,6 +5954,7 @@ function pageBots(){
               ${statusBadge(b.status)}
             </div>
             <p class="text-[13px]" style="color:var(--text-dim)">${b.username ? '@'+esc(b.username) : 'sem username'}</p>
+            ${b.status==='ACTIVE' && botCaiu(b.id) ? `<p class="text-[12px] mt-2 flex items-start gap-1.5" style="color:var(--danger)"><i data-lucide="alert-triangle" style="width:13px;height:13px;flex-shrink:0;margin-top:2px"></i> Fora do ar: o Telegram não reconhece mais este bot.</p>` : ''}
             <p class="text-[11px] font-mono mt-0.5" style="color:var(--text-faint)">conectado em ${b.criadoEm}</p>
             ${b.protegido
               ? `<p class="text-[11px] mt-2 flex items-center gap-1" style="color:var(--pulse)"><i data-lucide="shield-check" style="width:12px;height:12px"></i> webhook assinado</p>`
@@ -15970,6 +15979,10 @@ async function loadPendencias(){
   const L = (data || []).map(p => ({ ...p, detalhe: String(p.detalhe || '').replace(/R\$ (\d+)\.(\d{2})/g, 'R$ $1,$2') }));
   // fluxo ativo oferecendo plano que foi apagado: o lead recebe a boas-vindas e não consegue comprar
   try{ if(!STATE.plans?.length) await loadBotPlans(); L.unshift(...await fluxosSemVenda()); }catch(e){ console.error('[pendencias fluxos]', e); }
+  // bot que o Telegram apagou ou bloqueou
+  L.unshift(...(STATE.bots || []).filter(b => b.status === 'ACTIVE' && botCaiu(b.id)).map(b => ({ chave:'bot-caiu:' + b.id, gravidade:'alta', titulo:`Bot fora do ar: ${b.name}`,
+    detalhe:'O Telegram não reconhece mais este bot, então ele não responde ninguém.',
+    como:'Se você trocou o token, conecte o bot de novo com o token novo. Se o Telegram apagou o bot, crie outro e coloque como reserva em Rastreio.', destino:'bots' })));
   STATE.pendencias = L;
 }
 async function fluxosSemVenda(){
@@ -18246,6 +18259,40 @@ function renderModal(){
       </div>`;
   }
 
+  if(modal.type === 'reservas'){
+    const l = (STATE.links || []).find(x => x.id === modal.linkId); if(!l) return '';
+    const livres = (STATE.bots || []).filter(b => b.id !== l.bot_id && !modal.lista.includes(b.id));
+    const linha = (id, i) => { const p = i < 0, falta = faltaNoBot(id), nome = nomeBot(id), escolhido = modal.agora === id;
+      return `<div class="rounded-lg p-3" style="background:var(--surface-3);border:1px solid ${escolhido ? 'var(--signal)' : 'transparent'}">
+        <div class="flex items-center justify-between gap-2">
+          <div style="min-width:0"><p class="text-[13.5px] font-medium truncate">${esc(nome)}</p>
+            <p class="text-[11.5px] flex items-center gap-2 flex-wrap" style="color:var(--text-faint)">${p ? 'Principal' : (i + 1) + 'ª reserva'} ${selosBot(id)}</p></div>
+          ${p ? '' : `<div class="flex gap-1 shrink-0">
+            <button type="button" class="btn btn-sm btn-ghost" aria-label="Subir ${esc(nome)}" ${i === 0 ? 'disabled' : ''} onclick="reservaMexe('sobe','${id}')"><i data-lucide="arrow-up" style="width:13px;height:13px"></i></button>
+            <button type="button" class="btn btn-sm btn-ghost" aria-label="Descer ${esc(nome)}" ${i === modal.lista.length - 1 ? 'disabled' : ''} onclick="reservaMexe('desce','${id}')"><i data-lucide="arrow-down" style="width:13px;height:13px"></i></button>
+            <button type="button" class="btn btn-sm btn-danger-ghost" aria-label="Tirar ${esc(nome)}" onclick="reservaMexe('tira','${id}')"><i data-lucide="trash-2" style="width:13px;height:13px"></i></button></div>`}
+        </div>
+        ${!p && falta ? `<p class="text-[11.5px] mt-2" style="color:var(--warn)">Ainda não consegue vender: falta ${falta}.</p>` : ''}
+        ${p ? '' : `<button type="button" class="btn btn-sm btn-ghost mt-2" onclick="reservaMexe('agora','${id}')">${escolhido ? 'Voltar ao automático' : 'Usar este agora'}</button>`}
+      </div>`; };
+    return `
+      <div class="modal-backdrop" onclick="if(event.target===this) fecharModalFora()">
+        <div class="w-full max-w-md space-y-4 surface-2 rounded-xl p-6" role="dialog" aria-modal="true" aria-label="Bots reserva">
+          <div><h2 class="font-display text-[17px] font-semibold">Bots reserva</h2>
+            <p class="text-[12.5px] mt-1" style="color:var(--text-dim);line-height:1.55">Se o principal cair, <b>${esc(l.nome)}</b> passa a abrir o próximo da lista. Quando ele voltar, o link volta também.</p></div>
+          <div class="modal-rola space-y-2.5">
+            ${linha(l.bot_id, -1)}${modal.lista.map(linha).join('')}
+            ${livres.length && modal.lista.length < 5 ? `<select class="w-full" aria-label="Adicionar bot reserva" onchange="reservaMexe('poe', this.value)"><option value="">Adicionar bot reserva…</option>${livres.map(b => `<option value="${b.id}">${esc(b.name)}${b.username ? ' (@' + esc(b.username) + ')' : ''}</option>`).join('')}</select>` : ''}
+            <p class="text-[11.5px]" style="color:var(--text-faint);line-height:1.55">Cada bot vende os próprios planos. A troca sozinha acontece quando o Telegram apaga ou bloqueia o bot de vez. Se ele só estiver limitado, toque em "Usar este agora" no reserva.</p>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+            <button type="button" class="btn btn-primary" onclick="salvarReservas(this)">Salvar reservas</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
   if(modal.type === 'addLink'){
     const bots = (STATE.bots||[]).filter(b => !b.deleted_at);
     return `
@@ -18263,6 +18310,11 @@ function renderModal(){
                 Quem clicar no link cai neste bot.
               </p>
             </div>
+            ${bots.length > 1 ? `<div>
+              <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)" for="link-reserva">Bot reserva (opcional)</label>
+              <select name="reserva" id="link-reserva" class="w-full"><option value="">Nenhum</option>${bots.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+              <p class="text-[11px] mt-1.5" style="color:var(--text-faint)">Se o primeiro cair, o link abre este.</p>
+            </div>` : ''}
             <div>
               <label class="mb-1.5 block text-[12px] font-medium" style="color:var(--text-dim)">Nome do link</label>
               <input name="nome" required maxlength="60" class="w-full"
@@ -19132,14 +19184,68 @@ const URL_REDIRECT = ((/\.vercel\.app$|^localhost$/.test(location.hostname)) ? '
 async function loadRastreio(){
   const [links, origem] = await Promise.all([
     sb.from('redirect_links')
-      .select('id,bot_id,slug,nome,ativo,created_at')
+      .select('id,bot_id,slug,nome,ativo,created_at,reservas,usar_agora')
       .order('created_at', { ascending:false }),
     sb.from('desempenho_por_origem').select('*'),
+    loadSaude(),
   ]);
   if(links.error) console.error('[rastreio] links', links.error);
   if(origem.error) console.error('[rastreio] desempenho', origem.error);
   STATE.links  = links.data  || [];
   STATE.origem = origem.data || [];
+}
+
+/* ---- Bots reserva: o link abre o principal; se ele cair, abre o próximo da lista. A mesma ordem vale no servidor (função r). ---- */
+function filaDoLink(l){
+  const ids = [l.bot_id, ...(l.reservas || [])];
+  return l.usar_agora && ids.includes(l.usar_agora) ? [l.usar_agora, ...ids.filter(x => x !== l.usar_agora)] : ids;
+}
+const botNoAr = (id) => { const b = (STATE.bots || []).find(x => x.id === id); return !!b && b.status === 'ACTIVE' && !!b.username && !botCaiu(id); };
+const botDoLinkAgora = (l) => filaDoLink(l).find(botNoAr) || l.bot_id;
+// o que falta para o bot conseguir vender quando for chamado
+function faltaNoBot(id){
+  const tem = (k) => (STATE.pendencias || []).some(p => p.chave === k + ':' + id), f = [];
+  if(tem('sem-funil')) f.push('fluxo ativo'); if(tem('sem-plano')) f.push('plano'); if(tem('sem-gateway')) f.push('gateway');
+  return f.length > 1 ? f.slice(0, -1).join(', ') + ' e ' + f[f.length - 1] : (f[0] || '');
+}
+function situacaoBot(id){
+  const b = (STATE.bots || []).find(x => x.id === id);
+  if(!b) return ['Removido', 'var(--danger)'];
+  if(b.status !== 'ACTIVE') return ['Desligado', 'var(--warn)'];
+  return botCaiu(id) ? ['Fora do ar', 'var(--danger)'] : ['No ar', 'var(--pulse)'];
+}
+const selosBot = (id) => { const [t, c] = situacaoBot(id); return `<span class="inline-flex items-center gap-1 text-[11.5px] shrink-0" style="color:${c}"><span style="width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0"></span>${t}</span>`; };
+function reservaNoCartao(l){
+  if((STATE.bots || []).length < 2 && !(l.reservas || []).length) return '';
+  const n = (l.reservas || []).length, agora = botDoLinkAgora(l), trocou = agora !== l.bot_id;
+  return `<div class="flex items-center justify-between gap-3 mb-4 rounded-lg px-3 py-2.5" style="background:var(--surface-3)">
+      <div style="min-width:0">
+        <p class="text-[12.5px] font-medium flex items-center gap-2" style="min-width:0"><span class="truncate">Abrindo ${esc(nomeBot(agora))}</span>${selosBot(agora)}</p>
+        <p class="text-[11.5px] mt-0.5" style="color:${trocou ? 'var(--warn)' : 'var(--text-faint)'}">${trocou ? (l.usar_agora === agora ? 'Escolhido por você' : 'O principal está fora, a reserva entrou') : n ? (n === 1 ? '1 bot reserva' : n + ' bots reserva') : 'Sem bot reserva'}</p>
+      </div>
+      <button class="btn btn-sm btn-ghost shrink-0" onclick="abrirReservas('${l.id}')"><i data-lucide="shield" style="width:12px;height:12px"></i> ${n ? 'Reservas' : 'Escolher reserva'}</button>
+    </div>`;
+}
+function abrirReservas(id){
+  const l = (STATE.links || []).find(x => x.id === id); if(!l) return;
+  openModal('reservas', { linkId:id, lista:[...(l.reservas || [])].filter(x => (STATE.bots || []).some(b => b.id === x)), agora:l.usar_agora || null });
+  if(STATE.pendencias === undefined) loadPendencias().then(() => { renderNav(); if(modal?.type === 'reservas') render(); });
+}
+function reservaMexe(acao, id){
+  const L = modal.lista, i = L.indexOf(id);
+  if(acao === 'sobe' && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]];
+  if(acao === 'desce' && i > -1 && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]];
+  if(acao === 'tira' && i > -1){ L.splice(i, 1); if(modal.agora === id) modal.agora = null; }
+  if(acao === 'poe' && id && i < 0 && L.length < 5) L.push(id);
+  if(acao === 'agora') modal.agora = modal.agora === id ? null : id;
+  render();
+}
+async function salvarReservas(btn){
+  const { linkId, lista, agora } = modal; if(btn) btn.disabled = true;
+  const { data, error } = await sb.from('redirect_links').update({ reservas:lista, usar_agora:agora }).eq('id', linkId).select('id');
+  if(error || !data?.length){ console.error(error); toast('Não consegui salvar as reservas. Tente de novo.', 'danger'); if(btn) btn.disabled = false; return; }
+  toast(agora ? 'Pronto: o link já abre o bot escolhido' : lista.length ? 'Reservas salvas' : 'Link sem reserva');
+  closeModal(); await loadRastreio(); render();
 }
 
 function pageRastreio(){
@@ -19206,7 +19312,7 @@ function pageRastreio(){
             <i data-lucide="trash-2" style="width:12px;height:12px"></i></button>
         </div>
       </div>
-
+      ${reservaNoCartao(l)}
       <div class="flex items-center gap-2 mb-4">
         <input readonly value="${esc(url)}" class="flex-1 text-[11.5px] font-mono"
                onclick="this.select()" style="cursor:text" />
@@ -19236,6 +19342,9 @@ function pageRastreio(){
 
   return `
     ${pageHeader('link','Rastreio','Descubra qual anúncio traz venda de verdade', botao)}
+    ${bots.length === 1 ? `<div class="surface rounded-xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-[13px]" style="color:var(--text-dim);line-height:1.55;flex:1 1 300px"><b style="color:var(--text)">E se o seu bot cair?</b> Conecte um segundo bot e ele fica de reserva: os links passam a abrir o reserva sozinhos.</p>
+      <button class="btn btn-sm btn-ghost shrink-0" onclick="go('bots')"><i data-lucide="bot" style="width:13px;height:13px"></i> Conectar outro bot</button></div>` : ''}
 
     <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))">
       ${STATE.links.map(cartao).join('')}
@@ -19278,7 +19387,7 @@ function pageRastreio(){
         <p class="text-[12.5px]" style="color:var(--text-faint);line-height:1.6">
           Nenhum clique ainda. Coloque o link no seu anúncio com os parâmetros da
           plataforma — por exemplo
-          <span class="font-mono">&utm_source=instagram&utm_campaign=promo</span>.
+          <span class="font-mono" style="overflow-wrap:anywhere">&utm_source=instagram&utm_campaign=promo</span>.
           O Facebook e o TikTok acrescentam o identificador de clique deles sozinhos.
         </p>
       </div>`}`;
@@ -19374,7 +19483,9 @@ async function submitAddLink(form){
     return;
   }
 
-  const { error } = await sb.from('redirect_links').insert({ bot_id, slug, nome });
+  const reserva = String(f.get('reserva') || '');
+  if(reserva && reserva === bot_id){ toast('O reserva precisa ser um bot diferente do principal', 'warn'); return; }
+  const { error } = await sb.from('redirect_links').insert({ bot_id, slug, nome, reservas: reserva ? [reserva] : [] });
   if(error){
     // 23505 = slug repetido. O endereço é único no projeto inteiro, não
     // por bot, porque a URL não diz de qual bot é.
