@@ -8363,7 +8363,7 @@ async function uploadArquivoNo(ev, chave, campo, tipoCampo){
   const caminho = `${uid}/no-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
 
   const { error } = await sb.storage.from('midias')
-    .upload(caminho, file, { contentType: file.type || 'application/octet-stream', upsert:false });
+    .upload(caminho, file, { contentType: file.type || 'application/octet-stream', upsert:false, cacheControl:CACHE_MIDIA });
   if(error){
     console.error(error);
     if(status) status.textContent = '';
@@ -14027,7 +14027,7 @@ function slugify(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,''
 function telaPadrao(){
   const bot = (STATE.bots||[])[0];
   return { id:null, bot_id: bot?.id || '', slug:'', nome:'', status:'draft', slugManual:false, aba:'perfil', sujo:false, salvando:false, verPrevia:false, slugAntigo:null,
-    config:{ tipo:'venda', bioCta:false, bioVerificado:false, bioBotoes:[{ texto:'Entrar no Telegram', destino:'bot', url:'', estilo:'discreto', icone:'telegram' }], presell:{ tema:'presente', titulo:'Tem algo te esperando aqui...', descricao:'', imagem:'', cta:'Abrir presente' },
+    config:{ tipo:'venda', bioCta:false, bioVerificado:false, bioVis:{}, bioMidias:[], bioBotoes:[{ texto:'Entrar no Telegram', destino:'bot', url:'', estilo:'discreto', icone:'telegram' }], presell:{ tema:'presente', titulo:'Tem algo te esperando aqui...', descricao:'', imagem:'', cta:'Abrir presente' },
       perfil:{ nome:'', usuario: bot?.username || '', bio:'', foto:'', banner:'', marca:'', logo:'' },
       contadores:{ mostrar:true, fotos:'0', videos:'0', bloqueados:'0', curtidas:'0' }, planos:[], links:[], redes:{ instagram:'', tiktok:'', x:'', facebook:'', youtube:'', telegram:'' },
       ofertas:{ bump:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'' }, upsell:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'', naPagina:false }, downsell:{ ativo:false, plan_id:'', desconto:0, texto:'', selo:'', naPagina:false }, entregavel:{ ativo:false, mensagem:'', link:'' }, entrega:{ destinos:[] } },
@@ -14206,6 +14206,7 @@ function telaAbrirDe(t){
       : [...(c.bioCta ? [{ texto:c.botao || 'Entrar no Telegram', destino:'bot', url:'', estilo:'discreto', icone:'telegram' }] : []),
          ...(c.links || []).map(l => ({ texto:l.titulo || '', destino:'link', url:l.url || '', estilo:'discreto', icone:'link' }))];
     config.links = []; config.bioCta = false;
+    config.bioVis = { ...(c.bioVis || {}) }; config.bioMidias = Array.isArray(c.bioMidias) ? c.bioMidias : [];
   }
   STATE.telaEd = { ...telaPadrao(), bioAba: config.tipo === 'presell' ? 'tema' : 'perfil', id:t.id, bot_id:t.bot_id, slug:t.slug, nome:t.nome, status:t.status, slugManual:true, slugAntigo:t.slug, config };
   return STATE.telaEd;
@@ -14401,37 +14402,104 @@ function telaLinkSet(i, campo, v){ STATE.telaEd.config.links[i][campo] = v; STAT
    GIF, SVG e WebP (podem ser animados) e qualquer falha: devolve o arquivo original. */
 const CACHE_MIDIA = '31536000';   // nome do arquivo é único, então pode ficar guardado no aparelho por 1 ano
 async function imagemLeve(file, max = 1280, alfa = false){
-  if(!file || !/^image\/(jpeg|png)$/.test(file.type)) return file;
+  if(!file || !/^image\/(jpeg|png|webp|heic|heif|avif|bmp)$/.test(file.type)) return file;
   try{
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    if(k === 1 && file.size < 150 * 1024){ bmp.close(); return file; }
+    if(k === 1 && file.size < 150 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type)){ bmp.close(); return file; }
     const cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
     const cx = cv.getContext('2d', { willReadFrequently:true });
     cx.imageSmoothingQuality = 'high'; cx.drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close();
     let transp = false;
-    if(file.type === 'image/png'){ const d = cx.getImageData(0, 0, cv.width, cv.height).data; for(let i = 3; i < d.length; i += 4) if(d[i] < 250){ transp = true; break; } }
+    if(!/^image\/(jpeg|heic|heif|bmp)$/.test(file.type)){ const d = cx.getImageData(0, 0, cv.width, cv.height).data; for(let i = 3; i < d.length; i += 4) if(d[i] < 250){ transp = true; break; } }
     if(transp && !alfa) return file;
     const tipo = transp ? 'image/webp' : 'image/jpeg';
     const blob = await new Promise(r => cv.toBlob(r, tipo, 0.82));
-    if(!blob || blob.type !== tipo || blob.size >= file.size) return file;
+    if(!blob || blob.type !== tipo || (blob.size >= file.size && /^image\/(jpeg|png|webp)$/.test(file.type))) return file;
     return new File([blob], file.name.replace(/\.[^.]*$/, '') + (transp ? '.webp' : '.jpg'), { type:tipo });
   }catch(err){ console.warn('[imagem leve]', err); return file; }
 }
+/* Fotos e vídeos das páginas: sempre leves antes de subir, e o mesmo arquivo nunca é guardado duas vezes. */
+const MB = 1024 * 1024, MAX_FOTO = 20 * MB, MAX_FOTO_FINAL = 4 * MB, MAX_VIDEO_FINAL = 8 * MB;
+// confere e deixa a foto leve; devolve null (com aviso) quando não dá para usar
+async function fotoPronta(file, max, alfa){
+  if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); return null; }
+  if(file.size > MAX_FOTO){ toast('A imagem precisa ter até 20 MB', 'danger'); return null; }
+  const f = await imagemLeve(file, max, alfa);
+  if(f.size > MAX_FOTO_FINAL || !/^image\/(jpeg|png|webp|gif|avif)$/.test(f.type)){ toast('Não deu para usar essa imagem. Envie em JPG ou PNG', 'danger'); return null; }
+  return f;
+}
+// o nome vem do conteúdo: enviar de novo o mesmo arquivo reaproveita o que já está guardado
+async function midiaEnviar(prefixo, file){
+  const uid = STATE.currentUser?.id || 'anon', EXT = { 'video/quicktime':'mov', 'image/jpeg':'jpg' };
+  const ext = EXT[file.type] || file.type.split('/')[1].replace(/[^a-z0-9]/g, '') || 'jpg';
+  let id; try{ id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join(''); }catch(e){ id = Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
+  const caminho = `${uid}/${prefixo}-${id}.${ext}`;
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
+  if(error && !/exists|duplicate/i.test((error.message || '') + (error.error || ''))){ console.error(error); return null; }
+  return sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
+}
+// abre o vídeo escondido e devolve o elemento pronto (ou null se o navegador não consegue ler)
+function videoAbrir(file){
+  return new Promise(ok => { const v = document.createElement('video'); let t; const fim = (x) => { clearTimeout(t); v.onloadeddata = v.onerror = null; if(!x) URL.revokeObjectURL(v.src); ok(x); };
+    v.playsInline = true; v.preload = 'auto'; v.muted = true; v.onloadeddata = () => fim(v.videoWidth ? v : null); v.onerror = () => fim(null); t = setTimeout(() => fim(null), 15000); v.src = URL.createObjectURL(file); });
+}
+const videoFechar = (v) => { if(!v) return; v.pause(); const u = v.src; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); };
+// uma foto do começo do vídeo: é ela que aparece na página, o vídeo só baixa quando alguém toca
+async function videoCapa(file){
+  const v = await videoAbrir(file); if(!v) return null;
+  try{
+    await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 3000); v.currentTime = Math.min(0.6, (v.duration || 1) / 3); });
+    const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement('canvas');
+    cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+    const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.8));
+    return b && new File([b], 'capa.jpg', { type:'image/jpeg' });
+  }catch(e){ console.warn('[capa do vídeo]', e); return null; }finally{ videoFechar(v); }
+}
+// vídeo pesado é regravado no próprio aparelho da pessoa (até 720p), em tempo real. Nada disso passa pelo servidor
+async function videoLeve(file, aviso){
+  const tipo = window.MediaRecorder && ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.64001F,mp4a.40.2'].find(t => MediaRecorder.isTypeSupported(t)); // H.264 com AAC: o único par que toca em todo celular
+  const v = tipo && HTMLCanvasElement.prototype.captureStream ? await videoAbrir(file) : null; if(!v) return null;
+  let ac, relogio;
+  try{
+    const seg = v.duration; if(!isFinite(seg) || seg > 90) return null;
+    const k = Math.min(1, 720 / Math.min(v.videoWidth, v.videoHeight)), par = (n) => Math.max(2, Math.round(n * k / 2) * 2);
+    const cv = document.createElement('canvas'); cv.width = par(v.videoWidth); cv.height = par(v.videoHeight);
+    const cx = cv.getContext('2d'), fluxo = cv.captureStream(30);
+    ac = new AudioContext(); await ac.resume(); const dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dest); v.muted = false;
+    dest.stream.getAudioTracks().forEach(t => fluxo.addTrack(t));
+    const taxa = Math.min(2200000, Math.floor(MAX_VIDEO_FINAL * 0.82 * 8 / seg) - 96000); if(taxa < 350000) return null;
+    const rec = new MediaRecorder(fluxo, { mimeType:tipo, videoBitsPerSecond:taxa, audioBitsPerSecond:96000 }), partes = []; rec.ondataavailable = e => { if(e.data.size) partes.push(e.data); };
+    const parou = new Promise(ok => rec.onstop = ok); let dito = -1;
+    cx.drawImage(v, 0, 0, cv.width, cv.height); await v.play(); rec.start(1000);
+    await new Promise((ok, no) => { let ult = -1, parado = 0; v.onended = ok; v.onerror = no;
+      relogio = setInterval(() => { cx.drawImage(v, 0, 0, cv.width, cv.height); if(v.currentTime === ult){ if(++parado > 300) no(new Error('parou')); }else{ parado = 0; ult = v.currentTime; }
+        const pc = Math.min(99, Math.round(v.currentTime / seg * 100)); if(pc !== dito){ dito = pc; aviso?.(pc); } }, 33); });
+    rec.stop(); await parou;
+    const novo = new File(partes, 'video.mp4', { type:'video/mp4' }), conf = await videoAbrir(novo), bom = conf && conf.videoWidth === cv.width; videoFechar(conf);
+    return bom && novo.size < file.size ? novo : null;
+  }catch(e){ console.warn('[vídeo leve]', e); return null; }finally{ clearInterval(relogio); ac?.close?.(); videoFechar(v); }
+}
+// confere o vídeo e, se passar de 8 MB, tenta deixar leve; devolve null (com aviso) quando não dá
+async function videoPronto(file){
+  if(!/^video\/(mp4|webm|quicktime)$/.test(file.type)){ toast('Envie um vídeo MP4, WebM ou MOV', 'danger'); return null; }
+  if(file.size <= MAX_VIDEO_FINAL) return file;
+  if(file.size > 300 * MB){ toast('Vídeo muito grande. Corte um trecho de até 1 minuto', 'danger'); return null; }
+  const faixa = document.createElement('div'); faixa.className = 'video-leve'; faixa.setAttribute('role', 'status'); faixa.textContent = 'Deixando o vídeo leve… não feche nem troque de aba'; document.body.appendChild(faixa);
+  const novo = await videoLeve(file, pc => { faixa.textContent = `Deixando o vídeo leve… ${pc}%. Não feche nem troque de aba`; }); faixa.remove();
+  if(novo && novo.size <= MAX_VIDEO_FINAL) return novo;
+  toast('Não deu para deixar esse vídeo leve aqui. Envie um trecho de até 8 MB ou cole o link do YouTube', 'danger'); return null;
+}
 async function telaUpload(campo, input){
   let file = input.files?.[0]; if(!file) return;
-  if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); input.value = ''; return; }
-  if(file.size > 5 * 1024 * 1024){ toast('A imagem precisa ter até 5 MB', 'danger'); input.value = ''; return; }
-  const uid = STATE.currentUser?.id || 'anon', ed = STATE.telaEd; if(!ed) return;
+  const ed = STATE.telaEd; if(!ed) return;
   toast('Enviando imagem…');
-  file = await imagemLeve(file, { foto:ed.config.tipo === 'bio' ? 1280 : 640, botFoto:400, logo:600 }[campo.split('.').pop()] || 1280, true);
-  const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
-  const caminho = `${uid}/tela-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
-  if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); input.value = ''; return; }
-  const { data } = sb.storage.from('midias').getPublicUrl(caminho);
-  if(campo === 'presell.imagem') ed.config.presell.imagem = data.publicUrl; else if(campo === 'presell.botFoto') ed.config.presell.botFoto = data.publicUrl; else ed.config.perfil[campo] = data.publicUrl;
+  file = await fotoPronta(file, { foto:ed.config.tipo === 'bio' ? 1280 : 640, botFoto:400, logo:600 }[campo.split('.').pop()] || 1280, true);
+  input.value = ''; if(!file) return;
+  const url = await midiaEnviar('tela', file);
+  if(!url){ toast('Erro ao enviar a imagem', 'danger'); return; }
+  if(campo === 'presell.imagem') ed.config.presell.imagem = url; else if(campo === 'presell.botFoto') ed.config.presell.botFoto = url; else if(campo === 'bioVis.fundoImg') ed.config.bioVis = { ...ed.config.bioVis, fundoImg:url, fundo:'foto' }; else ed.config.perfil[campo] = url;
   ed.sujo = true; if(STATE.telaEd === ed) render(); // se a pessoa saiu ou abriu outra página, a foto não vai para a página errada
 }
 function telaVisualDegrade(on){ const e = STATE.telaEd; if(!e) return; e.config.estilo.degrade = !!on; if(on){ e.config.estilo.tema = 'claro'; e.config.estilo.cor = '#f68d3d'; } e.sujo = true; render(); }
@@ -14442,48 +14510,33 @@ async function telaMidiaUpload(input){
   const itens = e.config.midias.itens;
   const vagas = 12 - itens.length;
   if(vagas <= 0){ toast('Máximo de 12 itens', 'warn'); input.value = ''; return; }
-  const uid = STATE.currentUser?.id || 'anon';
   let ok = 0;
   toast('Enviando…');
   for(let file of lista.slice(0, vagas)){
-    if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); continue; }
-    if(file.size > 5 * 1024 * 1024){ toast('Cada imagem precisa ter até 5 MB', 'danger'); continue; }
-    file = await imagemLeve(file, 1000, true);
-    const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
-    const caminho = `${uid}/tela-m-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
-    if(error){ console.error(error); toast('Erro ao enviar uma imagem', 'danger'); continue; }
-    itens.push({ url: sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl, tipo:'foto', duracao:'', vip:false }); ok++;
+    file = await fotoPronta(file, 1000, true); if(!file) continue;
+    const url = await midiaEnviar('tela-m', file);
+    if(!url){ toast('Erro ao enviar uma imagem', 'danger'); continue; }
+    itens.push({ url, tipo:'foto', duracao:'', vip:false }); ok++;
   }
   input.value = '';
   if(ok){ e.sujo = true; render(); }
 }
 async function telaVideoUpload(input){
   const e = STATE.telaEd; const file = input.files?.[0]; if(!e || !file) return;
-  if(!/^video\/(mp4|webm|quicktime)$/.test(file.type)){ toast('Envie um vídeo MP4, WebM ou MOV', 'danger'); input.value = ''; return; }
-  if(file.size > 30 * 1024 * 1024){ toast('O vídeo precisa ter até 30 MB. Use um trecho curto de prévia', 'danger'); input.value = ''; return; }
-  const uid = STATE.currentUser?.id || 'anon';
-  const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4';
-  const caminho = `${uid}/tela-v-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  input.value = ''; const leve = await videoPronto(file); if(!leve) return;
   toast('Enviando vídeo…');
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
-  input.value = '';
-  if(error){ console.error(error); toast('Erro ao enviar o vídeo', 'danger'); return; }
-  e.config.postVideo.url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
+  const url = await midiaEnviar('tela-v', leve);
+  if(!url){ toast('Erro ao enviar o vídeo', 'danger'); return; }
+  e.config.postVideo.url = url;
   e.config.postVideo.ativo = true; e.sujo = true; render();
 }
 async function telaMidiaClipe(i, input){
   const e = STATE.telaEd; const it = e?.config.midias.itens[i]; const file = input.files?.[0]; if(!it || !file) return;
-  if(!/^video\/(mp4|webm|quicktime)$/.test(file.type)){ toast('Envie um vídeo MP4, WebM ou MOV', 'danger'); input.value = ''; return; }
-  if(file.size > 30 * 1024 * 1024){ toast('O clipe precisa ter até 30 MB. Use um trecho curto de prévia', 'danger'); input.value = ''; return; }
-  const uid = STATE.currentUser?.id || 'anon';
-  const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4';
-  const caminho = `${uid}/tela-c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  input.value = ''; const leve = await videoPronto(file); if(!leve) return;
   toast('Enviando clipe…');
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
-  input.value = '';
-  if(error){ console.error(error); toast('Erro ao enviar o clipe', 'danger'); return; }
-  it.clipe = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl; e.sujo = true; render();
+  const url = await midiaEnviar('tela-c', leve);
+  if(!url){ toast('Erro ao enviar o clipe', 'danger'); return; }
+  it.clipe = url; e.sujo = true; render();
 }
 function telaMidiaSet(i, campo, v){ const it = STATE.telaEd.config.midias.itens[i]; if(!it) return; it[campo] = v; STATE.telaEd.sujo = true; telaPreviaDeb(); }
 function telaMidiaDel(i){ STATE.telaEd.config.midias.itens.splice(i, 1); STATE.telaEd.sujo = true; render(); }
@@ -14533,7 +14586,7 @@ async function telaAtualizarPrevia(){
   try{ const m = await telaRenderizador(); fr.srcdoc = m.renderTela(telaDados(), { preview:true, foco, bloco:ed.bloco }); }
   catch(err){ console.error('[tela prévia]', err); }
 }
-function telaPreviaDeb(){ clearTimeout(_telaT); _telaT = setTimeout(telaAtualizarPrevia, 160); }
+function telaPreviaDeb(){ clearTimeout(_telaT); _telaT = setTimeout(() => { telaAtualizarPrevia(); bioLeitura(); }, 160); }
 function telaCampoTxt(rot, caminho, valor, extra = ''){
   return `<div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${rot}</label>
     <input class="w-full" value="${esc(valor || '')}" oninput="telaSet('${caminho}', this.value)" ${extra} /></div>`;
@@ -14555,8 +14608,8 @@ function telaForm(e){
         <button type="button" class="tela-plano ${c.tipo === k ? 'on' : ''}" style="text-align:left;cursor:pointer" onclick="telaTipo('${k}')"><span><b>${rot}</b><small>${dica}</small></span></button>`).join('')}</div></div>`;
     return `<h2 class="tela-h">Perfil</h2><div class="space-y-4">
       ${tipos}
-      <div class="grid gap-4 sm:grid-cols-2">${up('foto', 'Foto do perfil', 'Quadrada, até 5 MB.')}${up('banner', 'Banner', 'Horizontal, até 5 MB.')}</div>
-      <div class="grid gap-4 sm:grid-cols-2">${up('logo', 'Logo da sua marca (topo da página)', 'Fundo transparente fica melhor. Até 5 MB.')}${telaCampoTxt('Nome da marca (se não enviar logo)', 'perfil.marca', c.perfil.marca, 'maxlength="40" placeholder="Ex.: Minha Marca"')}</div>
+      <div class="grid gap-4 sm:grid-cols-2">${up('foto', 'Foto do perfil', 'Quadrada.')}${up('banner', 'Banner', 'Horizontal.')}</div>
+      <div class="grid gap-4 sm:grid-cols-2">${up('logo', 'Logo da sua marca (topo da página)', 'Fundo transparente fica melhor.')}${telaCampoTxt('Nome da marca (se não enviar logo)', 'perfil.marca', c.perfil.marca, 'maxlength="40" placeholder="Ex.: Minha Marca"')}</div>
       ${telaCampoTxt('Nome do perfil <span style="color:var(--danger)">*</span>', 'perfil.nome', c.perfil.nome, 'maxlength="80" placeholder="Ex.: Maria Oliveira"')}
       ${telaCampoTxt('Usuário', 'perfil.usuario', c.perfil.usuario, 'maxlength="40" placeholder="seu_usuario"')}
       ${telaCampoTxt('Cidade <span style="color:var(--text-faint)">(opcional)</span>', 'perfil.cidade', c.perfil.cidade, 'maxlength="60" placeholder="Ex.: Recife, Brasil"')}
@@ -14640,7 +14693,7 @@ function telaForm(e){
     const v = c.postVideo;
     return `<h2 class="tela-h">Vídeo no post bloqueado</h2><div class="space-y-4">
       <p class="text-[12px]" style="color:var(--text-dim)">Coloca um vídeo curto no lugar do cadeado, logo abaixo das abas. Ele toca sem som, em repetição, e ao tocar nele a pessoa vai para o pagamento. Os contadores ficam por cima do vídeo.</p>
-      <p class="text-[11.5px]" style="color:var(--warn)">Atenção: o vídeo enviado fica público no endereço da página. Envie só uma prévia curta (até 30 MB), nunca o conteúdo pago de verdade.</p>
+      <p class="text-[11.5px]" style="color:var(--warn)">Atenção: o vídeo enviado fica público no endereço da página. Envie só uma prévia curta, nunca o conteúdo pago de verdade.</p>
       ${switchLinha('Mostrar o vídeo no lugar do cadeado', 'Desligado, a página mostra o cadeado de sempre', 'tela-pv', !!v.ativo, "telaSet('postVideo.ativo', this.checked); render()")}
       <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Vídeo (MP4, WebM ou MOV)</label>
         ${v.url ? `<video src="${esc(v.url)}#t=0.1" muted playsinline controls preload="metadata" style="width:100%;max-height:260px;border-radius:10px;background:#000;margin-bottom:8px"></video>` : ''}
@@ -14674,7 +14727,7 @@ function telaForm(e){
           <button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaMidiaDel(${i})" aria-label="Remover"><i data-lucide="x" style="width:12px;height:12px"></i></button></div>`).join('')}</div>
       <label class="btn btn-sm btn-ghost" style="cursor:pointer"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar imagens (${m.itens.length}/12)
         <input type="file" accept="image/*" multiple hidden onchange="telaMidiaUpload(this)" /></label>
-      <p class="text-[10.5px]" style="color:var(--text-faint)">Para vídeo, envie a imagem de capa e escreva a duração real. Se quiser que o toque no vídeo abra um player, adicione um clipe de prévia (até 30 MB, fica público). Fotos não são clicáveis. Imagens de até 5 MB.</p>` : ''}
+      <p class="text-[10.5px]" style="color:var(--text-faint)">Para vídeo, envie a imagem de capa e escreva a duração real. Se quiser que o toque no vídeo abra um player, adicione um clipe curto de prévia (fica público). Fotos não são clicáveis e podem ser grandes: o painel deixa leve sozinho.</p>` : ''}
     </div>`;
   }
   if(e.aba === 'combo'){
@@ -14869,7 +14922,7 @@ function telaForm(e){
       <textarea class="w-full" rows="2" maxlength="160" oninput="telaSet('rodape', this.value)" placeholder="Pagamento seguro via PIX · acesso liberado na hora">${esc(c.rodape)}</textarea></div></div>`;
 }
 /* ---- Editor do Link Bio: prévia do celular + painel com abas Perfil / Botões / Redes sociais / Pixel ---- */
-const BIO_ABAS = [['perfil','Perfil'],['botoes','Botões'],['redes','Redes sociais'],['pixel','Pixel']];
+const BIO_ABAS = [['perfil','Perfil'],['aparencia','Aparência'],['botoes','Botões'],['midias','Fotos e vídeos'],['redes','Redes sociais'],['pixel','Pixel']];
 const BIO_ICONES = [['telegram','Telegram'],['link','Link'],['whatsapp','WhatsApp'],['play','Vídeo'],['star','Estrela']];
 (function(){ if(document.getElementById('bio-css')) return; const s = document.createElement('style'); s.id = 'bio-css';
   s.textContent = `.bio-ed{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start;max-width:960px;margin-inline:auto}
@@ -14878,6 +14931,18 @@ const BIO_ICONES = [['telegram','Telegram'],['link','Link'],['whatsapp','WhatsAp
   .bio-fone{width:300px;height:620px;border-radius:42px;border:8px solid #1b1a18;background:#000;overflow:hidden;position:relative}
   html #app-root .bio-fone{border-radius:42px !important}
   html #app-root .bio-fone iframe{position:absolute;top:0;left:0;width:390px;height:830px;max-width:none;transform:scale(.7282);transform-origin:0 0;border:0;border-radius:0 !important;background:#000}
+  .bio-temas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .bio-temas button{border:1px solid var(--border);border-radius:12px;padding:10px 8px 9px;cursor:pointer;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;font-weight:600}
+  html #app-root .bio-temas button{border-radius:12px !important}
+  .bio-temas i{display:block;width:78%;height:14px;border-radius:6px}
+  .bio-cor{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  html #app-root .bio-cor button{width:32px;height:32px;min-width:0;min-height:0;padding:0;border-radius:50% !important;border:1px solid rgba(255,255,255,.22);cursor:pointer;flex:0 0 auto}
+  html #app-root .bio-cor button.on{outline:2px solid var(--text);outline-offset:2px}
+  html #app-root .bio-cor button.pad{width:auto;border-radius:99px !important;border-radius:99px;padding:0 11px;font-size:11.5px;background:var(--surface-2);color:var(--text)}
+  .bio-cor label{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-dim);cursor:pointer}
+  .bio-cor input[type=color]{width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer}
+  .bio-mini{width:64px;height:64px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2) center/cover no-repeat;display:grid;place-items:center;flex:0 0 auto;color:var(--text-faint)}
+  .video-leve{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#12161f;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 18px;font-size:13px;max-width:92vw;text-align:center}
   .bio-bt{border:1px solid var(--border-hi,rgba(255,236,212,.13));border-radius:12px;padding:14px;display:grid;gap:12px}
   @media(max-width:900px){.bio-ed{grid-template-columns:minmax(0,1fr)}.bio-ed .seg button{padding-inline:9px}.bio-prev{position:static}.bio-fone{width:260px;height:520px}html #app-root .bio-fone iframe{height:806px;transform:scale(.6257)}}`;
   document.head.appendChild(s); })();
@@ -14922,6 +14987,110 @@ function bioBotaoAdd(){ const l = STATE.telaEd.config.bioBotoes; if(l.length >= 
 function bioBotaoDel(i){ STATE.telaEd.config.bioBotoes.splice(i, 1); STATE.telaEd.sujo = true; render(); }
 function bioBotaoMover(i, d){ const l = STATE.telaEd.config.bioBotoes, j = i + d; if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; STATE.telaEd.sujo = true; render(); }
 function bioBotaoSet(i, campo, v, redesenha){ STATE.telaEd.config.bioBotoes[i][campo] = v; STATE.telaEd.sujo = true; if(redesenha) render(); else telaPreviaDeb(); }
+/* ---- Link Bio: aparência (config.bioVis) e fotos/vídeos (config.bioMidias) ---- */
+const BIO_TEMAS = {
+  escuro:['Escuro', { tema:'escuro', cor:'#f68b3c' }, {}], claro:['Claro', { tema:'claro', cor:'#f68b3c' }, {}],
+  rosa:['Rosa', { tema:'claro', cor:'#d6336c' }, { fundo:'degrade', fundo1:'#ffe3ec', fundo2:'#ffc2d6', forma:'pilula' }],
+  noite:['Noite', { tema:'escuro', cor:'#3b82f6' }, { fundo:'degrade', fundo1:'#0b1a3a', fundo2:'#050914' }],
+  vinho:['Vinho', { tema:'escuro', cor:'#ef4444' }, { fundo:'degrade', fundo1:'#4a0d1f', fundo2:'#14040a', forma:'reto' }],
+  mata:['Mata', { tema:'escuro', cor:'#10b981' }, { fundo:'cor', fundo1:'#0c241c' }],
+};
+function bioVis(campo, v, redesenha = true){ const e = STATE.telaEd; if(!e) return; const n = { ...e.config.bioVis }; if(v === '' || v == null) delete n[campo]; else n[campo] = v; e.config.bioVis = n; e.sujo = true; if(redesenha) render(); else telaPreviaDeb(); }
+function bioTema(k){ const e = STATE.telaEd, t = BIO_TEMAS[k]; if(!e || !t) return; Object.assign(e.config.estilo, t[1]); const { titTam, btnTam, foto, fonte } = e.config.bioVis; e.config.bioVis = JSON.parse(JSON.stringify({ titTam, btnTam, foto, fonte, ...t[2] })); e.sujo = true; render(); }
+// amostras + cor livre; "padrao" é o texto do botão que volta ao automático (null = sem essa opção)
+function bioCor(rotulo, valor, cmd, padrao, dica){
+  const lista = [...new Set(['#ffffff', '#111111', ...TELA_CORES])], fora = valor && !lista.includes(valor.toLowerCase());
+  return `<div><span class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${rotulo}</span><div class="bio-cor">
+    ${padrao ? `<button type="button" class="pad ${valor ? '' : 'on'}" onclick="${cmd("''", true)}">${padrao}</button>` : ''}
+    ${lista.map(k => `<button type="button" class="${(valor || '').toLowerCase() === k ? 'on' : ''}" style="background:${k}" onclick="${cmd(`'${k}'`, true)}" aria-label="${rotulo}: ${k}"></button>`).join('')}
+    <label>${fora ? 'Sua cor' : 'Outra'}<input type="color" value="${/^#[0-9a-f]{6}$/i.test(valor || '') ? valor : '#888888'}" aria-label="${rotulo}: outra cor" oninput="${cmd('this.value', false)}" onchange="${cmd('this.value', true)}"></label></div>
+    ${dica ? `<p class="text-[10.5px] mt-1" style="color:var(--text-faint)">${dica}</p>` : ''}</div>`;
+}
+const bioSeg = (rotulo, campo, atual, ops) => `<div><span class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${rotulo}</span><div class="seg">${ops.map(([v, r]) => `<button type="button" class="${(atual || '') === v ? 'on' : ''}" onclick="bioVis('${campo}','${v}')">${r}</button>`).join('')}</div></div>`;
+function bioAparencia(c){
+  const v = c.bioVis || {}, vis = (campo) => (x, fim) => `bioVis('${campo}',${x},${fim})`, est = (x, fim) => `telaSet('estilo.cor',${x})${fim ? '; render()' : ''}`;
+  const secao = (t) => `<p class="text-[13px] font-semibold pt-1" style="color:var(--text)">${t}</p>`;
+  return `<div class="space-y-4">
+    ${secao('Temas prontos')}
+    <div class="bio-temas">${Object.entries(BIO_TEMAS).map(([k, [nome, es, vi]]) => { const cl = es.tema === 'claro', f = vi.fundo === 'degrade' ? `linear-gradient(170deg,${vi.fundo1},${vi.fundo2})` : vi.fundo1 || (cl ? '#f6f2ec' : '#000'); return `<button type="button" style="background:${f};color:${cl ? '#1a2233' : '#fff'}" onclick="bioTema('${k}')">${nome}<i style="background:${es.cor}"></i></button>`; }).join('')}</div>
+    <p id="bio-leitura" class="text-[11.5px]" style="color:var(--warn)" hidden></p>
+    ${secao('Fundo')}
+    ${bioSeg('Tipo de fundo', 'fundo', v.fundo, [['', 'Do tema'], ['cor', 'Uma cor'], ['degrade', 'Degradê'], ['foto', 'Foto']])}
+    ${!v.fundo || v.fundo === 'foto' ? `<div><span class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">Tom</span><div class="seg">${[['escuro', 'Escuro'], ['claro', 'Claro']].map(([k, n]) => `<button type="button" class="${(c.estilo.tema === 'claro' ? 'claro' : 'escuro') === k ? 'on' : ''}" onclick="telaSet('estilo.tema','${k}'); render()">${n}</button>`).join('')}</div></div>` : ''}
+    ${v.fundo === 'cor' || v.fundo === 'degrade' ? bioCor(v.fundo === 'cor' ? 'Cor do fundo' : 'Cor de cima', v.fundo1, vis('fundo1')) : ''}
+    ${v.fundo === 'degrade' ? bioCor('Cor de baixo', v.fundo2, vis('fundo2'), 'Automática') : ''}
+    ${v.fundo === 'foto' ? `<div class="tela-up"><div class="bio-mini" style="${v.fundoImg ? `background-image:url('${esc(v.fundoImg)}')` : ''}">${v.fundoImg ? '' : '<i data-lucide="image-plus" style="width:18px;height:18px"></i>'}</div><div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaUpload('bioVis.fundoImg', this)" /> ${v.fundoImg ? 'Trocar foto' : 'Enviar foto do fundo'}</label></div></div>
+      <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)" for="bio-veu">Cobrir a foto para o texto aparecer</label><input id="bio-veu" type="range" min="0" max="90" step="5" class="w-full" value="${Number(v.veu ?? 50)}" oninput="bioVis('veu', Number(this.value), false)"></div>` : ''}
+    ${secao('Texto')}
+    ${bioCor('Cor do texto', v.texto, vis('texto'), 'Automática')}
+    ${bioSeg('Tamanho do título', 'titTam', v.titTam, [['p', 'Pequeno'], ['', 'Médio'], ['g', 'Grande']])}
+    <div><label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)" for="bio-fonte">Letra</label><select id="bio-fonte" class="w-full" onchange="bioVis('fonte', this.value)">${[['', 'Padrão'], ['jakarta', 'Jakarta'], ['inter', 'Inter'], ['arredondada', 'Arredondada'], ['serifada', 'Serifada'], ['condensada', 'Condensada'], ['mono', 'Monoespaçada']].map(([k, n]) => `<option value="${k}" ${(v.fonte || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    ${secao('Foto do perfil')}
+    ${bioSeg('Formato', 'foto', v.foto, [['', 'Capa grande'], ['redonda', 'Redonda']])}
+    ${secao('Botões')}
+    ${bioCor('Cor do botão Grande', c.estilo.cor, est)}
+    ${bioCor('Cor do botão Discreto', v.btnFundo, vis('btnFundo'), 'Automática')}
+    ${bioCor('Texto do botão Discreto', v.btnTexto, vis('btnTexto'), 'Automática')}
+    ${bioSeg('Tamanho', 'btnTam', v.btnTam, [['p', 'Pequeno'], ['', 'Médio'], ['g', 'Grande']])}
+    ${bioSeg('Cantos', 'forma', v.forma, [['reto', 'Retos'], ['', 'Arredondados'], ['pilula', 'Pílula']])}
+  </div>`;
+}
+// avisa quando o texto escolhido quase some no fundo
+async function bioLeitura(){
+  const el = document.getElementById('bio-leitura'), c = STATE.telaEd?.config; if(!el || !c) return;
+  try{ const m = await telaRenderizador(), x = m.coresBio(c), ruim = m.contraste(x.tx, x.base) < 3 ? 'O texto está difícil de ler nesse fundo. Troque a cor do texto ou deixe em Automática.' : x.botao && m.contraste(x.botaoTx, x.botao) < 3 ? 'O texto do botão Discreto está difícil de ler. Troque a cor ou deixe em Automática.' : ''; el.textContent = ruim; el.hidden = !ruim; }catch(err){ console.warn('[leitura]', err); }
+}
+const BIO_MAX_MIDIAS = 8, BIO_MAX_VIDEOS = 3;
+function bioMidiaVaga(){ if(STATE.telaEd.config.bioMidias.length < BIO_MAX_MIDIAS) return true; toast(`Máximo de ${BIO_MAX_MIDIAS} fotos e vídeos`, 'warn'); return false; }
+async function bioFotoAdd(input){
+  const e = STATE.telaEd, fs = Array.from(input.files || []); input.value = ''; if(!e || !fs.length || !bioMidiaVaga()) return;
+  toast('Enviando…'); const l = e.config.bioMidias;
+  for(const f0 of fs.slice(0, BIO_MAX_MIDIAS - l.length)){
+    const f = await fotoPronta(f0, 1080, true); if(!f) continue;
+    const url = await midiaEnviar('tela-b', f); if(!url){ toast('Erro ao enviar a imagem', 'danger'); continue; }
+    l.push({ tipo:'foto', url, legenda:'', link:'', tam:'inteira', forma:'', pos:'depois' }); e.sujo = true;
+  }
+  if(STATE.telaEd === e) render();
+}
+async function bioVideoAdd(input){
+  const e = STATE.telaEd, f0 = input.files?.[0]; input.value = ''; if(!e || !f0 || !bioMidiaVaga()) return;
+  if(e.config.bioMidias.filter(m => m.tipo === 'video').length >= BIO_MAX_VIDEOS){ toast(`Máximo de ${BIO_MAX_VIDEOS} vídeos enviados. Use o link do YouTube para mais`, 'warn'); return; }
+  const f = await videoPronto(f0); if(!f) return;
+  toast('Enviando vídeo…'); const cp = await videoCapa(f);
+  const [url, capa] = [await midiaEnviar('tela-v', f), cp ? await midiaEnviar('tela-b', cp) : ''];
+  if(!url){ toast('Erro ao enviar o vídeo', 'danger'); return; }
+  e.config.bioMidias.push({ tipo:'video', url, capa:capa || '', legenda:'', tam:'inteira', forma:'', pos:'depois' }); e.sujo = true; if(STATE.telaEd === e) render();
+}
+async function bioLinkVideoAdd(){
+  const e = STATE.telaEd, el = document.getElementById('bio-link-video'); if(!e || !el || !bioMidiaVaga()) return;
+  let u = el.value.trim(); if(u && !/^[a-z]+:/i.test(u)) u = 'https://' + u;
+  const m = await telaRenderizador(); if(!m.videoLink(u)){ toast('Cole o link completo de um vídeo do YouTube, TikTok ou Vimeo', 'warn'); el.focus(); return; }
+  e.config.bioMidias.push({ tipo:'link', url:u, legenda:'', tam:'inteira', forma:'', pos:'depois' }); e.sujo = true; render();
+}
+async function bioCapaSet(i, input){ const e = STATE.telaEd, m = e?.config.bioMidias[i], f0 = input.files?.[0]; input.value = ''; if(!m || !f0) return; const f = await fotoPronta(f0, 900, false); if(!f) return; const url = await midiaEnviar('tela-b', f); if(!url){ toast('Erro ao enviar a imagem', 'danger'); return; } m.capa = url; e.sujo = true; if(STATE.telaEd === e) render(); }
+function bioMidiaSet(i, campo, v, redesenha){ const m = STATE.telaEd.config.bioMidias[i]; if(!m) return; m[campo] = v; STATE.telaEd.sujo = true; if(redesenha) render(); else telaPreviaDeb(); }
+function bioMidiaDel(i){ STATE.telaEd.config.bioMidias.splice(i, 1); STATE.telaEd.sujo = true; render(); }
+function bioMidiaMover(i, d){ const l = STATE.telaEd.config.bioMidias, j = i + d; if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; STATE.telaEd.sujo = true; render(); }
+function bioMidiasPainel(c){
+  const l = c.bioMidias, rot = (t) => `<label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${t}</label>`;
+  const seg = (i, campo, atual, ops) => `<div class="seg">${ops.map(([v, r]) => `<button type="button" class="${(atual || '') === v ? 'on' : ''}" onclick="bioMidiaSet(${i}, '${campo}', '${v}', true)">${r}</button>`).join('')}</div>`;
+  return `<div class="space-y-3">
+    <p class="text-[12px]" style="color:var(--text-dim)">Até ${BIO_MAX_MIDIAS} itens. O painel deixa as fotos leves sozinho, e o vídeo só carrega quando a pessoa toca, então a página abre rápido.</p>
+    <div class="flex flex-wrap gap-2"><label class="btn btn-ghost" style="cursor:pointer"><i data-lucide="image-plus" style="width:14px;height:14px"></i> Enviar fotos<input type="file" accept="image/*" multiple style="display:none" onchange="bioFotoAdd(this)"></label>
+      <label class="btn btn-ghost" style="cursor:pointer"><i data-lucide="video" style="width:14px;height:14px"></i> Enviar vídeo<input type="file" accept="video/mp4,video/webm,video/quicktime" style="display:none" onchange="bioVideoAdd(this)"></label></div>
+    <p class="text-[10.5px]" style="color:var(--text-faint)">Vídeo de até 8 MB sobe direto. Maior que isso, até 1 minuto e meio, o painel diminui aqui no seu aparelho antes de enviar.</p>
+    <div>${rot('Ou cole o link de um vídeo')}<div class="flex gap-2"><input id="bio-link-video" class="w-full" inputmode="url" placeholder="https://youtube.com/watch?v=..." onkeydown="if(event.key==='Enter'){event.preventDefault();bioLinkVideoAdd()}" /><button type="button" class="btn btn-ghost" style="flex:0 0 auto" onclick="bioLinkVideoAdd()">Adicionar</button></div>
+      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">YouTube, TikTok ou Vimeo. É a opção mais leve: o vídeo não ocupa nada no painel.</p></div>
+    ${l.map((m, i) => `<div class="bio-bt"><div class="flex items-center gap-3"><div class="bio-mini" style="${m.tipo === 'foto' || m.capa ? `background-image:url('${esc(m.tipo === 'foto' ? m.url : m.capa)}')` : ''}">${m.tipo === 'foto' || m.capa ? '' : '<i data-lucide="play" style="width:18px;height:18px"></i>'}</div>
+        <b class="text-[13px] min-w-0 truncate" style="flex:1">${{ foto:'Foto', video:'Vídeo', link:'Vídeo por link' }[m.tipo] || 'Item'} ${i + 1}</b>
+        <span class="flex gap-1"><button type="button" class="btn btn-sm btn-ghost" onclick="bioMidiaMover(${i}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" class="btn btn-sm btn-ghost" onclick="bioMidiaMover(${i}, 1)" ${i === l.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button><button type="button" class="btn btn-sm btn-danger-ghost" onclick="bioMidiaDel(${i})" aria-label="Excluir"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></span></div>
+      <div>${rot('Largura')}${seg(i, 'tam', m.tam || 'inteira', [['inteira', 'Inteira'], ['metade', 'Metade']])}</div>
+      <div>${rot('Formato')}${seg(i, 'forma', m.forma, [['', m.tipo === 'link' ? 'Automático' : 'Original'], ['quadrado', 'Quadrado'], ['vertical', 'Em pé'], ['deitado', 'Deitado']])}</div>
+      <div>${rot('Lugar na página')}${seg(i, 'pos', m.pos || 'depois', [['antes', 'Antes dos botões'], ['depois', 'Depois dos botões']])}</div>
+      <div>${rot('Legenda <span style="color:var(--text-faint)">(opcional)</span>')}<input class="w-full" maxlength="140" value="${esc(m.legenda || '')}" oninput="bioMidiaSet(${i}, 'legenda', this.value)" /></div>
+      ${m.tipo === 'foto' ? `<div>${rot('Abrir um link ao tocar <span style="color:var(--text-faint)">(opcional)</span>')}<input class="w-full" inputmode="url" value="${esc(m.link || '')}" placeholder="https://..." oninput="bioMidiaSet(${i}, 'link', this.value)" onchange="httpsArruma(this)" /></div>`
+        : `<div><label class="btn btn-sm btn-ghost" style="cursor:pointer"><input type="file" accept="image/*" style="display:none" onchange="bioCapaSet(${i}, this)" /> ${m.capa ? 'Trocar capa' : 'Enviar capa'}</label></div>`}</div>`).join('')}</div>`;
+}
 function bioPainel(e){
   const c = e.config, a = e.bioAba || 'perfil', bots = STATE.bots || [];
   const rot = (t) => `<label class="mb-1.5 block text-[11px] font-medium" style="color:var(--text-dim)">${t}</label>`;
@@ -14931,7 +15100,7 @@ function bioPainel(e){
       <div>${rot('Foto')}<div class="tela-up"><div class="tela-up-prev foto" style="${url ? `background-image:url('${esc(url)}')` : ''}">${url ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div>
         <div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaUpload('foto', this)" /> Enviar imagem</label>
         ${url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaSet('perfil.foto',''); render()">Remover</button>` : ''}</div></div>
-        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Vertical funciona melhor. Até 5 MB.</p></div>
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Vertical funciona melhor. Pode ser grande: o painel deixa leve sozinho.</p></div>
       ${telaCampoTxt('Título', 'perfil.nome', c.perfil.nome, 'maxlength="80" placeholder="Seu nome ou marca"')}
       <div>${rot('Descrição <span style="color:var(--text-faint)">(opcional)</span>')}<textarea class="w-full" rows="3" maxlength="400" oninput="telaSet('perfil.bio', this.value)">${esc(c.perfil.bio)}</textarea></div>
       ${switchLinha('Selo de verificado', 'Mostra um selo azul ao lado do título', 'bio-ver', !!c.bioVerificado, "telaSet('bioVerificado', this.checked)")}
@@ -14940,6 +15109,8 @@ function bioPainel(e){
         <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p>
         ${telaSlugAviso(e)}</div></div>`;
   }
+  if(a === 'aparencia'){ setTimeout(bioLeitura, 0); return bioAparencia(c); }
+  if(a === 'midias') return bioMidiasPainel(c);
   if(a === 'botoes'){
     return `<div class="space-y-3">${c.bioBotoes.map((b, i) => `
       <div class="bio-bt">
@@ -14948,6 +15119,7 @@ function bioPainel(e){
           <button type="button" class="btn btn-sm btn-ghost" onclick="bioBotaoMover(${i}, 1)" ${i === c.bioBotoes.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
           <button type="button" class="btn btn-sm btn-danger-ghost" onclick="bioBotaoDel(${i})" aria-label="Excluir"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></span></div>
         <div>${rot('Estilo')}<div class="seg">${[['discreto', 'Discreto'], ['grande', 'Grande']].map(([v, r]) => `<button type="button" class="${(b.estilo || 'discreto') === v ? 'on' : ''}" onclick="bioBotaoSet(${i}, 'estilo', '${v}', true)">${r}</button>`).join('')}</div></div>
+        ${bioCor('Cor deste botão', b.cor, (x, fim) => `bioBotaoSet(${i},'cor',${x},${fim})`, 'Da aparência')}
         <div>${rot('Texto do botão')}<input class="w-full" maxlength="60" value="${esc(b.texto)}" oninput="bioBotaoSet(${i}, 'texto', this.value); this.closest('.bio-bt').querySelector('b').textContent = this.value || 'Novo botão'" /></div>
         <div>${rot('Ícone')}<select class="w-full" onchange="bioBotaoSet(${i}, 'icone', this.value, true)">${BIO_ICONES.map(([v, r]) => `<option value="${v}" ${b.icone === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
         <div>${rot('Destino')}<select class="w-full" onchange="bioBotaoSet(${i}, 'destino', this.value, true)"><option value="bot" ${b.destino === 'bot' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${b.destino === 'link' ? 'selected' : ''}>Link externo</option></select>
@@ -15180,8 +15352,8 @@ function prePainel(e){
       <div>${rot('Descrição <span style="color:var(--text-faint)">(opcional)</span>')}<textarea class="w-full" rows="3" maxlength="400" oninput="telaSet('presell.descricao', this.value)">${esc(pr.descricao)}</textarea></div>
       ${telaCampoTxt('Texto do botão', 'presell.cta', pr.cta, 'maxlength="40"')}
       ${preDestino(pr)}
-      ${up('foto', foto, 'Foto do perfil <span style="color:var(--text-faint)">(opcional)</span>', 'Aparece ao lado do nome. Até 5 MB.', 'foto')}
-      ${pr.tema === 'previa' ? up('banner', img, 'Imagem da prévia', 'Vertical funciona melhor. Até 5 MB.', 'presell.imagem') : ''}
+      ${up('foto', foto, 'Foto do perfil <span style="color:var(--text-faint)">(opcional)</span>', 'Aparece ao lado do nome.', 'foto')}
+      ${pr.tema === 'previa' ? up('banner', img, 'Imagem da prévia', 'Vertical funciona melhor.', 'presell.imagem') : ''}
       ${telaCampoTxt('Texto do rodapé <span style="color:var(--text-faint)">(opcional)</span>', 'rodape', c.rodape, 'maxlength="160"')}
       <div>${rot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-presell" /></div>
         <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p>${telaSlugAviso(e)}</div></div>`;
@@ -15263,16 +15435,11 @@ function telaOfertaSet(id, plano, campo, v){ const i = telaBlocoAchar(id)?.itens
 async function telaBlocoFoto(id, input, varias){
   const files = Array.from(input.files || []); input.value = ''; if(!files.length) return;
   telaBlocosEditar(); const e = STATE.telaEd, b = telaBlocoAchar(id); if(!b) return;
-  const uid = STATE.currentUser?.id || 'anon'; toast('Enviando…');
+  toast('Enviando…');
   for(let f of files.slice(0, varias ? 12 - (b.fotos || []).length : 1)){
-    if(!/^image\//.test(f.type)){ toast('Só é permitido enviar imagem', 'danger'); continue; }
-    if(f.size > 5 * 1024 * 1024){ toast('Cada imagem precisa ter até 5 MB', 'danger'); continue; }
-    f = await imagemLeve(f, varias ? 1000 : 1280, true);
-    const ext = ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
-    const caminho = `${uid}/tela-b-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await sb.storage.from('midias').upload(caminho, f, { contentType:f.type, upsert:false, cacheControl:CACHE_MIDIA });
-    if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); continue; }
-    const url = sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
+    f = await fotoPronta(f, varias ? 1000 : 1280, true); if(!f) continue;
+    const url = await midiaEnviar('tela-b', f);
+    if(!url){ toast('Erro ao enviar a imagem', 'danger'); continue; }
     if(varias) (b.fotos = b.fotos || []).push(url); else b.url = url;
   }
   e.sujo = true; if(STATE.telaEd === e) render();
@@ -15286,7 +15453,7 @@ function telaBlocoCampos(b, c){
   const area = (t, campo, max, linhas, ph = '', dica) => `<div>${lab(t, dica)}<textarea id="tb-${id}-${slugify(t)}" class="w-full" rows="${linhas}" maxlength="${max}" placeholder="${esc(ph)}" oninput="telaBlocoSet('${id}','${campo}',this.value)">${esc(b[campo] ?? '')}</textarea></div>`;
   const seg = (t, campo, ops, pad) => `<div><p class="mb-1.5 text-[11px] font-medium" style="color:var(--text-dim)">${t}</p><div class="seg">${ops.map(([v, r]) => `<button type="button" class="${(b[campo] || pad) === v ? 'on' : ''}" onclick="telaBlocoSet('${id}','${campo}','${v}',true)">${r}</button>`).join('')}</div></div>`;
   const alin = seg('Alinhamento', 'alin', [['esq','Esquerda'],['centro','Centro']], 'esq');
-  const foto = `<div>${lab('Imagem', 'até 5 MB')}<div class="tela-up"><div class="tela-up-prev banner" style="${b.url ? `background-image:url('${esc(b.url)}')` : ''}">${b.url ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div><div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaBlocoFoto('${id}', this)" /> Enviar imagem</label>${b.url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaBlocoSet('${id}','url','',true)">Remover</button>` : ''}</div></div></div>`;
+  const foto = `<div>${lab('Imagem', '')}<div class="tela-up"><div class="tela-up-prev banner" style="${b.url ? `background-image:url('${esc(b.url)}')` : ''}">${b.url ? '' : '<i data-lucide="image-plus" style="width:20px;height:20px"></i>'}</div><div class="tela-up-bt"><label class="btn btn-sm btn-ghost"><input type="file" accept="image/*" style="display:none" onchange="telaBlocoFoto('${id}', this)" /> Enviar imagem</label>${b.url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="telaBlocoSet('${id}','url','',true)">Remover</button>` : ''}</div></div></div>`;
   const planos = (c.planos || []).map(x => (STATE.plans || []).find(p => p.id === x.plan_id && p.status === 'active')).filter(Boolean);
   const semPlano = `<p class="text-[12px]" style="color:var(--warn)">Esta tela ainda não tem plano. <button type="button" style="text-decoration:underline" onclick="telaAba('planos')">Escolher planos</button></p>`;
   switch(b.t){
@@ -17318,7 +17485,7 @@ async function handleUploadFotoBot(event){
   const caminho = `${uid}/bot-perfil-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
 
   toast('Enviando imagem...');
-  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false });
+  const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
   if(error){
     console.error(error);
     toast('Erro ao enviar a imagem', 'danger');

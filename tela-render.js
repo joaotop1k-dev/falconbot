@@ -39,7 +39,12 @@ function ctaUrl(d, op) {
   return (op.base || '') + '/api/r?l=' + encodeURIComponent(d.cta || '') + q;
 }
 // o vídeo de prévia só baixa quando está chegando na tela, e para quando sai dela
-const SCRIPT_VIDEO = `(function(){var v=document.currentScript.previousElementSibling;function l(){if(!v.src)v.src=v.getAttribute('data-src');var p=v.play();if(p&&p.catch)p.catch(function(){});}if(!('IntersectionObserver' in window)){l();return;}new IntersectionObserver(function(e){if(e[e.length-1].isIntersecting)l();else if(v.src)v.pause();},{rootMargin:'150px'}).observe(v);})();`;
+// Fotos e videos enviados pelo painel saem pela CDN do site (/midia/...), que guarda o arquivo, em vez de baixar do Supabase a cada visita.
+const ORIGEM_MIDIA = 'https://rfecpzzumlwaydbhopgu.supabase.co/storage/v1/object/public/midias/';
+const RE_FOTO_MIDIA = new RegExp(ORIGEM_MIDIA.replace(/[.]/g, '\\.') + '([0-9a-f-]{36}/[A-Za-z0-9_-]+\\.(?:jpe?g|png|webp|gif|avif|bmp))(?![A-Za-z0-9._/-])', 'g');
+// A CDN entrega o video inteiro, sem partes, e o iPhone so toca em partes: a pagina baixa e toca do proprio aparelho. Se falhar, usa o endereco original.
+const JS_VIDEO = `function fbVid(v,u,ok){var o=${JSON.stringify(ORIGEM_MIDIA)},p=u.split('#');function d(){v.src=u;ok()}if(p[0].indexOf(o)!==0||!window.fetch||!window.URL)return d();fetch('/midia/'+p[0].slice(o.length),{redirect:'manual'}).then(function(r){if(!r.ok||!/^video/.test(r.headers.get('content-type')||''))throw 0;return r.blob()}).then(function(b){v.onerror=function(){v.onerror=null;d()};v.src=URL.createObjectURL(b)+(p[1]?'#'+p[1]:'');ok()}).catch(d)}`;
+const SCRIPT_VIDEO = `${JS_VIDEO}(function(){var v=document.currentScript.previousElementSibling,vis=false,foi=false;function t(){if(!vis||!v.src)return;var p=v.play();if(p&&p.catch)p.catch(function(){});}function l(){vis=true;if(foi)return t();foi=true;fbVid(v,v.getAttribute('data-src'),t);}if(!('IntersectionObserver' in window)){l();return;}new IntersectionObserver(function(e){if(e[e.length-1].isIntersecting)l();else{vis=false;if(v.src)v.pause();}},{rootMargin:'150px'}).observe(v);})();`;
 const NOMES_CONTADOR = { fotos: 'Fotos', videos: 'Vídeos', bloqueados: 'Bloqueados', curtidas: 'Curtidas' };
 
 const SCRIPT_META = (id) => `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src='https://connect.facebook.net/en_US/fbevents.js';s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script');fbq('init','${id}');fbq('track','PageView');`;
@@ -471,9 +476,58 @@ const ICONES_BIO = {
   play: '<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/>',
   star: '<path d="m12 2 3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/>',
 };
+/* Link Bio: cores. Tudo que o dono nao mexeu continua igual ao visual padrao. */
+const luz = (h) => { const f = (i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(1) + 0.7152 * f(3) + 0.0722 * f(5); };
+export const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const opcao = (mapa, k, pad) => (typeof k === 'string' && Object.hasOwn(mapa, k) ? mapa[k] : pad);
+const melhorTexto = (fundo, escuro = '#1b1209') => (contraste(escuro, fundo) >= contraste('#ffffff', fundo) ? escuro : '#ffffff');
+const mistura = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+export function coresBio(c) {
+  const est = c.estilo || {}, v = c.bioVis || {}, tClaro = est.tema === 'claro';
+  const pad = tClaro ? '#f6f2ec' : '#000000';
+  const img = v.fundo === 'foto' ? https(v.fundoImg) : '';
+  const tipo = ['cor', 'degrade'].includes(v.fundo) ? v.fundo : img ? 'foto' : '';
+  const c1 = corHex(v.fundo1, pad), c2 = corHex(v.fundo2, mistura(c1, '#000000', 0.35));
+  const vel = Math.min(90, Math.max(0, Number(v.veu ?? 50) || 0)) / 100;
+  // cor chapada que representa o fundo: decide a cor do texto e serve para medir a leitura
+  const base = tipo === 'cor' ? c1 : tipo === 'degrade' ? mistura(c1, c2, 0.5) : tipo === 'foto' ? mistura('#808080', pad, vel) : pad;
+  const claro = tipo === 'cor' || tipo === 'degrade' ? melhorTexto(base, '#1a2233') !== '#ffffff' : tClaro;
+  const tx = corHex(v.texto, claro ? '#1a2233' : '#ffffff');
+  const botao = corHex(v.btnFundo, '');
+  return { tipo, img, c1, c2, vel, pad, base, claro, tx, botao, botaoTx: corHex(v.btnTexto, botao ? melhorTexto(botao, '#1a2233') : tx) };
+}
+/* Video por link: abre so quando a pessoa toca, no player do proprio site. */
+export function videoLink(u) {
+  const s = String(u || '').trim(), y = idYoutube(s);
+  if (y) return { src: `https://www.youtube-nocookie.com/embed/${y}?rel=0&autoplay=1&playsinline=1`, capa: `https://i.ytimg.com/vi/${y}/hqdefault.jpg`, em: /\/shorts\//.test(s) };
+  let m = s.match(/^https:\/\/(?:www\.)?tiktok\.com\/@[\w.-]+\/video\/(\d{8,25})/);
+  if (m) return { src: `https://www.tiktok.com/player/v1/${m[1]}?autoplay=1`, capa: '', em: true };
+  m = s.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d{5,15})(?:\/([0-9a-f]{6,20}))?/);
+  return m ? { src: `https://player.vimeo.com/video/${m[1]}?autoplay=1${m[2] ? '&h=' + m[2] : ''}`, capa: '', em: false } : null;
+}
+const JS_BIO_VIDEO = `document.addEventListener('click',function(e){var b=e.target.closest('[data-vid],[data-emb]');if(!b||b.getAttribute('data-foi'))return;b.setAttribute('data-foi','1');var x,cx=b.parentNode;if(b.hasAttribute('data-emb')){x=document.createElement('iframe');x.src=b.getAttribute('data-emb');x.title='Vídeo';x.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';x.allowFullscreen=true;cx.replaceChild(x,b);return;}b.className+=' ca';x=document.createElement('video');x.controls=true;x.playsInline=true;x.setAttribute('playsinline','');x.setAttribute('controlslist','nodownload');fbVid(x,b.getAttribute('data-vid'),function(){cx.replaceChild(x,b);var p=x.play();if(p&&p.catch)p.catch(function(){x.muted=true;var q=x.play();if(q&&q.catch)q.catch(function(){})})});});`;
+function midiasBio(c, op) {
+  const seta = '<i><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></i>';
+  const grupos = { antes: '', depois: '' }; let video = false;
+  (Array.isArray(c.bioMidias) ? c.bioMidias : []).slice(0, 8).forEach((m) => {
+    const u = https(m?.url); if (!u) return;
+    const leg = String(m.legenda || '').trim().slice(0, 140), capa = https(m.capa), ir = https(m.link);
+    const emb = m.tipo === 'link' ? videoLink(u) : null; if (m.tipo === 'link' && !emb) return;
+    const forma = opcao({ quadrado: 'q', vertical: 'v', deitado: 'h' }, m.forma, '') || (m.tipo === 'link' ? (emb.em ? 'v' : 'h') : m.tipo === 'video' ? 'o' : '');
+    let dentro;
+    if (m.tipo === 'foto') { const im = `<img src="${esc(u)}" alt="${esc(leg)}" loading="lazy" decoding="async">`; dentro = ir ? `<a href="${esc(ir)}" target="_blank" rel="noopener noreferrer">${im}</a>` : im; }
+    else {
+      const cp = capa || emb?.capa || ''; video = true;
+      dentro = `<button type="button" aria-label="Tocar vídeo${leg ? ': ' + esc(leg) : ''}" ${emb ? `data-emb="${esc(emb.src)}"` : `data-vid="${esc(u)}"`}>${cp ? `<img src="${esc(cp)}" alt="" loading="lazy" decoding="async">` : ''}${seta}</button>`;
+    }
+    grupos[m.pos === 'antes' ? 'antes' : 'depois'] += `<figure class="md ${m.tam === 'metade' ? 'mt' : ''}"><div class="mc ${forma ? 'f' + forma : ''}">${dentro}</div>${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>`;
+  });
+  const g = (h) => (h ? `<div class="mds">${h}</div>` : '');
+  return { antes: g(grupos.antes), depois: g(grupos.depois), script: video && !op.preview ? JS_VIDEO + JS_BIO_VIDEO : '' };
+}
 function renderBio(d, op) {
   const c = d.config || {}, p = c.perfil || {}, est = c.estilo || {};
-  const claro = est.tema === 'claro';
+  const v = c.bioVis || {}, cr = coresBio(c), claro = cr.claro;
   const acento = corHex(est.cor, '#f68b3c');
   const preview = !!op.preview;
   const href = preview ? '#' : ctaUrl(d, op);
@@ -490,7 +544,8 @@ function renderBio(d, op) {
     const u = bot ? href : https(b.url);
     if (!u) return '';
     const ic = ICONES_BIO[b.icone] || ICONES_BIO[bot ? 'telegram' : 'link'];
-    return `<a class="bt ${b.estilo === 'grande' ? 'gr' : ''}" ${bot ? 'data-cta' : 'target="_blank" rel="noopener noreferrer"'} href="${esc(u)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span>${esc(t)}</span></a>`;
+    const cb = corHex(b.cor, '');
+    return `<a class="bt ${b.estilo === 'grande' ? 'gr' : ''}"${cb ? ` style="background:${cb};border-color:${cb};color:${melhorTexto(cb)}"` : ''} ${bot ? 'data-cta' : 'target="_blank" rel="noopener noreferrer"'} href="${esc(u)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span>${esc(t)}</span></a>`;
   }).join('');
   const redesHtml = Object.keys(REDES).map((k) => {
     const u = urlRede(k, c.redes?.[k]);
@@ -498,32 +553,51 @@ function renderBio(d, op) {
   }).join('');
   const metaId = /^\d{8,20}$/.test(String(c.pixel?.meta || '').trim()) ? String(c.pixel.meta).trim() : '';
   const ttId = /^[A-Za-z0-9]{8,30}$/.test(String(c.pixel?.tiktok || '').trim()) ? String(c.pixel.tiktok).trim() : '';
-  const scripts = preview ? '' : `<script>${metaId ? SCRIPT_META(metaId) : ''}${ttId ? SCRIPT_TIKTOK(ttId) : ''}${SCRIPT_CLIQUE}</script>${metaId ? `<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${metaId}&ev=PageView&noscript=1"/></noscript>` : ''}`;
-  const bg = claro ? '#f6f2ec' : '#000', tx = claro ? '#1a2233' : '#fff', mu = claro ? '#6b7385' : '#a8a39a', bd = claro ? 'rgba(26,34,51,.14)' : 'rgba(255,255,255,.14)', cd = claro ? '#fff' : '#0d0d0d';
+  const md = midiasBio(c, op);
+  const scripts = preview ? '' : `<script>${metaId ? SCRIPT_META(metaId) : ''}${ttId ? SCRIPT_TIKTOK(ttId) : ''}${SCRIPT_CLIQUE}${md.script}</script>${metaId ? `<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${metaId}&ev=PageView&noscript=1"/></noscript>` : ''}`;
+  const proprio = !!cr.tipo, bg = cr.tipo === 'cor' || cr.tipo === 'degrade' ? cr.c1 : cr.pad, tx = cr.tx;
+  const mu = proprio || v.texto ? `color-mix(in srgb,${tx} 74%,transparent)` : claro ? '#6b7385' : '#a8a39a', bd = claro ? 'rgba(26,34,51,.14)' : 'rgba(255,255,255,.14)';
+  const cd = cr.botao || (proprio ? (claro ? 'rgba(255,255,255,.72)' : 'rgba(0,0,0,.34)') : claro ? '#fff' : '#0d0d0d');
+  const redonda = v.foto === 'redonda', temCapa = !!foto && !redonda;
+  const fonte = v.fonte === 'padrao' ? null : opcao(FONTES_TELA, v.fonte, null);
+  const raio = opcao({ reto: 4, pilula: 40 }, v.forma, 14);
+  const [bp, bf, gp, gf] = opcao({ p: [11, 14.5, 18, 15.5], g: [20, 18, 32, 20] }, v.btnTam, [15, 16, 26, 17]);
+  const tt = opcao({ p: 24, g: 38 }, v.titTam, 30);
+  // com fundo proprio a foto some aos poucos por transparencia; no padrao, por um degrade ate a cor do fundo
+  const lados = 'linear-gradient(to right,transparent,#000 14%,#000 86%,transparent)', baixo = 'linear-gradient(#000 45%,transparent)';
+  const fundoCss = cr.tipo === 'cor' ? cr.c1 : cr.tipo === 'degrade' ? `linear-gradient(170deg,${cr.c1},${cr.c2})` : cr.tipo === 'foto' ? `linear-gradient(${cr.claro ? `rgba(246,242,236,${cr.vel}),rgba(246,242,236,${cr.vel})` : `rgba(0,0,0,${cr.vel}),rgba(0,0,0,${cr.vel})`}),url("${esc(cr.img)}") center/cover` : '';
   const css = `*{box-sizing:border-box}html,body{margin:0}
-body{--ac:${acento};background:${bg};color:${tx};font-family:'DM Sans',Poppins,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body{--ac:${acento};background:${bg};color:${tx};font-family:${fonte ? fonte[0] + ',' : ''}'DM Sans',Poppins,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 .pag{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
-.hero{position:relative;${foto ? `height:min(112vw,500px);background:linear-gradient(to bottom,transparent 45%,${bg} 100%),url("${esc(foto)}") center 22%/cover` : 'height:min(24vh,190px)'}}${foto ? `
-@media(min-width:520px){.hero{-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent)}}` : `
-html{background:${bg}}body{background:linear-gradient(to bottom,${claro ? '#e8e1d6' : '#1c1c1c'},${bg} 420px) no-repeat ${bg}}`}
-.cab{position:relative;margin-top:${foto ? '-92px' : '-40px'};text-align:center;padding:0 22px}
-h1{margin:0;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.8px;overflow-wrap:anywhere}
+.hero{position:relative;${temCapa ? `height:min(112vw,500px);background:${proprio ? '' : `linear-gradient(to bottom,transparent 45%,${bg} 100%),`}url("${esc(foto)}") center 22%/cover${proprio ? `;-webkit-mask-image:${baixo};mask-image:${baixo}` : ''}` : redonda && foto ? 'height:56px' : 'height:min(24vh,190px)'}}${temCapa ? `
+@media(min-width:520px){.hero{${proprio ? `-webkit-mask-image:${lados},${baixo};mask-image:${lados},${baixo};-webkit-mask-composite:source-in;mask-composite:intersect` : `-webkit-mask-image:${lados};mask-image:${lados}`}}}` : proprio ? '' : `
+html{background:${bg}}body{background:linear-gradient(to bottom,${claro ? '#e8e1d6' : '#1c1c1c'},${bg} 420px) no-repeat ${bg}}`}${proprio ? `
+html{background:${bg}}body{background:none}body::before{content:"";position:fixed;inset:0;z-index:-1;background:${fundoCss}}` : ''}
+.av{width:132px;height:132px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 18px;border:3px solid ${bd}}
+.cab{position:relative;margin-top:${temCapa ? '-92px' : redonda && foto ? '0' : '-40px'};text-align:center;padding:0 22px}
+h1{margin:0;font-size:${tt}px;line-height:1.1;font-weight:700;letter-spacing:-.8px;overflow-wrap:anywhere}
 .ver{vertical-align:.12em;margin-left:8px;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#3b82f6;color:#fff}
 .usr{margin:6px 0 0;color:${mu};font-size:14px;overflow-wrap:anywhere}
-.txt{margin:12px auto 0;max-width:360px;color:${claro ? '#3b4256' : '#d6d1c8'};font-size:14.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.txt{margin:12px auto 0;max-width:360px;color:${proprio || v.texto ? tx : claro ? '#3b4256' : '#d6d1c8'};font-size:14.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
 .redes{display:flex;gap:12px;margin:18px 0 0;justify-content:center;flex-wrap:wrap}.redes a{width:42px;height:42px;border-radius:50%;border:1px solid ${bd};display:grid;place-items:center;color:${tx};text-decoration:none;transition:transform .15s}.redes a:hover{transform:translateY(-1px)}
 .lista{padding:22px 22px 0;display:grid;gap:12px}
-.bt{display:flex;align-items:center;gap:14px;padding:15px 18px;border:1px solid ${bd};background:${cd};border-radius:14px;color:${tx};text-decoration:none;font-size:16px;font-weight:600;transition:transform .15s,border-color .15s}.bt:hover{transform:translateY(-1px);border-color:var(--ac)}
+.bt{display:flex;align-items:center;gap:14px;padding:${bp}px 18px;border:1px solid ${cr.botao || bd};background:${cd};border-radius:${raio}px;color:${cr.botaoTx};text-decoration:none;font-size:${bf}px;font-weight:600;transition:transform .15s,border-color .15s}.bt:hover{transform:translateY(-1px);border-color:var(--ac)}
 .bt span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:center;margin-right:34px}.bt svg{flex:0 0 auto}
-.bt.gr{padding:26px 18px;background:var(--ac);border-color:var(--ac);color:#1b1209;font-size:17px}
+.bt.gr{padding:${gp}px 18px;background:var(--ac);border-color:var(--ac);color:${melhorTexto(acento)};font-size:${gf}px}
+.mds{padding:22px 22px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.md{margin:0;grid-column:1/-1;min-width:0}.md.mt{grid-column:auto}
+.mc{position:relative;border-radius:${Math.min(raio, 22)}px;overflow:hidden;border:1px solid ${bd};background:rgba(127,127,127,.16)}.mc a{display:block}.mc img{display:block;width:100%;height:auto}
+.fq{aspect-ratio:1}.fv{aspect-ratio:9/16}.fh{aspect-ratio:16/9}.fq a,.fv a,.fh a{height:100%}.fq img,.fv img,.fh img{height:100%;object-fit:cover}
+.mc button{display:block;position:relative;width:100%;height:100%;min-height:120px;padding:0;border:0;background:none;cursor:pointer}.mc button i{position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.62);display:grid;place-items:center}.mc button.ca i{animation:ca 1s ease-in-out infinite alternate}@keyframes ca{to{opacity:.35}}
+.mc iframe,.mc video{display:block;width:100%;border:0;background:#000}.mc iframe{height:100%}.fq video,.fv video,.fh video{height:100%;object-fit:contain}
+.md figcaption{margin:7px 2px 0;font-size:13px;line-height:1.4;color:${mu};overflow-wrap:anywhere}
 .by{margin:auto 0 0;padding:34px 0 22px;text-align:center;color:${mu};opacity:.7;font-size:11.5px}`;
   const tit = esc(nome);
   const og = foto ? `<meta property="og:image" content="${esc(foto)}">` : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${tit}</title><meta property="og:title" content="${tit}"><meta property="og:description" content="${esc(String(p.bio || '').slice(0, 140))}">${og}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><meta name="robots" content="index,follow"><meta name="theme-color" content="${bg}"><style>${css}</style></head>
-<body><div class="pag"><div class="hero"></div><div class="cab"><h1>${tit}${c.bioVerificado ? '<span class="ver" title="Verificado"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${p.bio ? `<p class="txt">${esc(p.bio)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}</div>
-<div class="lista">${btnHtml}</div><p class="by">Feito com FalconBot</p></div>${scripts}</body></html>`;
+<link rel="preconnect" href="https://fonts.googleapis.com">${!fonte || fonte[1] ? `<link href="https://fonts.googleapis.com/css2?family=${fonte ? fonte[1] : 'DM+Sans:wght@400;500;600;700'}&display=swap" rel="stylesheet">` : ''}<meta name="robots" content="index,follow"><meta name="theme-color" content="${bg}"><style>${css}</style></head>
+<body><div class="pag"><div class="hero"></div><div class="cab">${redonda && foto ? `<img class="av" src="${esc(foto)}" alt="">` : ''}<h1>${tit}${c.bioVerificado ? '<span class="ver" title="Verificado"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>' : ''}</h1>${usuario ? `<p class="usr">@${esc(usuario)}</p>` : ''}${p.bio ? `<p class="txt">${esc(p.bio)}</p>` : ''}${redesHtml ? `<div class="redes">${redesHtml}</div>` : ''}</div>
+${md.antes}<div class="lista">${btnHtml}</div>${md.depois}<p class="by">Feito com FalconBot</p></div>${scripts}</body></html>`;
 }
 
 /* Presell: página de curiosidade antes do destino. Três temas (presente, prévia, telegram); o botão leva ao bot pelo link rastreado da tela. */
@@ -866,6 +940,10 @@ function blocoHtml(b, d, x) {
 }
 
 export function renderTela(d, op = {}) {
+  const html = montarTela(d, op);
+  return op.preview || !op.base ? html : html.replace(RE_FOTO_MIDIA, (_, c) => op.base + '/midia/' + c);
+}
+function montarTela(d, op) {
   const c = d.config || {};
   if (c.tipo === 'bio') return renderBio(d, op);
   if (c.tipo === 'presell') return renderPresell(d, op);
