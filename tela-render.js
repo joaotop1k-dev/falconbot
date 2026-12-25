@@ -44,7 +44,7 @@ const NOMES_CONTADOR = { fotos: 'Fotos', videos: 'Vídeos', bloqueados: 'Bloquea
 
 const SCRIPT_META = (id) => `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src='https://connect.facebook.net/en_US/fbevents.js';s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script');fbq('init','${id}');fbq('track','PageView');`;
 const SCRIPT_TIKTOK = (id) => `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};ttq.load('${id}');ttq.page();}(window,document,'ttq');`;
-const SCRIPT_CLIQUE = `document.addEventListener('click',function(e){var a=e.target.closest('[data-cta]');if(!a||a.hasAttribute('data-plano'))return;e.preventDefault();var u=a.href;try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton')}catch(x){}setTimeout(function(){location.href=u},220)});`;
+const SCRIPT_CLIQUE = `document.addEventListener('click',function(e){var x=e.target.closest('[data-px]');if(x){try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton')}catch(y){}return;}var a=e.target.closest('[data-cta]');if(!a||a.hasAttribute('data-plano'))return;e.preventDefault();var u=a.href;try{if(window.fbq)fbq('track','InitiateCheckout');if(window.ttq)ttq.track('ClickButton')}catch(x){}setTimeout(function(){location.href=u},220)});`;
 
 // extras do pagamento (order bump e, se o dono ligou "na página", upsell e downsell); valor cobrado é recalculado no servidor
 function listaExtras(d) {
@@ -550,7 +550,7 @@ function renderPresell(d, op) {
   const rod = String(c.rodape || '').slice(0, 160);
   const bg = claro ? '#fdf1ec' : '#0d0b09', tx = claro ? '#1d1a17' : '#f5f1ea', mu = claro ? '#7a6f66' : '#a8a39a';
   const avatar = `<span class="chip">${foto ? `<img src="${esc(foto)}" alt="">` : `<i>${esc((nome.trim()[0] || 'N').toUpperCase())}</i>`}${esc(nome)}</span>`;
-  const presente = `<svg class="gift" viewBox="0 0 200 190" aria-hidden="true"><ellipse cx="100" cy="176" rx="64" ry="9" fill="rgba(0,0,0,.12)"/><rect x="32" y="84" width="136" height="86" rx="10" fill="${ac}"/><rect x="24" y="58" width="152" height="34" rx="9" fill="${ac}" style="filter:brightness(1.12)"/><rect x="90" y="58" width="20" height="112" fill="#fff6e8" opacity=".92"/><path d="M100 58c-8-26-38-30-38-12 0 14 24 14 38 12zm0 0c8-26 38-30 38-12 0 14-24 14-38 12z" fill="#fff6e8"/></svg>`;
+  const presente = `<svg class="gift" viewBox="0 0 200 190" aria-hidden="true"><ellipse cx="100" cy="176" rx="64" ry="9" fill="rgba(0,0,0,.12)"/><rect x="32" y="84" width="136" height="86" rx="10" fill="${ac}"/><rect x="24" y="58" width="152" height="34" rx="9" fill="${ac}" style="filter:brightness(1.12)"/><rect x="90" y="58" width="20" height="112" fill="#fff6e8" opacity=".92"/><path d="M100 58c-8-26-38-30-38-12 0 14 24 14 38 12zm0 0c8-26 38-30 38-12 0 14-24 14-38 12z" fill="#fff6e8" stroke="${claro ? '#dba878' : 'none'}" stroke-width="3" stroke-linejoin="round"/></svg>`;
   // destino de um botão: o bot (link rastreado da tela) ou um link externo / grupo do Telegram
   // Localização: visitante de fora do Brasil pode ser enviado a outro link (regra por país primeiro, depois por idioma do navegador)
   const loc = pr.loc || {};
@@ -564,13 +564,14 @@ function renderPresell(d, op) {
   };
   const geoUrl = destinoGeo();
   const alvo = (destino, url) => {
-    if (destino === 'link') { const u = https(url); return u ? { h: u, ext: true } : null; }
+    // na conversa cada botão de link externo é uma escolha à parte; nos outros temas a regra de país vale para o botão único
+    if (destino === 'link' && !(geoUrl && tema !== 'telegram')) { const u = https(url); return u ? { h: u, ext: true } : null; }
     if (geoUrl) return { h: geoUrl, ext: true };
     return { h: href, ext: false };
   };
   const aEl = (cls, destino, url, txt, extra = '') => {
     const a = alvo(destino, url);
-    return a ? `<a class="${cls}" ${a.ext ? 'target="_blank" rel="noopener noreferrer"' : 'data-cta'} href="${esc(a.h)}" ${extra}>${esc(txt)}</a>` : '';
+    return a ? `<a class="${cls}" ${a.ext ? 'data-px target="_blank" rel="noopener noreferrer"' : 'data-cta'} href="${esc(a.h)}" ${extra}>${esc(txt)}</a>` : '';
   };
   const PAPEIS = { classico: '💬', pintinho: '🐥', neve: '⛄', diamante: '💎', estudos: '📚', flores: '🌷', coracao: '💜', natal: '🎄', jogos: '🎮' };
   const CORES_BT = { azul: '#2a8bd8', verde: '#2fa65a', vermelho: '#d64545', laranja: '#e8812e', roxo: '#7c5ce0' };
@@ -610,11 +611,11 @@ function renderPresell(d, op) {
   const ttId = /^[A-Za-z0-9]{8,30}$/.test(String(c.pixel?.tiktok || '').trim()) ? String(c.pixel.tiktok).trim() : '';
   const scripts = preview ? '' : `<script>${metaId ? SCRIPT_META(metaId) : ''}${ttId ? SCRIPT_TIKTOK(ttId) : ''}${SCRIPT_CLIQUE}</script>${metaId ? `<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${metaId}&ev=PageView&noscript=1"/></noscript>` : ''}`;
   const css = `*{box-sizing:border-box}html,body{margin:0}
-body{background:${tema === 'previa' ? '#000' : bg};color:${tema === 'previa' ? '#fff' : tx};font-family:'DM Sans',Poppins,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
-.pag{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+body{background:${tema === 'previa' ? '#000' : bg};color:${tema === 'previa' ? '#fff' : tx};font-family:'DM Sans',Poppins,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-wrap:anywhere}
+.pag{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .cen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 26px;gap:18px}
-.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;background:${claro ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.1)'};font-size:14px;font-weight:600}
-.chip img,.chip i{width:26px;height:26px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:${ac};color:#1b1209;font-style:normal;font-size:13px}
+.chip{max-width:100%;display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;background:${claro ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.1)'};font-size:14px;font-weight:600}
+.chip img,.chip i{width:26px;height:26px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:${ac};color:#1b1209;font-style:normal;font-size:13px;flex:none}
 h1{margin:0;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-1px}
 .d{margin:0;max-width:340px;font-size:15px;line-height:1.55;opacity:.8;white-space:pre-line}
 .gift{width:190px;height:auto;margin:6px 0;animation:bal 3s ease-in-out infinite}@keyframes bal{50%{transform:translateY(-6px)}}
@@ -624,8 +625,8 @@ h1{margin:0;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-1px}
 .full{position:relative;flex:1;display:flex;background:${imagem ? `url("${esc(imagem)}") center/cover` : 'linear-gradient(160deg,#6d3a52,#2a1420)'}}
 .vel{position:absolute;inset:0;background:rgba(0,0,0,.38);backdrop-filter:blur(${imagem ? 6 : 0}px)}.full .cen{position:relative}
 .chat{flex:1;display:flex;flex-direction:column;background:${claro ? '#9fc79a' : '#0e1621'} url("data:image/svg+xml,${tile}")}
-.cabc{display:flex;align-items:center;gap:12px;padding:10px 14px;background:${claro ? '#fff' : '#17212b'};border-bottom:1px solid rgba(128,128,128,.2);color:${claro ? '#444' : '#9aa9b8'}}
-.cabc div{display:flex;flex-direction:column;line-height:1.2;color:${tx}}.cabc b{font-size:16px}.cabc small{font-size:12.5px;color:${claro ? '#8a8f95' : '#6d7f91'}}
+.cabc{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 14px;background:${claro ? '#fff' : '#17212b'};border-bottom:1px solid rgba(128,128,128,.2);color:${claro ? '#444' : '#9aa9b8'}}
+.cabc svg{flex:none}.cabc div{min-width:0;display:flex;flex-direction:column;line-height:1.2;color:${tx}}.cabc b{font-size:16px}.cabc small{font-size:12.5px;color:${claro ? '#8a8f95' : '#6d7f91'}}
 .bav{width:42px;height:42px;border-radius:50%;background:#4a9ee0;color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:0 0 auto}.bav img{width:100%;height:100%;object-fit:cover}
 .msgs{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
 .hoje{text-align:center;margin:0 0 6px}.hoje span{background:rgba(0,0,0,.32);color:#fff;font-size:12.5px;padding:3px 12px;border-radius:99px}
@@ -633,12 +634,15 @@ h1{margin:0;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-1px}
 .bal{padding:8px 12px 6px;border-radius:14px 14px 14px 4px;background:${claro ? '#fff' : '#182533'};font-size:15.5px;line-height:1.4;white-space:pre-line;color:${tx}}
 .hr{display:block;text-align:right;font-size:11px;color:${mu};margin-top:2px}
 .bts{display:grid;gap:4px}.tb{display:block;text-align:center;padding:10px;border-radius:10px;background:rgba(0,0,0,.34);color:#fff;font-size:15px;font-weight:500;text-decoration:none;backdrop-filter:blur(4px)}.tb:active{opacity:.85}
-.comp{padding:12px 16px;background:${claro ? '#fff' : '#17212b'};color:${mu};font-size:14px;text-align:center}
+.comp{position:sticky;bottom:0;z-index:2;padding:12px 16px;background:${claro ? '#fff' : '#17212b'};color:${mu};font-size:14px;text-align:center}
 .rod{padding:14px 22px 22px;text-align:center;color:${mu};font-size:12px;${tema === 'previa' ? 'color:rgba(255,255,255,.7)' : ''}}`;
-  const tit = esc(titulo);
+  // na conversa não existe "chamada": a aba e a prévia do link usam o bot e a primeira mensagem
+  const tit = esc(tema === 'telegram' ? botNome : titulo);
+  const resumo = tema === 'telegram' ? String((Array.isArray(pr.mensagens) ? pr.mensagens : MSGS_PADRAO).find((m) => String(m?.texto || '').trim())?.texto || '') : desc;
+  const capa = tema === 'telegram' ? botFoto : tema === 'previa' ? imagem : foto;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${tit}</title><meta property="og:title" content="${tit}"><meta property="og:description" content="${esc(desc.slice(0, 140))}">${imagem ? `<meta property="og:image" content="${esc(imagem)}">` : ''}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><meta name="robots" content="noindex"><meta name="theme-color" content="${bg}"><style>${css}</style></head>
+<title>${tit}</title><meta property="og:title" content="${tit}"><meta property="og:description" content="${esc(resumo.slice(0, 140))}">${capa ? `<meta property="og:image" content="${esc(capa)}">` : ''}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><meta name="robots" content="noindex"><meta name="theme-color" content="${tema === 'previa' ? '#000' : tema === 'telegram' ? (claro ? '#ffffff' : '#17212b') : bg}"><style>${css}</style></head>
 <body><div class="pag">${corpo}${rod ? `<p class="rod">${esc(rod)}</p>` : ''}</div>${scripts}</body></html>`;
 }
 

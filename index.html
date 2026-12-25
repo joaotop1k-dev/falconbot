@@ -14032,7 +14032,7 @@ function pageTelas(modo){
         const botT = (STATE.bots || []).find(b => b.id === t.bot_id);
         const tp = t.config?.tipo || 'venda';
         const resumo = tp === 'bio' ? (n => `${n} ${n === 1 ? 'botão' : 'botões'}`)((t.config?.bioBotoes || t.config?.links || []).length) : tp === 'presell' ? 'Presell' : ps.length ?`${ps.length} ${ps.length === 1 ? 'plano' : 'planos'} · ${moeda(Math.min(...ps.map(p => Number(p.price))))}` : 'Sem plano';
-        const foto = t.config?.perfil?.foto;
+        const foto = t.config?.perfil?.foto || (tp === 'presell' && (t.config?.presell?.tema === 'telegram' ? t.config.presell.botFoto : t.config?.presell?.imagem)) || '';
         return `
         <div class="surface rounded-xl p-5 tela-card">
           <div class="flex items-start justify-between gap-3">
@@ -14076,6 +14076,8 @@ async function telaAlternar(id){
     if(!bot?.username){ toast('Esse bot ainda não tem usuário no Telegram', 'warn'); return; }
     const falta = x.config?.tipo === 'bio' ? bioFalta(x.config) : '';
     if(falta){ editarTela(id); bioAbaSet('botoes'); toast(falta, 'warn'); return; }
+    const faltaP = x.config?.tipo === 'presell' ? preFalta(x.config) : null;
+    if(faltaP){ editarTela(id); telaAba(faltaP[1]); toast(faltaP[0], 'warn'); return; }
   }
   const { error } = await sb.from('telas').update({ status:novo, updated_at:new Date().toISOString() }).eq('id', id);
   if(error){ console.error(error); toast('Erro ao atualizar a tela', 'danger'); return; }
@@ -14225,7 +14227,7 @@ function telaSet(caminho, valor){
   const ps = caminho.split('.'); let o = e.config;
   for(let i = 0; i < ps.length - 1; i++) o = o[ps[i]];
   o[ps[ps.length-1]] = valor; e.sujo = true;
-  if(caminho === 'perfil.nome'){
+  if(caminho === 'perfil.nome' || caminho === 'presell.botNome'){
     e.nome = String(valor).trim() || e.nome;
     if(!e.slugManual && !e.id){ e.slug = slugify(valor); const el = document.getElementById('tela-slug'); if(el) el.value = e.slug; telaSlugPinta(); }
   }
@@ -14233,6 +14235,7 @@ function telaSet(caminho, valor){
 }
 function telaSlugSet(v){ const e = STATE.telaEd; e.slug = String(v).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40); e.slugManual = true; e.sujo = true; telaSlugPinta(); }
 // endereço embaixo da prévia acompanha o que está sendo digitado; o botão "Abrir" segue no endereço que está no ar
+const telaSlugAviso = (e) => `<p id="tela-slug-aviso" class="text-[11.5px] mt-1" style="color:var(--warn)" ${e.status === 'published' && e.slugAntigo && e.slug !== e.slugAntigo ? '' : 'hidden'}>Ao salvar, o endereço antigo deixa de funcionar. Troque o link onde você já divulgou.</p>`;
 function telaSlugPinta(){
   const e = STATE.telaEd, u = document.getElementById('tela-url-txt'), av = document.getElementById('tela-slug-aviso');
   if(u) u.textContent = telaUrl(e.slug || 'seu-link').replace(/^https?:\/\//, '');
@@ -14826,7 +14829,7 @@ const BIO_ABAS = [['perfil','Perfil'],['botoes','Botões'],['redes','Redes socia
 const BIO_ICONES = [['telegram','Telegram'],['link','Link'],['whatsapp','WhatsApp'],['play','Vídeo'],['star','Estrela']];
 (function(){ if(document.getElementById('bio-css')) return; const s = document.createElement('style'); s.id = 'bio-css';
   s.textContent = `.bio-ed{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start;max-width:960px;margin-inline:auto}
-  .bio-ed .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .bio-ed .seg{max-width:100%;flex-wrap:wrap;gap:2px}
   .bio-prev{display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:12px}
   .bio-fone{width:300px;height:620px;border-radius:42px;border:8px solid #1b1a18;background:#000;overflow:hidden;position:relative}
   html #app-root .bio-fone{border-radius:42px !important}
@@ -14834,7 +14837,34 @@ const BIO_ICONES = [['telegram','Telegram'],['link','Link'],['whatsapp','WhatsAp
   .bio-bt{border:1px solid var(--border-hi,rgba(255,236,212,.13));border-radius:12px;padding:14px;display:grid;gap:12px}
   @media(max-width:900px){.bio-ed{grid-template-columns:minmax(0,1fr)}.bio-ed .seg button{padding-inline:9px}.bio-prev{position:static}.bio-fone{width:260px;height:520px}html #app-root .bio-fone iframe{height:806px;transform:scale(.6257)}}`;
   document.head.appendChild(s); })();
-const https_ok = (u) => /^https:\/\//i.test(String(u || '').trim());
+const https_ok = (u) => { try{ const x = new URL(String(u || '').trim()); return x.protocol === 'https:' && x.hostname.includes('.'); }catch(e){ return false; } };
+function httpsArruma(el){ const v = el.value.trim(); if(v && !/^[a-z][a-z0-9+.-]*:/i.test(v) && /^[^\s/]+\.[^\s/]+/.test(v)){ el.value = 'https://' + v; el.dispatchEvent(new Event('input')); } }
+// o que falta para o presell poder ir ao ar: [mensagem, aba] ou null. Vale para o editor e para o botão de publicar da lista
+function preFalta(c){
+  const pr = c.presell || {}, loc = pr.loc || {}, tx = (v) => String(v || '').trim(), LINK = 'Cada botão precisa de texto e, se for link externo, de um endereço https://';
+  if(pr.tema === 'personalizado'){
+    if(!https_ok(pr.urlLanding)) return ['Informe a URL da sua landing (https://)', 'presell'];
+    const x = new URL(tx(pr.urlLanding));
+    if(x.hostname.replace(/^www\./, '') === new URL(telaBase()).hostname.replace(/^www\./, '') && /^\/(checkout|t)\//.test(x.pathname)) return ['A landing não pode ser uma página do próprio painel: ela ficaria se abrindo sem parar', 'presell'];
+    return null;
+  }
+  if(loc.paisAtivo && (loc.paises || []).some(p => tx(p.url) && !https_ok(p.url))) return ['Destino por país: o link precisa começar com https://', 'localizacao'];
+  if(loc.idiomaAtivo && !https_ok(loc.idiomaUrl)) return ['Informe o link para outros idiomas (https://)', 'localizacao'];
+  if(pr.tema === 'telegram'){
+    if(!tx(pr.botNome)) return ['Informe o nome do bot', 'presell'];
+    const ms = pr.mensagens || [], bts = ms.flatMap(m => m.botoes || []);
+    if(!ms.some(m => tx(m.texto))) return ['Escreva ao menos uma mensagem', 'presell'];
+    if(ms.some(m => !tx(m.texto) && (m.botoes || []).length)) return ['Tem botão em uma mensagem sem texto. Escreva a mensagem para o botão aparecer', 'presell'];
+    if(bts.some(b => !tx(b.texto) || (b.destino === 'link' && !https_ok(b.url)))) return [LINK, 'presell'];
+    if(!bts.length) return ['Adicione ao menos um botão: sem ele o lead não tem como sair da conversa', 'presell'];
+    return null;
+  }
+  if(!tx(pr.titulo)) return ['Escreva a chamada do presell', 'presell'];
+  if(!tx(pr.cta)) return ['Escreva o texto do botão', 'presell'];
+  if(pr.tema === 'previa' && !https_ok(pr.imagem)) return ['O tema Prévia precisa de uma imagem de fundo', 'presell'];
+  if(pr.destino === 'link' && !https_ok(pr.url)) return ['Informe o link de destino começando com https://', 'presell'];
+  return null;
+}
 function bioFalta(c){
   const l = Array.isArray(c.bioBotoes) ? c.bioBotoes.filter(b => (b.texto || '').trim() || (b.url || '').trim()) : null;
   if(!l) return ''; // página antiga, do formato de links
@@ -14843,7 +14873,7 @@ function bioFalta(c){
 }
 // "meusite.com" vira "https://meusite.com": sem isso o botão some da página
 function bioUrlArruma(i, el){ const v = el.value.trim(); if(v && !/^[a-z][a-z0-9+.-]*:/i.test(v) && /^[^\s/]+\.[^\s/]+/.test(v)){ el.value = 'https://' + v; bioBotaoSet(i, 'url', el.value); } }
-function bioAbaSet(a){ STATE.telaEd.bioAba = a; render(); if(a === 'campanha') carregarCampRes(); }
+function bioAbaSet(a){ STATE.telaEd.bioAba = a; if(a === 'campanha') STATE.campRes = undefined; render(); if(a === 'campanha') carregarCampRes(); }
 function bioBotaoAdd(){ const l = STATE.telaEd.config.bioBotoes; if(l.length >= 12){ toast('Máximo de 12 botões', 'warn'); return; } l.push({ texto:'', destino:'link', url:'', estilo:'discreto', icone:'link' }); STATE.telaEd.sujo = true; render(); }
 function bioBotaoDel(i){ STATE.telaEd.config.bioBotoes.splice(i, 1); STATE.telaEd.sujo = true; render(); }
 function bioBotaoMover(i, d){ const l = STATE.telaEd.config.bioBotoes, j = i + d; if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; STATE.telaEd.sujo = true; render(); }
@@ -14864,7 +14894,7 @@ function bioPainel(e){
       ${telaCampoTxt('Usuário', 'perfil.usuario', c.perfil.usuario, 'maxlength="40" placeholder="seuusuario"')}
       <div>${rot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-link" /></div>
         <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p>
-        <p id="tela-slug-aviso" class="text-[11.5px] mt-1" style="color:var(--warn)" ${e.status === 'published' && e.slugAntigo && e.slug !== e.slugAntigo ? '' : 'hidden'}>Ao salvar, o endereço antigo deixa de funcionar. Troque o link na sua bio.</p></div></div>`;
+        ${telaSlugAviso(e)}</div></div>`;
   }
   if(a === 'botoes'){
     return `<div class="space-y-3">${c.bioBotoes.map((b, i) => `
@@ -14920,10 +14950,12 @@ function preCampSet(k, v, redesenha){ const c = preCamp(); c[k] = v; if(k === 'p
 async function carregarCampRes(){
   const e = STATE.telaEd; STATE.campRes = undefined;
   if(!e || e.status !== 'published' || !e.slug){ STATE.campRes = []; render(); return; }
-  const { data, error } = await sb.rpc('tela_campanhas', { p_slug:e.slug });
-  STATE.campRes = error ? [] : (data || []); render();
+  const { data, error } = await sb.rpc('tela_campanhas', { p_slug:e.slugAntigo || e.slug });
+  if(STATE.telaEd !== e) return;
+  if(error) console.error('[campanhas]', error.message);
+  STATE.campRes = error ? 'erro' : (data || []); if(e.bioAba === 'campanha') render();
 }
-function preCopiar(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Link copiado'), () => toast('Não consegui copiar; selecione e copie à mão', 'warn')); }
+function preCopiar(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copiado'), () => toast('Não consegui copiar; selecione e copie à mão', 'warn')); }
 function preCampanha(e){
   const c = preCamp(), base = telaUrl(e.slug || 'seu-endereco');
   const modos = [['organico', 'Tráfego orgânico', 'Perfis, posts e comunidades'], ['pago', 'Tráfego pago', 'Campanhas e anúncios'], ['codigos', 'Códigos de venda', 'Um link por parceiro ou divulgação']];
@@ -14947,6 +14979,7 @@ function preCampanha(e){
   const res = STATE.campRes;
   const tabela = e.status !== 'published' ? '<p class="text-[11.5px]" style="color:var(--text-faint)">Publique a página para ver aqui os cliques por origem, campanha e código.</p>'
     : res === undefined ? '<p class="text-[12px]" style="color:var(--text-faint)">Carregando…</p>'
+    : res === 'erro' ? '<p class="text-[12px]" style="color:var(--danger)">Não consegui carregar os cliques. <button type="button" style="text-decoration:underline" onclick="bioAbaSet(\'campanha\')">Tentar de novo</button></p>'
     : !res.length ? '<p class="text-[12px]" style="color:var(--text-faint)">Nenhum clique no botão do bot ainda.</p>'
     : `<div class="surface rounded-xl overflow-hidden tabela-rola"><table class="w-full text-[12.5px]"><thead><tr><th>Origem</th><th>Campanha</th><th>Código</th><th>Cliques</th></tr></thead><tbody>${res.map(r => `<tr><td>${esc(r.origem)}</td><td>${esc(r.campanha)}</td><td>${esc(r.codigo)}</td><td>${r.cliques}</td></tr>`).join('')}</tbody></table></div>`;
   return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Escolha onde vai divulgar. O link já leva a origem do tráfego e o painel conta os cliques por origem.</p>
@@ -14970,12 +15003,12 @@ function preLocalizacao(){
     ${switchLinha('Destino por país', 'Envia visitantes de países escolhidos para outro link ao tocar no botão', 'pre-loc-pais', !!loc.paisAtivo, "preLocSet('paisAtivo', this.checked, true)")}
     ${loc.paisAtivo ? `<div class="space-y-2">${loc.paises.map((r, i) => `
       <div class="tela-link-linha"><select onchange="prePaisSet(${i}, 'pais', this.value)">${PRE_PAISES.map(([k, n]) => `<option value="${k}" ${r.pais === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <input value="${esc(r.url)}" placeholder="https://..." inputmode="url" oninput="prePaisSet(${i}, 'url', this.value)" />
+        <input value="${esc(r.url)}" placeholder="https://..." inputmode="url" oninput="prePaisSet(${i}, 'url', this.value)" onchange="httpsArruma(this)" />
         <button type="button" class="btn btn-sm btn-danger-ghost" onclick="prePaisDel(${i})" aria-label="Remover"><i data-lucide="x" style="width:12px;height:12px"></i></button></div>`).join('')}
       <button type="button" class="btn btn-sm btn-ghost" onclick="prePaisAdd()"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar destino por país</button>
       <p class="text-[10.5px]" style="color:var(--text-faint)">Para os demais países, esta regra tem prioridade sobre o idioma do navegador.</p></div>` : ''}
     ${switchLinha('Destino pelo idioma do navegador', 'Usa outro link quando o idioma principal do navegador não é português', 'pre-loc-idioma', !!loc.idiomaAtivo, "preLocSet('idiomaAtivo', this.checked, true)")}
-    ${loc.idiomaAtivo ? `<div>${preRot('Link para outros idiomas *')}<input class="w-full" inputmode="url" value="${esc(loc.idiomaUrl || '')}" placeholder="https://..." oninput="preLocSet('idiomaUrl', this.value)" />
+    ${loc.idiomaAtivo ? `<div>${preRot('Link para outros idiomas *')}<input class="w-full" inputmode="url" value="${esc(loc.idiomaUrl || '')}" placeholder="https://..." oninput="preLocSet('idiomaUrl', this.value)" onchange="httpsArruma(this)" />
       <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Aplicado quando não há destino por país. Visitantes do Brasil continuam no destino principal.</p></div>` : ''}
     <p class="text-[10.5px]" style="color:var(--text-faint)">Quem é enviado para outro link não passa pelo seu bot, então esse clique não conta start nem venda. O país vem da localização aproximada do acesso.</p></div>`;
 }
@@ -14991,26 +15024,26 @@ function preTesteIniciar(){
   const e = STATE.telaEd, pr = e.config.presell, land = (pr.urlLanding || '').trim();
   if(!/^https:\/\//i.test(land)){ toast('Informe a URL da landing (https://)', 'warn'); return; }
   if(e.status !== 'published'){ toast('Publique o presell antes de testar', 'warn'); return; }
-  const id = 'teste_' + Math.random().toString(36).slice(2, 7);
-  STATE.preTeste = { id, estado:'aguardando' };
   let u; try{ u = new URL(land); }catch(err){ toast('URL da landing inválida', 'warn'); return; }
+  const id = 'teste_' + Math.random().toString(36).slice(2, 7);
+  STATE.preTeste = { id, estado:'aguardando', ed:e };
   u.searchParams.set('utm_source', id); u.searchParams.set('codigo', 'teste');
   window.open(u.href, '_blank', 'noopener');
   render(); clearInterval(_preTesteT); let n = 0;
   _preTesteT = setInterval(async () => {
-    n++; if(!STATE.telaEd || n > 40){ clearInterval(_preTesteT); if(STATE.preTeste?.estado === 'aguardando'){ STATE.preTeste.estado = 'tempo'; render(); } return; }
-    const { data } = await sb.rpc('tela_campanhas', { p_slug:e.slug });
-    if((data || []).some(r => r.origem === id)){ clearInterval(_preTesteT); STATE.preTeste.estado = 'ok'; render(); }
+    n++; if(STATE.telaEd !== e || n > 40){ clearInterval(_preTesteT); if(STATE.telaEd === e && STATE.preTeste?.estado === 'aguardando'){ STATE.preTeste.estado = 'tempo'; render(); } return; }
+    const { data } = await sb.rpc('tela_campanhas', { p_slug:e.slugAntigo || e.slug });
+    if(STATE.telaEd === e && (data || []).some(r => r.origem === id)){ clearInterval(_preTesteT); STATE.preTeste.estado = 'ok'; render(); }
   }, 3000);
 }
 function prePersonalizado(e){
   const pr = e.config.presell, slug = e.slug, pub = e.status === 'published';
-  const link = preBotaoLink(slug), scr = preScript(slug), t = STATE.preTeste;
+  const link = preBotaoLink(slug), scr = preScript(slug), t = STATE.preTeste?.ed === e ? STATE.preTeste : null;
   return `<div class="space-y-4">
     <p class="text-[12px]" style="color:var(--text-dim)">Use sua própria landing page. O botão dela leva ao seu bot pelo link rastreado abaixo, e o script repassa a origem da campanha.</p>
-    ${telaCampoTxt('URL da sua landing <span style="color:var(--danger)">*</span>', 'presell.urlLanding', pr.urlLanding || '', 'inputmode="url" placeholder="https://meudominio.com/oferta"')}
+    ${telaCampoTxt('URL da sua landing <span style="color:var(--danger)">*</span>', 'presell.urlLanding', pr.urlLanding || '', 'inputmode="url" placeholder="https://meudominio.com/oferta" onchange="httpsArruma(this)"')}
     <div>${preRot('Endereço do presell no painel')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" onchange="render()" placeholder="minha-landing" /></div>
-      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Esse endereço também funciona: leva a pessoa para a sua landing mantendo os parâmetros da campanha.</p></div>
+      <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Esse endereço também funciona: leva a pessoa para a sua landing mantendo os parâmetros da campanha.</p>${telaSlugAviso(e)}</div>
     <div>${preRot('Link para o botão da landing')}<div class="flex gap-2"><input class="w-full font-mono text-[11.5px]" readonly value="${esc(link)}" onfocus="this.select()" /><button type="button" class="btn btn-sm btn-ghost" onclick="preCopiar(this.previousElementSibling.value)">Copiar</button></div>
       <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">${pub ? 'Aponte o botão da landing para este link.' : 'Publique o presell para este link passar a funcionar.'}</p></div>
     <div>${preRot('Script de instalação')}<textarea class="w-full font-mono text-[11px]" rows="7" readonly onfocus="this.select()">${esc(scr)}</textarea>
@@ -15022,11 +15055,15 @@ function prePersonalizado(e){
       ${t?.estado === 'aguardando' ? '<p class="text-[12px]" style="color:var(--warn)">Aguardando o clique no botão da landing…</p>' : t?.estado === 'ok' ? '<p class="text-[12px]" style="color:var(--pulse)">✓ Confirmado: o clique chegou com os parâmetros da campanha.</p>' : t?.estado === 'tempo' ? '<p class="text-[12px]" style="color:var(--danger)">Não chegou nenhum clique em 2 minutos. Confira se o script está instalado e se o botão usa o link acima.</p>' : ''}
     </div></div>`;
 }
+const PRE_TITULOS = { presente:'Tem algo te esperando aqui...', previa:'Sua prévia está pronta' };
 function preTema(v){
   const e = STATE.telaEd, pr = e.config.presell;
   const padroes = Object.values(PRE_TEMAS).map(x => x[2]);
   if(!pr.cta || padroes.includes(pr.cta)) pr.cta = PRE_TEMAS[v][2];
-  pr.tema = v; if(v === 'telegram') preMsgsGarante(); e.sujo = true; render();
+  if(PRE_TITULOS[v] && (!pr.titulo || Object.values(PRE_TITULOS).includes(pr.titulo))) pr.titulo = PRE_TITULOS[v];
+  pr.tema = v; e.sujo = true;
+  if(v === 'telegram'){ preMsgsGarante(); if(!pr.botNome){ const b = (STATE.bots || []).find(x => x.id === e.bot_id); telaSet('presell.botNome', b?.name || ''); } }
+  render();
 }
 const PRE_PAPEIS = [['classico','💬','Clássico'],['pintinho','🐥','Pintinho'],['neve','⛄','Neve'],['diamante','💎','Diamante'],['estudos','📚','Estudos'],['flores','🌷','Flores'],['coracao','💜','Coração'],['natal','🎄','Natal'],['jogos','🎮','Jogos']];
 const PRE_CORES = [['','Padrão do tema'],['azul','Azul'],['verde','Verde'],['vermelho','Vermelho'],['laranja','Laranja'],['roxo','Roxo']];
@@ -15035,11 +15072,11 @@ const preRot = (t) => `<label class="mb-1.5 block text-[11px] font-medium" style
 /* destino do botão principal: o bot (link rastreado) ou um link externo / grupo do Telegram */
 function preDestino(pr){
   return `<div>${preRot('Destino do botão')}<select class="w-full" onchange="telaSet('presell.destino', this.value); render()"><option value="bot" ${pr.destino !== 'link' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${pr.destino === 'link' ? 'selected' : ''}>Link externo / grupo do Telegram</option></select>
-    ${pr.destino === 'link' ? `<input class="w-full mt-2" inputmode="url" value="${esc(pr.url || '')}" placeholder="https://t.me/seu_grupo" oninput="telaSet('presell.url', this.value)" /><p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Link externo mede só as visitas da página. Para contar starts e vendas, use o bot.</p>` : '<p class="text-[10.5px] mt-1" style="color:var(--text-faint)">O clique entra na contagem da página e leva o lead para o seu bot.</p>'}</div>`;
+    ${pr.destino === 'link' ? `<input class="w-full mt-2" inputmode="url" value="${esc(pr.url || '')}" placeholder="https://t.me/seu_grupo" oninput="telaSet('presell.url', this.value)" onchange="httpsArruma(this)" /><p class="text-[10.5px] mt-1" style="color:var(--text-faint)">Link externo mede só as visitas da página. Para contar starts e vendas, use o bot.</p>` : '<p class="text-[10.5px] mt-1" style="color:var(--text-faint)">O clique entra na contagem da página e leva o lead para o seu bot.</p>'}</div>`;
 }
 function preMsgsGarante(){ const pr = STATE.telaEd.config.presell; if(!Array.isArray(pr.mensagens) || !pr.mensagens.length) pr.mensagens = PRE_MSGS(); return pr.mensagens; }
 function preMsgAdd(){ const l = preMsgsGarante(); if(l.length >= 30){ toast('Máximo de 30 mensagens', 'warn'); return; } l.push({ texto:'', botoes:[] }); STATE.telaEd.sujo = true; render(); }
-function preMsgDel(i){ preMsgsGarante().splice(i, 1); STATE.telaEd.sujo = true; render(); }
+function preMsgDel(i){ const l = preMsgsGarante(); l.splice(i, 1); if(!l.length) l.push({ texto:'', botoes:[] }); STATE.telaEd.sujo = true; render(); }
 function preMsgSet(i, v){ preMsgsGarante()[i].texto = v; STATE.telaEd.sujo = true; telaPreviaDeb(); }
 function preBtAdd(i){ const l = preMsgsGarante(); const total = l.reduce((s, m) => s + (m.botoes || []).length, 0); if(total >= 20){ toast('Máximo de 20 botões', 'warn'); return; } (l[i].botoes = l[i].botoes || []).push({ texto:'', cor:'', destino:'bot', url:'' }); STATE.telaEd.sujo = true; render(); }
 function preBtDel(i, j){ preMsgsGarante()[i].botoes.splice(j, 1); STATE.telaEd.sujo = true; render(); }
@@ -15065,14 +15102,14 @@ function preTelegram(e){
             <div>${preRot('Texto do botão ' + (j + 1) + ' *')}<input class="w-full" maxlength="60" value="${esc(b.texto)}" oninput="preBtSet(${i}, ${j}, 'texto', this.value)" /></div>
             <div>${preRot('Cor do botão')}<select class="w-full" onchange="preBtSet(${i}, ${j}, 'cor', this.value)">${PRE_CORES.map(([v, r]) => `<option value="${v}" ${(b.cor || '') === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
             <div>${preRot('Destino do botão')}<select class="w-full" onchange="preBtSet(${i}, ${j}, 'destino', this.value, true)"><option value="bot" ${b.destino !== 'link' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${b.destino === 'link' ? 'selected' : ''}>Link externo / grupo do Telegram</option></select></div>
-            ${b.destino === 'link' ? `<div>${preRot('Link')}<input class="w-full" inputmode="url" value="${esc(b.url || '')}" placeholder="https://t.me/seu_grupo" oninput="preBtSet(${i}, ${j}, 'url', this.value)" /></div>` : ''}
+            ${b.destino === 'link' ? `<div>${preRot('Link')}<input class="w-full" inputmode="url" value="${esc(b.url || '')}" placeholder="https://t.me/seu_grupo" oninput="preBtSet(${i}, ${j}, 'url', this.value)" onchange="httpsArruma(this)" /></div>` : ''}
           </div>`).join('')}
           <button type="button" class="btn btn-sm btn-ghost" onclick="preBtAdd(${i})"><i data-lucide="plus" style="width:12px;height:12px"></i> Adicionar botão</button>
         </div>`).join('')}
         <button type="button" class="btn btn-ghost w-full" onclick="preMsgAdd()"><i data-lucide="plus" style="width:13px;height:13px"></i> Adicionar mensagem</button></div>
       <p class="text-[10.5px] mt-2" style="color:var(--text-faint)">Até 30 mensagens e 20 botões. Botões para o bot contam visitas, cliques, starts e vendas; links externos contam só visitas.</p></div>
     ${telaCampoTxt('Texto do rodapé <span style="color:var(--text-faint)">(opcional)</span>', 'rodape', c.rodape, 'maxlength="160"')}
-    <div>${preRot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-presell" /></div></div>
+    <div>${preRot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-presell" /></div>${telaSlugAviso(e)}</div>
   </div>`;
 }
 function prePainel(e){
@@ -15094,7 +15131,7 @@ function prePainel(e){
       ${url ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="${path === 'presell.imagem' ? "telaSet('presell.imagem','')" : "telaSet('perfil.foto','')"}; render()">Remover</button>` : ''}</div></div><p class="text-[10.5px] mt-1" style="color:var(--text-faint)">${dica}</p></div>`;
     return `<div class="space-y-4">
       ${telaCampoTxt('Nome do perfil <span style="color:var(--danger)">*</span>', 'perfil.nome', c.perfil.nome, 'maxlength="80" placeholder="Uma boa conversa começa aqui"')}
-      <div>${rot('Modo da página')}<div class="seg">${[['claro', 'Claro'], ['escuro', 'Escuro']].map(([v, r]) => `<button type="button" class="${(c.estilo.tema === v) ? 'on' : ''}" onclick="telaSet('estilo.tema','${v}'); render()">${r}</button>`).join('')}</div></div>
+      ${pr.tema === 'previa' ? '' : `<div>${rot('Modo da página')}<div class="seg">${[['claro', 'Claro'], ['escuro', 'Escuro']].map(([v, r]) => `<button type="button" class="${(c.estilo.tema === v) ? 'on' : ''}" onclick="telaSet('estilo.tema','${v}'); render()">${r}</button>`).join('')}</div></div>`}
       ${telaCampoTxt('Chamada', 'presell.titulo', pr.titulo, 'maxlength="120"')}
       <div>${rot('Descrição <span style="color:var(--text-faint)">(opcional)</span>')}<textarea class="w-full" rows="3" maxlength="400" oninput="telaSet('presell.descricao', this.value)">${esc(pr.descricao)}</textarea></div>
       ${telaCampoTxt('Texto do botão', 'presell.cta', pr.cta, 'maxlength="40"')}
@@ -15103,10 +15140,10 @@ function prePainel(e){
       ${pr.tema === 'previa' ? up('banner', img, 'Imagem da prévia', 'Vertical funciona melhor. Até 5 MB.', 'presell.imagem') : ''}
       ${telaCampoTxt('Texto do rodapé <span style="color:var(--text-faint)">(opcional)</span>', 'rodape', c.rodape, 'maxlength="160"')}
       <div>${rot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-presell" /></div>
-        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p></div></div>`;
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p>${telaSlugAviso(e)}</div></div>`;
   }
   const okM = !c.pixel.meta || /^\d{8,20}$/.test(c.pixel.meta.trim()), okT = !c.pixel.tiktok || /^[A-Za-z0-9]{8,30}$/.test(c.pixel.tiktok.trim());
-  return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Cole o ID do pixel para medir os anúncios. A página registra a visita e o clique no botão.</p>
+  return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Cole o ID do pixel para medir os anúncios. A página registra a visita e o clique no botão, para o bot ou para link externo.</p>
     <div>${telaCampoTxt('ID do pixel do Meta', 'pixel.meta', c.pixel.meta, 'inputmode="numeric" maxlength="20" placeholder="123456789012345"')}${okM ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do Meta tem só números (8 a 20).</p>'}</div>
     <div>${telaCampoTxt('ID do pixel do TikTok', 'pixel.tiktok', c.pixel.tiktok, 'maxlength="30" placeholder="CABC123DEF456"')}${okT ? '' : '<p class="text-[11px] mt-1" style="color:var(--danger)">O ID do TikTok tem só letras e números.</p>'}</div></div>`;
 }
@@ -15314,11 +15351,11 @@ function telaEditor(){
 async function telaSalvar(modo){
   const e = STATE.telaEd; if(!e || e.salvando) return;
   const c = e.config;
-  e.nome = (c.perfil.nome || '').trim() || (c.tipo === 'presell' ? (c.presell.botNome || '').trim() : '') || (c.tipo === 'presell' && c.presell.tema === 'personalizado' ? 'Landing personalizada' : '') || e.nome;
-  if(!c.perfil.nome && e.nome && c.tipo === 'presell') c.perfil.nome = e.nome;
+  const temaPre = c.tipo === 'presell' ? c.presell.tema : '';
+  e.nome = (temaPre === 'telegram' ? (c.presell.botNome || '').trim() : '') || (c.perfil.nome || '').trim() || (temaPre === 'personalizado' ? 'Landing personalizada' : '') || e.nome;
   if(!e.nome){ toast('Dê um nome ao perfil', 'warn'); telaAba('perfil'); return; }
   if(!e.bot_id){ toast('Escolha um bot', 'warn'); return; }
-  e.slug = slugify(e.slug);
+  e.slug = slugify(e.slug || e.nome);
   if(!/^[a-z0-9-]{3,40}$/.test(e.slug)){ toast('O endereço precisa ter de 3 a 40 letras minúsculas, números ou hífen', 'warn'); telaAba('perfil'); return; }
   const publicar = (modo === 'publicar' || modo === 'salvar');
   if(publicar){
@@ -15335,25 +15372,10 @@ async function telaSalvar(modo){
   }
   c.links = c.links.filter(l => (l.titulo || '').trim() || (l.url || '').trim());
   if(publicar && c.tipo === 'presell'){
-    const pr = c.presell;
-    if(pr.loc?.paisAtivo){
-      pr.loc.paises = (pr.loc.paises || []).filter(r => (r.url || '').trim());
-      if(pr.loc.paises.some(r => !https_ok(r.url)) ){ toast('Destino por país: o link precisa começar com https://', 'warn'); telaAba('localizacao'); return; }
-    }
-    if(pr.loc?.idiomaAtivo && !https_ok(pr.loc.idiomaUrl)){ toast('Informe o link para outros idiomas (https://)', 'warn'); telaAba('localizacao'); return; }
-    if(pr.tema === 'personalizado'){
-      if(!https_ok(pr.urlLanding)){ toast('Informe a URL da sua landing (https://)', 'warn'); telaAba('presell'); return; }
-    } else if(pr.tema === 'telegram'){
-      if(!(pr.botNome || '').trim()){ toast('Informe o nome do bot', 'warn'); telaAba('presell'); return; }
-      const ms = (pr.mensagens || []).filter(m => (m.texto || '').trim());
-      if(!ms.length){ toast('Escreva ao menos uma mensagem', 'warn'); telaAba('presell'); return; }
-      const bt = ms.flatMap(m => m.botoes || []).find(b => !(b.texto || '').trim() || (b.destino === 'link' && !https_ok(b.url)));
-      if(bt){ toast('Cada botão precisa de texto e, se for link externo, de um endereço https://', 'warn'); telaAba('presell'); return; }
-    } else {
-      if(!(pr.titulo || '').trim()){ toast('Escreva a chamada do presell', 'warn'); telaAba('presell'); return; }
-      if(pr.tema === 'previa' && !https_ok(pr.imagem)){ toast('O tema Prévia precisa de uma imagem de fundo', 'warn'); telaAba('presell'); return; }
-      if(pr.destino === 'link' && !https_ok(pr.url)){ toast('Informe o link de destino começando com https://', 'warn'); telaAba('presell'); return; }
-    }
+    const falta = preFalta(c);
+    if(falta){ toast(falta[0], 'warn'); telaAba(falta[1]); return; }
+    if(c.presell.loc?.paises) c.presell.loc.paises = c.presell.loc.paises.filter(p => (p.url || '').trim());
+    if(c.presell.mensagens) c.presell.mensagens = c.presell.mensagens.filter(m => (m.texto || '').trim());
   }
   if(publicar){
     const planosBot = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
