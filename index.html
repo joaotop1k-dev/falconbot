@@ -2081,14 +2081,14 @@
   /* Interruptor (linhas "ligar/desligar"): checkbox com a classe .tgl */
   html #app-root input.tgl, html .modal-root input.tgl{
     appearance:none; -webkit-appearance:none; width:38px; height:22px; padding:0; flex-shrink:0; cursor:pointer;
-    border:0; border-radius:99px !important; background:var(--border-strong); position:relative; transition:background .18s;
+    border:0; border-radius:99px !important; background:var(--surface-3); box-shadow:inset 0 0 0 1.5px var(--border-strong); position:relative; transition:background .18s;
   }
   html #app-root input.tgl::after, html .modal-root input.tgl::after{
     content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%;
-    background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.35); transition:transform .18s;
+    background:var(--text-dim); box-shadow:0 1px 3px rgba(0,0,0,.35); transition:transform .18s, background .18s;
   }
-  html #app-root input.tgl:checked, html .modal-root input.tgl:checked{ background:var(--signal) }
-  html #app-root input.tgl:checked::after, html .modal-root input.tgl:checked::after{ transform:translateX(16px) }
+  html #app-root input.tgl:checked, html .modal-root input.tgl:checked{ background:var(--signal); box-shadow:none }
+  html #app-root input.tgl:checked::after, html .modal-root input.tgl:checked::after{ transform:translateX(16px); background:#fff }
   html #app-root input.tgl:focus-visible, html .modal-root input.tgl:focus-visible{ box-shadow:0 0 0 3px var(--signal-ring); outline:none }
 
   /* Lista suspensa com seta própria (a do navegador some com o tema e fica crua) */
@@ -13979,7 +13979,7 @@ const telaAbas = (e) => TELA_ABAS_TIPO[e.config.tipo] || TELA_ABAS;
 function telaTipo(v){ const e = STATE.telaEd; if(!TELA_TIPOS[v]) return; e.config.tipo = v; e.sujo = true; e.aba = 'perfil'; render(); }
 function telaBase(){ return (/\.vercel\.app$|^localhost$/.test(location.hostname)) ? 'https://escalahot.com.br' : location.origin; }
 const telaUrl = (slug) => telaBase() + '/checkout/' + slug;
-function slugify(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32); }
+function slugify(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,''); }
 function telaPadrao(){
   const bot = (STATE.bots||[])[0];
   return { id:null, bot_id: bot?.id || '', slug:'', nome:'', status:'draft', slugManual:false, aba:'perfil', sujo:false, salvando:false, verPrevia:false, slugAntigo:null,
@@ -14031,7 +14031,7 @@ function pageTelas(modo){
         const ps = (t.config?.planos || []).map(x => (STATE.plans || []).find(p => p.id === x.plan_id)).filter(Boolean);
         const botT = (STATE.bots || []).find(b => b.id === t.bot_id);
         const tp = t.config?.tipo || 'venda';
-        const resumo = tp === 'bio' ? `Link Bio · ${(t.config?.links || []).length} links` : tp === 'presell' ? 'Presell' : ps.length ?`${ps.length} ${ps.length === 1 ? 'plano' : 'planos'} · ${moeda(Math.min(...ps.map(p => Number(p.price))))}` : 'Sem plano';
+        const resumo = tp === 'bio' ? (n => `${n} ${n === 1 ? 'botão' : 'botões'}`)((t.config?.bioBotoes || t.config?.links || []).length) : tp === 'presell' ? 'Presell' : ps.length ?`${ps.length} ${ps.length === 1 ? 'plano' : 'planos'} · ${moeda(Math.min(...ps.map(p => Number(p.price))))}` : 'Sem plano';
         const foto = t.config?.perfil?.foto;
         return `
         <div class="surface rounded-xl p-5 tela-card">
@@ -14052,7 +14052,7 @@ function pageTelas(modo){
             ${pub ? `<a class="btn btn-sm btn-ghost" href="${esc(telaUrl(t.slug))}" target="_blank" rel="noopener" aria-label="Abrir"><i data-lucide="external-link" style="width:13px;height:13px"></i></a>` : ''}</div>
           <div class="tela-nums">
             <div><span>Visitas</span><b>${t.visitas}</b></div>
-            <div><span>Checkouts iniciados</span><b>${t.cliques}</b></div>
+            <div><span>${tp === 'venda' ? 'Checkouts iniciados' : 'Cliques no bot'}</span><b>${t.cliques}</b></div>
             <div><span>Vendas confirmadas</span><b>${t.vendas}</b></div>
             <div><span>Receita confirmada</span><b>${esc(moeda(t.receita))}</b></div>
           </div>
@@ -14074,10 +14074,13 @@ async function telaAlternar(id){
   if(novo === 'published'){
     const bot = (STATE.bots || []).find(b => b.id === x.bot_id);
     if(!bot?.username){ toast('Esse bot ainda não tem usuário no Telegram', 'warn'); return; }
+    const falta = x.config?.tipo === 'bio' ? bioFalta(x.config) : '';
+    if(falta){ editarTela(id); bioAbaSet('botoes'); toast(falta, 'warn'); return; }
   }
   const { error } = await sb.from('telas').update({ status:novo, updated_at:new Date().toISOString() }).eq('id', id);
   if(error){ console.error(error); toast('Erro ao atualizar a tela', 'danger'); return; }
-  await sb.from('redirect_links').upsert({ bot_id:x.bot_id, slug:'tela-' + x.slug, nome:'Tela: ' + x.nome, ativo:novo === 'published' }, { onConflict:'slug' });
+  const { error:eL } = await sb.from('redirect_links').upsert({ bot_id:x.bot_id, slug:'tela-' + x.slug, nome:'Tela: ' + x.nome, ativo:novo === 'published' }, { onConflict:'slug' });
+  if(eL && novo === 'published'){ console.error(eL); await sb.from('telas').update({ status:'draft' }).eq('id', id); await loadTelas(); render(); toast('Não consegui ligar o botão desta página ao bot. Troque o endereço e publique de novo.', 'danger'); return; }
   STATE.links = null; toast(novo === 'published' ? 'Tela publicada' : 'Tela pausada'); await loadTelas(); render();
 }
 const TELA_BASES = { instagram:'https://www.instagram.com/', tiktok:'https://www.tiktok.com/@', x:'https://x.com/', facebook:'https://www.facebook.com/', youtube:'https://www.youtube.com/@', telegram:'https://t.me/' };
@@ -14090,18 +14093,29 @@ const TELA_ICONES = {
   x:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
   facebook:'<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.95.4-1.7 1.8-1.7h1.6V3.8c-.3 0-1.3-.1-2.4-.1-2.5 0-4.1 1.5-4.1 4.2v2.6H7.6v3.3h2.8V22z"/></svg>',
 };
-// o lead digita só o usuário; se colar o endereço completo da rede, guardamos só o usuário
+const TELA_REDE_NOME = { instagram:'Instagram', tiktok:'TikTok', x:'X', facebook:'Facebook', youtube:'YouTube', telegram:'Telegram' };
+const TELA_USUARIO = /^[A-Za-z0-9._-]{1,60}$/;
+// aceita o usuário ou o endereço do perfil. Guarda só o usuário; quando o endereço não é de usuário
+// (canal do YouTube, profile.php do Facebook, convite do Telegram), guarda o endereço inteiro
 function telaHandle(k, v){
   v = String(v || '').trim(); if(!v) return '';
-  if(/^https?:\/\//i.test(v)){
-    try{ const u = new URL(v); const h = u.hostname.replace(/^www\./, ''); if(TELA_HOSTS[k].includes(h)) return decodeURIComponent(u.pathname).replace(/^\/+@?/, '').replace(/\/+$/, ''); }catch(e){}
-    return v;
+  const host = TELA_HOSTS[k].find(h => new RegExp('^(https?://)?([a-z0-9-]+\\.)?' + h.replace('.', '\\.') + '/', 'i').test(v));
+  if(host){
+    try{
+      const u = new URL(/^https?:/i.test(v) ? v : 'https://' + v), cam = decodeURIComponent(u.pathname).replace(/^\/+@?/, '').replace(/\/+$/, '');
+      if(!cam) return '';
+      if(TELA_USUARIO.test(cam) && !/\.php$/i.test(cam)) return cam;
+      const id = u.searchParams.get('id');
+      return 'https://' + TELA_HOSTS[k][0] + u.pathname.replace(/\/+$/, '') + (id ? '?id=' + encodeURIComponent(id) : '');
+    }catch(e){}
   }
+  if(k === 'telegram' && /^\+[\w-]+$/.test(v)) return 'https://t.me/' + v;
   return v.replace(/^@/, '');
 }
+const telaRedeOk = (k, v) => TELA_USUARIO.test(v) || (/^https:\/\//i.test(v) && TELA_HOSTS[k].some(h => { try{ return new URL(v).hostname.replace(/^www\./, '') === h; }catch(e){ return false; } }));
 function telaRede(k, v){
   const e = STATE.telaEd; if(!e) return;
-  e.config.redes[k] = telaHandle(k, v).slice(0, 60); e.sujo = true; telaPreviaDeb();
+  e.config.redes[k] = telaHandle(k, v).slice(0, 200); e.sujo = true; telaPreviaDeb();
 }
 function telaOf(k, campo, v){
   const e = STATE.telaEd; if(!e) return;
@@ -14155,7 +14169,7 @@ function telaDuplicar(id){
   const t = (STATE.telas||[]).find(x => x.id === id); if(!t) return;
   const e = telaAbrirDe(t);
   e.id = null; e.status = 'draft'; e.slugAntigo = null; e.nome = (t.nome || 'Tela') + ' (cópia)';
-  e.slug = (t.slug + '-copia').slice(0, 40); e.slugManual = true; e.sujo = true;
+  e.slug = t.slug.slice(0, 34).replace(/-+$/, '') + '-copia'; e.slugManual = true; e.sujo = true;
   render(); toast('Cópia aberta. Confira o endereço e salve.');
 }
 /* Exportar: arquivo .json com a configuração da tela, para guardar ou levar para outra conta */
@@ -14213,11 +14227,17 @@ function telaSet(caminho, valor){
   o[ps[ps.length-1]] = valor; e.sujo = true;
   if(caminho === 'perfil.nome'){
     e.nome = String(valor).trim() || e.nome;
-    if(!e.slugManual && !e.id){ e.slug = slugify(valor); const el = document.getElementById('tela-slug'); if(el) el.value = e.slug; }
+    if(!e.slugManual && !e.id){ e.slug = slugify(valor); const el = document.getElementById('tela-slug'); if(el) el.value = e.slug; telaSlugPinta(); }
   }
   telaPreviaDeb();
 }
-function telaSlugSet(v){ const e = STATE.telaEd; e.slug = String(v).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40); e.slugManual = true; e.sujo = true; }
+function telaSlugSet(v){ const e = STATE.telaEd; e.slug = String(v).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40); e.slugManual = true; e.sujo = true; telaSlugPinta(); }
+// endereço embaixo da prévia acompanha o que está sendo digitado; o botão "Abrir" segue no endereço que está no ar
+function telaSlugPinta(){
+  const e = STATE.telaEd, u = document.getElementById('tela-url-txt'), av = document.getElementById('tela-slug-aviso');
+  if(u) u.textContent = telaUrl(e.slug || 'seu-link').replace(/^https?:\/\//, '');
+  if(av) av.hidden = !(e.status === 'published' && e.slugAntigo && e.slug !== e.slugAntigo);
+}
 /* Trocar o bot da tela: os planos são de cada bot, então a página passa a usar os planos equivalentes do novo bot
    (mesmo nome e preço; se não houver, mesmo nome). O que não existir lá sai da página. Nada é gravado até salvar. */
 function telaRefsPlano(c, troca){
@@ -14356,16 +14376,16 @@ async function telaUpload(campo, input){
   let file = input.files?.[0]; if(!file) return;
   if(!/^image\//.test(file.type)){ toast('Só é permitido enviar imagem', 'danger'); input.value = ''; return; }
   if(file.size > 5 * 1024 * 1024){ toast('A imagem precisa ter até 5 MB', 'danger'); input.value = ''; return; }
-  const uid = STATE.currentUser?.id || 'anon';
+  const uid = STATE.currentUser?.id || 'anon', ed = STATE.telaEd; if(!ed) return;
   toast('Enviando imagem…');
-  file = await imagemLeve(file, { foto:640, botFoto:400, logo:600 }[campo.split('.').pop()] || 1280, true);
+  file = await imagemLeve(file, { foto:ed.config.tipo === 'bio' ? 1280 : 640, botFoto:400, logo:600 }[campo.split('.').pop()] || 1280, true);
   const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
   const caminho = `${uid}/tela-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await sb.storage.from('midias').upload(caminho, file, { contentType:file.type, upsert:false, cacheControl:CACHE_MIDIA });
   if(error){ console.error(error); toast('Erro ao enviar a imagem', 'danger'); input.value = ''; return; }
   const { data } = sb.storage.from('midias').getPublicUrl(caminho);
-  if(campo === 'presell.imagem') STATE.telaEd.config.presell.imagem = data.publicUrl; else if(campo === 'presell.botFoto') STATE.telaEd.config.presell.botFoto = data.publicUrl; else STATE.telaEd.config.perfil[campo] = data.publicUrl;
-  STATE.telaEd.sujo = true; render();
+  if(campo === 'presell.imagem') ed.config.presell.imagem = data.publicUrl; else if(campo === 'presell.botFoto') ed.config.presell.botFoto = data.publicUrl; else ed.config.perfil[campo] = data.publicUrl;
+  ed.sujo = true; if(STATE.telaEd === ed) render(); // se a pessoa saiu ou abriu outra página, a foto não vai para a página errada
 }
 function telaVisualDegrade(on){ const e = STATE.telaEd; if(!e) return; e.config.estilo.degrade = !!on; if(on){ e.config.estilo.tema = 'claro'; e.config.estilo.cor = '#f68d3d'; } e.sujo = true; render(); }
 /* Mídias, combo e FAQ da página de venda */
@@ -14805,14 +14825,24 @@ function telaForm(e){
 const BIO_ABAS = [['perfil','Perfil'],['botoes','Botões'],['redes','Redes sociais'],['pixel','Pixel']];
 const BIO_ICONES = [['telegram','Telegram'],['link','Link'],['whatsapp','WhatsApp'],['play','Vídeo'],['star','Estrela']];
 (function(){ if(document.getElementById('bio-css')) return; const s = document.createElement('style'); s.id = 'bio-css';
-  s.textContent = `.bio-ed{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start;max-width:960px;margin:0 auto}
+  s.textContent = `.bio-ed{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start;max-width:960px;margin-inline:auto}
+  .bio-ed .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
   .bio-prev{display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:12px}
   .bio-fone{width:300px;height:620px;border-radius:42px;border:8px solid #1b1a18;background:#000;overflow:hidden;position:relative}
-  .bio-fone iframe{width:100%;height:100%;border:0;background:#000}
+  html #app-root .bio-fone{border-radius:42px !important}
+  html #app-root .bio-fone iframe{position:absolute;top:0;left:0;width:390px;height:830px;max-width:none;transform:scale(.7282);transform-origin:0 0;border:0;border-radius:0 !important;background:#000}
   .bio-bt{border:1px solid var(--border-hi,rgba(255,236,212,.13));border-radius:12px;padding:14px;display:grid;gap:12px}
-  @media(max-width:900px){.bio-ed{grid-template-columns:1fr}.bio-prev{position:static}.bio-fone{width:260px;height:520px}}`;
+  @media(max-width:900px){.bio-ed{grid-template-columns:minmax(0,1fr)}.bio-ed .seg button{padding-inline:9px}.bio-prev{position:static}.bio-fone{width:260px;height:520px}html #app-root .bio-fone iframe{height:806px;transform:scale(.6257)}}`;
   document.head.appendChild(s); })();
 const https_ok = (u) => /^https:\/\//i.test(String(u || '').trim());
+function bioFalta(c){
+  const l = Array.isArray(c.bioBotoes) ? c.bioBotoes.filter(b => (b.texto || '').trim() || (b.url || '').trim()) : null;
+  if(!l) return ''; // página antiga, do formato de links
+  if(!l.length) return 'Adicione ao menos um botão';
+  return l.some(b => !(b.texto || '').trim() || (b.destino === 'link' && !https_ok(b.url))) ? 'Cada botão precisa de texto e, se for link externo, de um endereço https://' : '';
+}
+// "meusite.com" vira "https://meusite.com": sem isso o botão some da página
+function bioUrlArruma(i, el){ const v = el.value.trim(); if(v && !/^[a-z][a-z0-9+.-]*:/i.test(v) && /^[^\s/]+\.[^\s/]+/.test(v)){ el.value = 'https://' + v; bioBotaoSet(i, 'url', el.value); } }
 function bioAbaSet(a){ STATE.telaEd.bioAba = a; render(); if(a === 'campanha') carregarCampRes(); }
 function bioBotaoAdd(){ const l = STATE.telaEd.config.bioBotoes; if(l.length >= 12){ toast('Máximo de 12 botões', 'warn'); return; } l.push({ texto:'', destino:'link', url:'', estilo:'discreto', icone:'link' }); STATE.telaEd.sujo = true; render(); }
 function bioBotaoDel(i){ STATE.telaEd.config.bioBotoes.splice(i, 1); STATE.telaEd.sujo = true; render(); }
@@ -14833,7 +14863,8 @@ function bioPainel(e){
       ${switchLinha('Selo de verificado', 'Mostra um selo azul ao lado do título', 'bio-ver', !!c.bioVerificado, "telaSet('bioVerificado', this.checked)")}
       ${telaCampoTxt('Usuário', 'perfil.usuario', c.perfil.usuario, 'maxlength="40" placeholder="seuusuario"')}
       <div>${rot('Endereço da página')}<div class="tela-slug"><span>${esc(telaBase().replace(/^https?:\/\//, ''))}/checkout/</span><input id="tela-slug" value="${esc(e.slug)}" maxlength="40" oninput="telaSlugSet(this.value); this.value = STATE.telaEd.slug" placeholder="meu-link" /></div>
-        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p></div></div>`;
+        <p class="text-[10.5px] mt-1" style="color:var(--text-faint)">De 3 a 40 letras minúsculas, números ou hífen.</p>
+        <p id="tela-slug-aviso" class="text-[11.5px] mt-1" style="color:var(--warn)" ${e.status === 'published' && e.slugAntigo && e.slug !== e.slugAntigo ? '' : 'hidden'}>Ao salvar, o endereço antigo deixa de funcionar. Troque o link na sua bio.</p></div></div>`;
   }
   if(a === 'botoes'){
     return `<div class="space-y-3">${c.bioBotoes.map((b, i) => `
@@ -14843,19 +14874,20 @@ function bioPainel(e){
           <button type="button" class="btn btn-sm btn-ghost" onclick="bioBotaoMover(${i}, 1)" ${i === c.bioBotoes.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
           <button type="button" class="btn btn-sm btn-danger-ghost" onclick="bioBotaoDel(${i})" aria-label="Excluir"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></span></div>
         <div>${rot('Estilo')}<div class="seg">${[['discreto', 'Discreto'], ['grande', 'Grande']].map(([v, r]) => `<button type="button" class="${(b.estilo || 'discreto') === v ? 'on' : ''}" onclick="bioBotaoSet(${i}, 'estilo', '${v}', true)">${r}</button>`).join('')}</div></div>
-        <div>${rot('Texto do botão')}<input class="w-full" maxlength="60" value="${esc(b.texto)}" oninput="bioBotaoSet(${i}, 'texto', this.value)" /></div>
+        <div>${rot('Texto do botão')}<input class="w-full" maxlength="60" value="${esc(b.texto)}" oninput="bioBotaoSet(${i}, 'texto', this.value); this.closest('.bio-bt').querySelector('b').textContent = this.value || 'Novo botão'" /></div>
         <div>${rot('Ícone')}<select class="w-full" onchange="bioBotaoSet(${i}, 'icone', this.value, true)">${BIO_ICONES.map(([v, r]) => `<option value="${v}" ${b.icone === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
         <div>${rot('Destino')}<select class="w-full" onchange="bioBotaoSet(${i}, 'destino', this.value, true)"><option value="bot" ${b.destino === 'bot' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${b.destino === 'link' ? 'selected' : ''}>Link externo</option></select>
           ${b.destino === 'bot' ? '<p class="text-[10.5px] mt-1" style="color:var(--text-faint)">O clique entra na contagem da página e leva o lead para o seu bot.</p>' : ''}</div>
-        ${b.destino === 'link' ? `<div>${rot('Link')}<input class="w-full" inputmode="url" value="${esc(b.url)}" placeholder="https://..." oninput="bioBotaoSet(${i}, 'url', this.value)" /></div>` : ''}
+        ${b.destino === 'link' ? `<div>${rot('Link')}<input class="w-full" inputmode="url" value="${esc(b.url)}" placeholder="https://..." oninput="bioBotaoSet(${i}, 'url', this.value)" onchange="bioUrlArruma(${i}, this)" /></div>` : ''}
       </div>`).join('')}
       <button type="button" class="btn btn-ghost w-full" onclick="bioBotaoAdd()"><i data-lucide="plus" style="width:13px;height:13px"></i> Adicionar botão</button></div>`;
   }
   if(a === 'redes'){
-    return `<div class="space-y-3"><p class="text-[12px]" style="color:var(--text-dim)">Digite só o usuário. Os ícones aparecem abaixo do título.</p>
+    return `<div class="space-y-3"><p class="text-[12px]" style="color:var(--text-dim)">Digite o usuário ou cole o endereço do perfil. Os ícones aparecem abaixo do título.</p>
       ${[['instagram','Instagram','https://www.instagram.com/'],['tiktok','TikTok','https://www.tiktok.com/@'],['x','X','https://x.com/'],['facebook','Facebook','https://www.facebook.com/'],['youtube','YouTube','https://www.youtube.com/@'],['telegram','Telegram','https://t.me/']].map(([k, r, pre]) => `
         <div><label class="mb-1.5 flex items-center gap-2 text-[11px] font-medium" style="color:var(--text-dim)">${TELA_ICONES[k]}${r}</label>
-          <div class="tela-slug"><span>${esc(pre)}</span><input value="${esc(telaHandle(k, c.redes[k]))}" maxlength="120" placeholder="seu.usuario" oninput="telaRede('${k}', this.value)" onchange="render()" /></div></div>`).join('')}</div>`;
+          <div class="tela-slug">${/^https:/i.test(c.redes[k] || '') ? '' : `<span>${esc(pre)}</span>`}<input value="${esc(telaHandle(k, c.redes[k]))}" maxlength="200" aria-label="${r}" placeholder="seu.usuario" autocapitalize="none" oninput="telaRede('${k}', this.value)" onchange="render()" /></div>
+          ${c.redes[k] && !telaRedeOk(k, c.redes[k]) ? `<p class="text-[11px] mt-1" style="color:var(--danger)">Digite só o usuário ou cole o endereço do seu perfil no ${r}.</p>` : ''}</div>`).join('')}</div>`;
   }
   const okM = !c.pixel.meta || /^\d{8,20}$/.test(c.pixel.meta.trim()), okT = !c.pixel.tiktok || /^[A-Za-z0-9]{8,30}$/.test(c.pixel.tiktok.trim());
   return `<div class="space-y-4"><p class="text-[12px]" style="color:var(--text-dim)">Cole o ID do pixel para medir os anúncios. A página registra a visita e o clique no botão do bot.</p>
@@ -15097,8 +15129,8 @@ function bioEditor(){
     ${telaBotBarra(e)}
     <div class="bio-ed">
       <div class="bio-prev"><div class="bio-fone"><iframe id="tela-previa" title="Prévia da página" sandbox="allow-scripts"></iframe></div>
-        <p class="text-[11px] font-mono" style="color:var(--text-faint)">${esc(telaUrl(e.slug || 'seu-link').replace(/^https?:\/\//, ''))}</p>
-        ${pub ? `<a class="btn btn-sm btn-ghost" href="${esc(telaUrl(e.slug))}" target="_blank" rel="noopener"><i data-lucide="external-link" style="width:12px;height:12px"></i> Abrir página pública</a>` : ''}</div>
+        <p id="tela-url-txt" class="text-[11px] font-mono" style="color:var(--text-faint);max-width:100%;overflow-wrap:anywhere;text-align:center">${esc(telaUrl(e.slug || 'seu-link').replace(/^https?:\/\//, ''))}</p>
+        ${pub ? `<a class="btn btn-sm btn-ghost" href="${esc(telaUrl(e.slugAntigo || e.slug))}" target="_blank" rel="noopener"><i data-lucide="external-link" style="width:12px;height:12px"></i> Abrir página pública</a>` : ''}</div>
       <div class="surface rounded-xl p-5 space-y-4">
         <div class="seg">${(presell ? PRE_ABAS : BIO_ABAS).map(([id, r]) => `<button type="button" class="${a === id ? 'on' : ''}" onclick="bioAbaSet('${id}')">${r}</button>`).join('')}</div>
         ${presell ? prePainel(e) : bioPainel(e)}
@@ -15298,9 +15330,8 @@ async function telaSalvar(modo){
   if(c.tipo === 'bio'){
     c.links = []; c.bioCta = false;
     c.bioBotoes = (c.bioBotoes || []).filter(b => (b.texto || '').trim() || (b.url || '').trim());
-    if(publicar && !c.bioBotoes.length){ toast('Adicione ao menos um botão', 'warn'); telaAba('botoes'); return; }
-    const ruimB = c.bioBotoes.find(b => !(b.texto || '').trim() || (b.destino === 'link' && !/^https:\/\//i.test((b.url || '').trim())));
-    if(ruimB){ toast('Cada botão precisa de texto e, se for link externo, de um endereço https://', 'warn'); telaAba('botoes'); return; }
+    const falta = publicar ? bioFalta(c) : '';
+    if(falta){ toast(falta, 'warn'); telaAba('botoes'); return; }
   }
   c.links = c.links.filter(l => (l.titulo || '').trim() || (l.url || '').trim());
   if(publicar && c.tipo === 'presell'){
@@ -15324,7 +15355,6 @@ async function telaSalvar(modo){
       if(pr.destino === 'link' && !https_ok(pr.url)){ toast('Informe o link de destino começando com https://', 'warn'); telaAba('presell'); return; }
     }
   }
-  if(publicar && c.tipo === 'bio' && !c.links.length && !c.bioCta && !Object.values(c.redes).some(v => (v || '').trim())){ toast('Adicione ao menos um link', 'warn'); telaAba('links'); return; }
   if(publicar){
     const planosBot = (STATE.plans || []).filter(p => p.botId === e.bot_id && p.status === 'active');
     for(const [k, rot] of [['bump','Order bump'],['upsell','Upsell'],['downsell','Downsell']]){
@@ -15347,10 +15377,10 @@ async function telaSalvar(modo){
     if(ruimB){ e.bloco = ruimB.id; toast('O bloco Botão precisa de texto e de um endereço https://', 'warn'); telaAba('blocos'); return; }
   }
   for(const k of Object.keys(c.redes)){ c.redes[k] = (c.redes[k] || '').trim(); }
-  const redeRuim = Object.entries(c.redes).find(([, v]) => v && !/^[A-Za-z0-9._-]{1,60}$/.test(v));
-  if(redeRuim){ toast('Usuário inválido no ' + redeRuim[0] + ': use só letras, números, ponto, hífen ou sublinhado', 'warn'); telaAba('links'); return; }
+  const redeRuim = modo !== 'despublicar' && Object.entries(c.redes).find(([k, v]) => v && !telaRedeOk(k, v));
+  if(redeRuim){ toast('Usuário inválido no ' + (TELA_REDE_NOME[redeRuim[0]] || redeRuim[0]) + ': digite só o usuário ou cole o endereço do seu perfil', 'warn'); telaAba('links'); return; }
   const ruim = c.links.find(l => !/^https:\/\//i.test((l.url || '').trim()) || !(l.titulo || '').trim());
-  if(ruim){ toast('Cada link precisa de título e de um endereço começando com https://', 'warn'); telaAba('links'); return; }
+  if(ruim && modo !== 'despublicar'){ toast('Cada link precisa de título e de um endereço começando com https://', 'warn'); telaAba('links'); return; }
   const status = modo === 'despublicar' ? 'draft' : (publicar ? 'published' : (e.status === 'published' ? 'published' : 'draft'));
   e.salvando = true; render();
   const carga = { bot_id:e.bot_id, slug:e.slug, nome:e.nome, status, config:c, updated_at:new Date().toISOString() };
@@ -15366,13 +15396,18 @@ async function telaSalvar(modo){
   if(!e.id) e.id = r.data.id;
   // o botão da página passa por um link de rastreio próprio ("tela-<slug>"): clique, localização e start entram em Rastreio
   if(status === 'published'){
-    await sb.from('redirect_links').upsert({ bot_id:e.bot_id, slug:'tela-' + e.slug, nome:'Tela: ' + e.nome, ativo:true }, { onConflict:'slug' });
+    const { error:eL } = await sb.from('redirect_links').upsert({ bot_id:e.bot_id, slug:'tela-' + e.slug, nome:'Tela: ' + e.nome, ativo:true }, { onConflict:'slug' });
+    if(eL){ // endereço que já foi de outra conta: sem o link o botão da página não abriria o bot
+      console.error(eL); await sb.from('telas').update({ status:'draft' }).eq('id', e.id);
+      e.status = 'draft'; e.slugAntigo = e.slug; e.sujo = true; telaAba('perfil');
+      toast('Este endereço já foi usado por outra página e o botão não abriria o seu bot. Ficou como rascunho: escolha outro endereço e publique.', 'danger'); return;
+    }
   } else {
     await sb.from('redirect_links').update({ ativo:false }).eq('slug', 'tela-' + e.slug);
   }
   if(e.slugAntigo && e.slugAntigo !== e.slug) await sb.from('redirect_links').update({ ativo:false }).eq('slug', 'tela-' + e.slugAntigo);
   e.slugAntigo = e.slug; e.status = status; e.sujo = false; STATE.links = null;
-  toast(modo === 'publicar' ? 'Tela publicada' : modo === 'despublicar' ? 'Tela despublicada' : 'Tela salva');
+  { const m = c.tipo !== 'venda', q = c.tipo === 'bio' ? 'Link Bio' : m ? 'Presell' : 'Tela', f = m ? 'o' : 'a'; toast(q + (modo === 'publicar' ? ` publicad${f}` : modo === 'despublicar' ? ` despublicad${f}` : ` salv${f}`)); }
   render();
 }
 
