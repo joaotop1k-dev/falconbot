@@ -3461,6 +3461,57 @@ html[data-theme="azul"] .orb-dia{background:var(--c1);box-shadow:none}
 @keyframes orbArco{from{stroke-dashoffset:var(--c)}}
 @keyframes orbBarra{from{transform:scaleX(0)}}
 @keyframes orbLuzUma{0%{stroke-dashoffset:100;opacity:0}12%{opacity:.9}85%{opacity:.9}100%{stroke-dashoffset:0;opacity:0}}
+/* ===== Menu lateral: ícones com a cor do grupo e luz que desliza até a aba aberta ===== */
+html:not([data-theme="azul"]) body #app-root #sidebar{background:radial-gradient(260px 220px at 20% 0%,rgba(40,110,255,.34),transparent 72%),linear-gradient(180deg,#04135c 0%,#020b3a 45%,#010626 100%) !important}
+html body #app-root #sidebar :is(.sb-perfil-bt,.sb-rodape){border-radius:14px !important}
+html body #app-root #sidebar #brand-block{margin-bottom:16px !important}
+html body #app-root #sidebar .sb-perfil{margin:0 0 12px}
+html body #app-root #sidebar:not(.collapsed) #nav{margin-inline:-12px;padding-inline:12px;gap:2px}
+html body #app-root #sidebar .nav-item{isolation:isolate;z-index:1}
+html body #app-root #sidebar .nav-item.active{z-index:0}
+html body #app-root #sidebar:not(.collapsed) .nav-item{padding:5px 10px 5px 6px !important;gap:11px;border-radius:12px !important;transform:none !important;border:1px solid transparent !important}
+html body #app-root #sidebar .nav-ic{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:9px;transition:background-color .15s ease-out,box-shadow .15s ease-out,transform .22s cubic-bezier(.2,0,0,1)}
+html body #app-root #sidebar .nav-label{transition:transform .22s cubic-bezier(.2,0,0,1)}
+html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-ic{background:color-mix(in srgb,var(--g) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 26%,transparent)}
+html:not([data-theme="azul"]) body #app-root #sidebar .nav-item:not(.active) .nav-ic svg{color:color-mix(in srgb,var(--g) 72%,#fff)}
+html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-item.active{background:transparent !important;box-shadow:none !important}
+html body #app-root #sidebar .nav-pilula{position:absolute;inset:-1px;z-index:-1;border-radius:12px;pointer-events:none}
+html body #app-root #sidebar.collapsed .nav-pilula{display:none}
+html:not([data-theme="azul"]) body #app-root #sidebar .nav-pilula{background:linear-gradient(100deg,#2a7bff,#0f4fe8 62%,#0b3fce);border:1px solid #7dbaff;box-shadow:0 6px 16px -4px rgba(25,105,255,.75),inset 0 1px rgba(255,255,255,.28)}
+html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-item.active .nav-ic{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}
+html:not([data-theme="azul"]) body #app-root #sidebar .nav-item.active svg{color:#fff !important;filter:none}
+html body #app-root #sidebar .nav-item.active .nav-label{font-weight:650}
+@media (hover:hover){
+  html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-item:not(.active):hover{background:linear-gradient(90deg,color-mix(in srgb,var(--g) 20%,transparent),color-mix(in srgb,var(--g) 5%,transparent)) !important;color:#fff}
+  html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-item:not(.active):hover .nav-ic{background:color-mix(in srgb,var(--g) 34%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 60%,transparent),0 0 14px color-mix(in srgb,var(--g) 40%,transparent)}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  html body #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:focus-visible) > .nav-label{transform:translateX(6px) !important}
+  html body #app-root #sidebar:not(.collapsed) .nav-item:is(:hover,:focus-visible) > .nav-ic{transform:translateX(2px)}
+}
+html body #app-root #sidebar:not(.collapsed) .nav-grupo{display:flex;align-items:center;gap:9px;margin:12px 0 0;padding:6px 4px 6px 8px !important;font-size:12px !important;font-weight:650}
+html body #app-root #sidebar:not(.collapsed) .nav-grupo:first-child{margin-top:0}
+html body #app-root #sidebar:not(.collapsed) .nav-grupo::before{width:5px;height:5px;background:var(--g);box-shadow:0 0 8px var(--g)}
+html body #app-root #sidebar:not(.collapsed) .nav-grupo::after{max-width:none;background:linear-gradient(90deg,color-mix(in srgb,var(--g) 38%,transparent),transparent)}
+html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-grupo{color:color-mix(in srgb,var(--g) 45%,#c3d2f7) !important}
+html body #app-root #sidebar .nav-badge{font-size:11px !important;border-radius:99px !important;font-variant-numeric:tabular-nums}
+html body #app-root #sidebar .sb-rodape{padding:8px 8px 8px 11px}
+html body #app-root #sidebar .sb-rd-t b{display:flex;align-items:center;gap:7px;font-size:13px}html body #app-root #sidebar .sb-rd-t small{font-size:11px}
+html body #app-root #sidebar .sb-rd-on{width:7px;height:7px}html body #app-root #sidebar .sb-rd-on.off{background:#8fa3cf;box-shadow:none}
+html body #app-root #sidebar #collapse-btn{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;padding:0;border-radius:10px;cursor:pointer;color:var(--text-dim);background:transparent;border:1px solid transparent;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover){html body #app-root #sidebar #collapse-btn:hover{color:var(--text);background:color-mix(in srgb,var(--signal) 18%,transparent);border-color:color-mix(in srgb,var(--signal) 40%,transparent)}}
+html body #app-root #sidebar #collapse-btn:focus-visible{outline:2px solid #25cfff;outline-offset:2px}
+html body #app-root #sidebar.collapsed .sb-rodape{background:none !important;border-color:transparent !important;box-shadow:none !important;padding:4px 0}html body #app-root #sidebar.collapsed .sb-rodape img{display:none}
+html[data-theme="azul"] body #app-root #sidebar:not(.collapsed) .nav-ic{background:color-mix(in srgb,var(--g) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 40%,transparent)}
+html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-item, html[data-theme="azul"] body #app-root #sidebar:not(.collapsed) #nav .nav-item{padding:4px 10px 4px 5px !important}
+html:not([data-theme="azul"]) body #app-root #sidebar:not(.collapsed) .nav-grupo, html[data-theme="azul"] body #app-root #sidebar:not(.collapsed) #nav .nav-grupo{padding:6px 4px 5px 8px !important}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed{background:linear-gradient(180deg,#06197a 0%,#020b3a 45%,#010626 100%) !important}
+html:not([data-theme="azul"]) body #app-root #sidebar.collapsed .nav-badge{box-shadow:0 0 0 2px #041157 !important}
+html[data-theme="azul"] body #app-root #sidebar .nav-item.active, html[data-theme="azul"] body #app-root #sidebar .nav-item.active .nav-label{color:#0f1f3d !important}
+html[data-theme="azul"] body #app-root #sidebar .nav-item .nav-ic svg{color:color-mix(in srgb,var(--g) 38%,#0f1f3d) !important}
+html[data-theme="azul"] body #app-root #sidebar:not(.collapsed) .nav-item.active{background:transparent !important;box-shadow:none !important}
+html[data-theme="azul"] body #app-root #sidebar .nav-pilula{background:linear-gradient(100deg,rgba(47,123,255,.24),rgba(47,123,255,.12));border:1px solid rgba(47,110,220,.55);box-shadow:0 5px 14px -6px rgba(47,123,255,.4)}
+html[data-theme="azul"] body #app-root #sidebar:not(.collapsed) .nav-grupo{color:#4a5b78 !important}html[data-theme="azul"] body #app-root #sidebar .nav-grupo::before{box-shadow:none !important}
 /* linhas de divisão retas e sem cortar o "j" do começo do nome */
 html body #app-root :is(.fx-tres,.fx-rodape,.fx-item,.fx-melhor){border-radius:0 !important}
 .fx-it b,.fx-it small{padding-left:4px;margin-left:-4px}
@@ -4276,14 +4327,10 @@ function voltarLanding(){ window._pulouLanding = false; try{ history.replaceStat
       </div>
     </div>
     <nav class="flex flex-1 flex-col gap-0.5" id="nav" style="min-height:0"></nav>
-    <button id="collapse-btn" onclick="toggleSidebar()" class="mt-3 flex items-center justify-center gap-2 rounded-lg py-2 text-[12px] shrink-0" style="color:var(--text-faint); border:1px solid var(--border)" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'">
-      <i data-lucide="panel-left-close" id="collapse-icon" style="width:14px;height:14px"></i>
-      <span id="collapse-label">Recolher menu</span>
-    </button>
-    <div class="sb-rodape" title="Versão do painel">
+    <div class="sb-rodape">
       <img src="/assets/falcao.png?v=2" alt="" width="28" height="26" decoding="async">
-      <span class="sb-rd-t"><b>Falcon Bot Panel</b><small>v1.0.0 · <span id="bots-online-label">0 bots online</span></small></span>
-      <i class="sb-rd-on"></i>
+      <span class="sb-rd-t"><b><i class="sb-rd-on"></i><span id="bots-online-label">0 bots online</span></b><small>FalconBot v1.0.0</small></span>
+      <button type="button" id="collapse-btn" onclick="toggleSidebar()" aria-label="Recolher menu" aria-expanded="true" title="Recolher menu"><i data-lucide="panel-left-close" id="collapse-icon" style="width:16px;height:16px"></i></button>
     </div>
   </aside>
 
@@ -4878,10 +4925,12 @@ const navVisivel = () => NAV.filter(i => !i.soAdmin || STATE.souAdminPlataforma 
 // itens pouco usados (raro:true) ficam recolhidos em "Mais"; abre sozinho se a página atual for um deles
 window._maisAberto = window._maisAberto || false;
 function alternarMais(){ window._maisAberto = !window._maisAberto; renderNav(); lucide.createIcons(); }
+// cada grupo do menu tem a sua cor de luz, a mesma família usada nos cartões do Dashboard
+const NAV_COR = { Principal:'#5aa9ff', Vendas:'#2df0b4', Ferramentas:'#b58cff', 'Análise':'#38e1ff', Sistema:'#9fb4e6' };
 function renderNav(){
   const itemHtml = (item) => `
-      <button type="button" class="nav-item ${current===item.id?'active':''}" onclick="go('${item.id}')" title="${item.label}" ${current===item.id?'aria-current="page"':''}>
-        <i data-lucide="${item.icon}" style="width:16px;height:16px; flex-shrink:0"></i>
+      <button type="button" class="nav-item ${current===item.id?'active':''}" style="--g:${NAV_COR[item.grupo] || '#5aa9ff'}" onclick="go('${item.id}')" data-nome="${item.label}" ${current===item.id?'aria-current="page"':''}>
+        ${current===item.id ? '<span class="nav-pilula" aria-hidden="true"></span>' : ''}<span class="nav-ic"><i data-lucide="${item.icon}" style="width:16px;height:16px; flex-shrink:0"></i></span>
         <span class="nav-label">${item.label}</span>${item.id === 'pendencias' && STATE.pendencias?.length ? `<span class="nav-badge" style="margin-left:auto;background:#ff3b5c;color:#fff;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px;box-shadow:0 0 12px rgba(255,59,92,.55)">${STATE.pendencias.length}</span>` : ''}
         <span class="nav-tooltip">${item.label}</span>
       </button>`;
@@ -4890,20 +4939,29 @@ function renderNav(){
     // cabeçalho aparece só quando o grupo muda
     const abre = item.grupo !== grupoAtual;
     grupoAtual = item.grupo;
-    return (abre ? `<div class="nav-grupo">${item.grupo}</div>` : '') + itemHtml(item);
+    return (abre ? `<div class="nav-grupo" style="--g:${NAV_COR[item.grupo] || '#5aa9ff'}">${item.grupo}</div>` : '') + itemHtml(item);
   }).join('');
   const raros = navVisivel().filter(i => i.raro);
   const aberto = window._maisAberto || raros.some(i => i.id === current);
   const mais = `
-      <button type="button" class="nav-item nav-mais" onclick="alternarMais()" title="Mais" aria-expanded="${aberto ? 'true' : 'false'}">
-        <i data-lucide="${aberto ? 'chevron-up' : 'more-horizontal'}" style="width:16px;height:16px; flex-shrink:0"></i>
+      <button type="button" class="nav-item nav-mais" onclick="alternarMais()" data-nome="${aberto ? 'Menos' : 'Mais'}" style="--g:#9fb4e6" aria-expanded="${aberto ? 'true' : 'false'}">
+        <span class="nav-ic"><i data-lucide="${aberto ? 'chevron-up' : 'more-horizontal'}" style="width:16px;height:16px; flex-shrink:0"></i></span>
         <span class="nav-label">${aberto ? 'Menos' : 'Mais'}</span>
       </button>${aberto ? raros.map(itemHtml).join('') : ''}`;
   const navEl = document.getElementById('nav');
   const tudo = html + mais;
-  if(window._navHtml !== tudo){ navEl.innerHTML = tudo; window._navHtml = tudo; }
+  if(window._navHtml !== tudo){
+    // a luz do item aberto desliza da aba antiga para a nova
+    const de = navEl.querySelector('.nav-item.active')?.offsetTop, id0 = window._navAtual;
+    navEl.innerHTML = tudo; window._navHtml = tudo; window._navAtual = current;
+    const p = navEl.querySelector('.nav-pilula'), para = p?.parentNode.offsetTop;
+    if(p && de !== undefined && id0 !== current && de !== para && p.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      p.animate([{ transform:`translateY(${de - para}px)` }, { transform:'none' }], { duration:320, easing:'cubic-bezier(.2,0,0,1)' });
+  }
   renderTabbar();
 }
+// com o menu aberto o nome já está escrito; a etiqueta só aparece no menu recolhido, que mostra apenas os ícones
+document.addEventListener('mouseover', ev => { const b = ev.target.closest?.('#nav .nav-item'); if(b) b.title = sidebarCollapsed ? (b.dataset.nome || '') : ''; });
 
 /* ====================================================================
    NAVEGAÇÃO MOBILE
@@ -5081,6 +5139,8 @@ function toggleSidebar(){
   el.classList.toggle('collapsed', sidebarCollapsed);
   const ic = document.getElementById('collapse-icon');
   if(ic){ ic.setAttribute('data-lucide', sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'); }
+  const bt = document.getElementById('collapse-btn');
+  if(bt){ bt.title = sidebarCollapsed ? 'Abrir menu' : 'Recolher menu'; bt.setAttribute('aria-label', bt.title); bt.setAttribute('aria-expanded', String(!sidebarCollapsed)); }
   lucide.createIcons();
 }
 /* Passar o dedo para o lado em cima do menu: esquerda encolhe, direita abre.
@@ -19660,6 +19720,7 @@ function render(){
   if(botsOnlineEl){
     const ativos = STATE.bots.filter(b=>b.status==='ACTIVE').length;
     botsOnlineEl.textContent = `${ativos} bot${ativos===1?'':'s'} online`;
+    document.querySelector('.sb-rd-on')?.classList.toggle('off', !ativos);
   }
   lucide.createIcons();
   if(document.getElementById('globo')) iniciarGlobo();
