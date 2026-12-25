@@ -1,6 +1,6 @@
 /* Globo 3D do FalconBot (Dashboard e tela de login).
-   Three.js (hospedado em /assets/three.module.min.js, licença MIT) com a textura /assets/terra-noite.jpg,
-   feita a partir das imagens noturnas da NASA (Black Marble, domínio público) pintadas de azul.
+   Three.js (hospedado em /assets/three.module.min.js, licença MIT) com o mapa /assets/terra-neon.webp,
+   desenhado a partir dos países do Natural Earth (domínio público): preto = mar, cinza = países, branco = fronteiras e costa.
    Mesma API do globo antigo: window.Globo.iniciar(canvas, marcas) / .marcas(lista) / .parar().
    Sem WebGL (ou se o Three não carregar), cai sozinho no globo 2D antigo (/assets/globo.js). */
 (function(){
@@ -40,30 +40,40 @@
     S.cam = new T.PerspectiveCamera(30, 1, 0.1, 100);
     S.grupo = new T.Group(); S.cena.add(S.grupo);
 
-    var tex = new T.TextureLoader().load('/assets/terra-noite.jpg?v=1', function(){ desenha(); });
+    var tex = new T.TextureLoader().load('/assets/terra-neon.webp?v=1', function(){ desenha(); });
     tex.anisotropy = Math.min(8, S.r.capabilities.getMaxAnisotropy());
-    // Terra: textura + luz vindo da frente-esquerda + borda azul brilhando (fresnel)
+    var VERT = 'varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.0);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}';
+    // Terra: mar azul-marinho, países em azul aceso, fronteiras finas e borda neon
     var matTerra = new T.ShaderMaterial({
-      uniforms:{ mapa:{ value:tex } },
-      vertexShader:'varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-      fragmentShader:'uniform sampler2D mapa;varying vec2 vUv;varying vec3 vN;void main(){vec3 c=texture2D(mapa,vUv).rgb;float l=clamp(dot(vN,normalize(vec3(-0.45,0.35,1.0))),0.0,1.0);c*=0.45+0.85*l;float f=pow(1.0-max(dot(vN,vec3(0.0,0.0,1.0)),0.0),2.6);c+=vec3(0.22,0.55,1.0)*f*1.15;c+=vec3(0.75,0.9,1.0)*pow(1.0-max(dot(vN,vec3(0.0,0.0,1.0)),0.0),9.0)*0.9;gl_FragColor=vec4(c,1.0);}'
+      uniforms:{ mapa:{ value:tex } }, vertexShader:VERT,
+      fragmentShader:'uniform sampler2D mapa;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){' +
+        'float m=texture2D(mapa,vUv).r,terra=smoothstep(0.10,0.30,m),linha=smoothstep(0.64,0.92,m),tom=clamp((m-0.38)/0.22,0.0,1.0);' +
+        'vec3 n=normalize(vN);float q=max(dot(n,normalize(vV)),0.0),b=1.0-q,luz=clamp(dot(n,normalize(vec3(-0.35,0.62,0.75))),0.0,1.0);' +
+        'vec3 mar=mix(vec3(0.004,0.035,0.17),vec3(0.01,0.12,0.52),pow(b,1.7));' +
+        'vec3 chao=mix(vec3(0.0,0.13,0.62),vec3(0.03,0.31,1.0),0.18+0.82*luz)*(0.86+0.22*tom);' +
+        'vec3 c=mix(mar,chao,terra);c=mix(c,vec3(0.22,0.52,1.0)*(0.72+0.38*luz),linha*0.85);' +
+        'c+=vec3(0.02,0.22,0.95)*pow(b,3.0)*0.95;c+=vec3(0.30,0.78,1.0)*pow(b,8.0)*1.5;gl_FragColor=vec4(c,1.0);}'
     });
     S.terra = new T.Mesh(new T.SphereGeometry(1, 96, 96), matTerra);
     S.grupo.add(S.terra);
-    // atmosfera: esfera maior, só o lado de trás, somando luz azul
-    var atm = new T.Mesh(new T.SphereGeometry(1.13, 64, 64), new T.ShaderMaterial({
-      vertexShader:'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-      fragmentShader:'varying vec3 vN;void main(){float i=pow(max(0.0,0.62-dot(vN,vec3(0.0,0.0,1.0))),3.2);gl_FragColor=vec4(vec3(0.16,0.42,1.0)*i*3.4,i);}',
-      side:T.BackSide, blending:T.AdditiveBlending, transparent:true, depthWrite:false
+    // halo: um plano atrás do globo com o anel neon e a luz que se espalha em volta
+    S.halo = new T.Mesh(new T.PlaneGeometry(4.4, 4.4), new T.ShaderMaterial({
+      uniforms:{ aro:{ value:1.02 }, forca:{ value:1 } }, transparent:true, depthWrite:false,
+      vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader:'varying vec2 vP;uniform float aro;uniform float forca;void main(){float r=length(vP),d=max(0.0,r-aro);' +
+        'float anel=exp(-d*62.0),perto=exp(-d*13.0),longe=exp(-d*4.6)*0.42,fim=1.0-smoothstep(0.55,1.12,d);' +
+        'float alto=0.80+0.20*clamp(vP.y/max(r,0.001),-1.0,1.0);' +
+        'vec3 c=mix(vec3(0.02,0.22,1.0),vec3(0.05,0.42,1.0),perto);c=mix(c,vec3(0.62,0.93,1.0),anel);' +
+        'gl_FragColor=vec4(c,clamp((anel+perto*0.72+longe)*alto*fim*forca,0.0,1.0));}'
     }));
-    S.cena.add(atm);
+    S.halo.renderOrder = -1; S.cena.add(S.halo);
 
     // marcas (de onde vêm leads e vendas): pontos de luz ciano
     var cv = document.createElement('canvas'); cv.width = cv.height = 64;
     var g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(150,240,255,.95)'); gr.addColorStop(1, 'rgba(56,225,255,0)');
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,1)'); gr.addColorStop(0.42, 'rgba(120,225,255,.75)'); gr.addColorStop(1, 'rgba(56,225,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    S.mat = new T.PointsMaterial({ size:0.13, map:new T.CanvasTexture(cv), transparent:true, depthWrite:false, blending:T.AdditiveBlending, sizeAttenuation:true });
+    S.mat = new T.PointsMaterial({ size:0.15, map:new T.CanvasTexture(cv), transparent:true, depthWrite:false, blending:T.AdditiveBlending, sizeAttenuation:true });
     S.pontos = new T.Points(new T.BufferGeometry(), S.mat);
     S.grupo.add(S.pontos);
     aplicaMarcas();
@@ -87,8 +97,12 @@
     var r = c.parentNode.getBoundingClientRect(), w = Math.max(10, r.width), h = Math.max(10, r.height);
     S.r.setSize(w, h, false);
     S.cam.aspect = w / h;
-    // o globo ocupa ~64% do menor lado, deixando espaço para o brilho
-    S.cam.position.set(0, 0, h / (0.64 * Math.min(w, h) * Math.tan(15 * Math.PI / 180)));
+    // parte do menor lado que o globo ocupa: o resto é espaço para o halo. O Dashboard pede maior em data-globo
+    var parte = Number(c.parentNode.getAttribute('data-globo')) || 0.64;
+    var dist = h / (parte * Math.min(w, h) * Math.tan(15 * Math.PI / 180));
+    S.cam.position.set(0, 0, dist);
+    S.halo.material.uniforms.aro.value = dist / Math.sqrt(dist * dist - 1);
+    S.halo.material.uniforms.forca.value = document.documentElement.getAttribute('data-theme') === 'azul' ? 0.45 : 1;
     S.cam.lookAt(0, 0, 0);
     S.cam.updateProjectionMatrix();
     desenha();
@@ -97,7 +111,7 @@
   function desenha(){
     if(!S.r) return;
     S.grupo.rotation.set(S.inclin, S.rotY, 0);
-    if(S.mat) S.mat.size = 0.13 + 0.04 * Math.sin(S.t * 3);
+    if(S.mat) S.mat.size = 0.15 + 0.045 * Math.sin(S.t * 3);
     S.r.render(S.cena, S.cam);
   }
 
