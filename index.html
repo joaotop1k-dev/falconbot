@@ -14942,6 +14942,7 @@ const BIO_ICONES = [['telegram','Telegram'],['link','Link'],['whatsapp','WhatsAp
   .bio-cor label{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-dim);cursor:pointer}
   .bio-cor input[type=color]{width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer}
   .bio-mini{width:64px;height:64px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2) center/cover no-repeat;display:grid;place-items:center;flex:0 0 auto;color:var(--text-faint)}
+  html #app-root .bio-logo{width:44px;height:44px;border-radius:50% !important}
   .video-leve{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#12161f;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 18px;font-size:13px;max-width:92vw;text-align:center}
   .bio-bt{border:1px solid var(--border-hi,rgba(255,236,212,.13));border-radius:12px;padding:14px;display:grid;gap:12px}
   @media(max-width:900px){.bio-ed{grid-template-columns:minmax(0,1fr)}.bio-ed .seg button{padding-inline:9px}.bio-prev{position:static}.bio-fone{width:260px;height:520px}html #app-root .bio-fone iframe{height:806px;transform:scale(.6257)}}`;
@@ -15041,8 +15042,30 @@ async function bioLeitura(){
   try{ const m = await telaRenderizador(), x = m.coresBio(c), ruim = m.contraste(x.tx, x.base) < 3 ? 'O texto está difícil de ler nesse fundo. Troque a cor do texto ou deixe em Automática.' : x.botao && m.contraste(x.botaoTx, x.botao) < 3 ? 'O texto do botão Discreto está difícil de ler. Troque a cor ou deixe em Automática.' : ''; el.textContent = ruim; el.hidden = !ruim; }catch(err){ console.warn('[leitura]', err); }
 }
 const BIO_MAX_MIDIAS = 8, BIO_MAX_VIDEOS = 3;
-// logo no lugar do ícone do botão: aparece pequena, então sobe pequena
-async function bioBotaoLogo(i, input){ const e = STATE.telaEd, b = e?.config.bioBotoes[i], f0 = input.files?.[0]; input.value = ''; if(!b || !f0) return; toast('Enviando imagem…'); const f = await fotoPronta(f0, 160, true); if(!f) return; const url = await midiaEnviar('tela-i', f); if(!url){ toast('Erro ao enviar a imagem', 'danger'); return; } b.img = url; e.sujo = true; if(STATE.telaEd === e) render(); }
+/* Logo no lugar do ícone do botão: sempre redonda. Tira as sobras em volta, centraliza e encaixa no círculo sem cortar o desenho.
+   Foto comum (sem fundo liso) preenche o círculo pelo meio. */
+async function logoRedonda(file){
+  try{
+    const bmp = await createImageBitmap(file), T = 160, k = Math.min(1, 480 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+    const a = document.createElement('canvas'); a.width = w; a.height = h; const ax = a.getContext('2d', { willReadFrequently:true }); ax.drawImage(bmp, 0, 0, w, h); bmp.close();
+    const d = ax.getImageData(0, 0, w, h).data, em = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
+    const dif = (p, q) => p[3] < 24 && q[3] < 24 ? 0 : Math.max(...p.map((v, i) => Math.abs(v - q[i])));
+    const cantos = [em(0, 0), em(w - 1, 0), em(0, h - 1), em(w - 1, h - 1)], fundo = cantos[0], liso = cantos.every(c => dif(c, fundo) < 28);
+    const o = document.createElement('canvas'); o.width = o.height = T; const ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high';
+    let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0, luz = 0;
+    if(liso) for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const p = em(x, y); if(dif(p, fundo) > 40){ n++; luz += p[0] * .3 + p[1] * .59 + p[2] * .11; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; } }
+    if(n > 20){
+      const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2; let raio = 1;
+      for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) if(dif(em(x, y), fundo) > 40) raio = Math.max(raio, Math.hypot(x + .5 - cx, y + .5 - cy));
+      const cheio = n / (Math.PI * raio * raio) > 0.88; // o desenho já é um círculo: ocupa tudo
+      ox.fillStyle = fundo[3] < 24 ? (luz / n > 165 ? '#111827' : '#ffffff') : `rgb(${fundo[0]},${fundo[1]},${fundo[2]})`;
+      if(!(cheio && fundo[3] < 24)) ox.fillRect(0, 0, T, T);
+      const e = T / 2 * (cheio ? 1.01 : 0.88) / raio; ox.drawImage(a, T / 2 - cx * e, T / 2 - cy * e, w * e, h * e);
+    }else{ const l = Math.min(w, h); ox.drawImage(a, (w - l) / 2, (h - l) * .35, l, l, 0, 0, T, T); }
+    const b = await new Promise(z => o.toBlob(z, 'image/webp', 0.9)); return b && new File([b], 'logo', { type:b.type });
+  }catch(err){ console.warn('[logo]', err); return file; }
+}
+async function bioBotaoLogo(i, input){ const e = STATE.telaEd, b = e?.config.bioBotoes[i], f0 = input.files?.[0]; input.value = ''; if(!b || !f0) return; toast('Enviando imagem…'); const f1 = await fotoPronta(f0, 1280, true), f = f1 && await logoRedonda(f1); if(!f) return; const url = await midiaEnviar('tela-i', f); if(!url){ toast('Erro ao enviar a imagem', 'danger'); return; } b.img = url; e.sujo = true; if(STATE.telaEd === e) render(); }
 function bioMidiaVaga(){ if(STATE.telaEd.config.bioMidias.length < BIO_MAX_MIDIAS) return true; toast(`Máximo de ${BIO_MAX_MIDIAS} fotos e vídeos`, 'warn'); return false; }
 async function bioFotoAdd(input){
   const e = STATE.telaEd, fs = Array.from(input.files || []); input.value = ''; if(!e || !fs.length || !bioMidiaVaga()) return;
@@ -15123,7 +15146,7 @@ function bioPainel(e){
         <div>${rot('Estilo')}<div class="seg">${[['discreto', 'Discreto'], ['grande', 'Grande']].map(([v, r]) => `<button type="button" class="${(b.estilo || 'discreto') === v ? 'on' : ''}" onclick="bioBotaoSet(${i}, 'estilo', '${v}', true)">${r}</button>`).join('')}</div></div>
         ${bioCor('Cor deste botão', b.cor, (x, fim) => `bioBotaoSet(${i},'cor',${x},${fim})`, 'Da aparência')}
         <div>${rot('Texto do botão')}<input class="w-full" maxlength="60" value="${esc(b.texto)}" oninput="bioBotaoSet(${i}, 'texto', this.value); this.closest('.bio-bt').querySelector('b').textContent = this.value || 'Novo botão'" /></div>
-        <div>${rot('Ícone ou logo')}<div class="flex items-center gap-3">${b.img ? `<div class="bio-mini" style="width:44px;height:44px;background-size:contain;background-image:url('${esc(b.img)}')"></div>` : `<select class="w-full" aria-label="Ícone" onchange="bioBotaoSet(${i}, 'icone', this.value, true)">${BIO_ICONES.map(([v, r]) => `<option value="${v}" ${b.icone === v ? 'selected' : ''}>${r}</option>`).join('')}</select>`}
+        <div>${rot('Ícone ou logo')}<div class="flex items-center gap-3">${b.img ? `<div class="bio-mini bio-logo" style="background-image:url('${esc(b.img)}')"></div>` : `<select class="w-full" aria-label="Ícone" onchange="bioBotaoSet(${i}, 'icone', this.value, true)">${BIO_ICONES.map(([v, r]) => `<option value="${v}" ${b.icone === v ? 'selected' : ''}>${r}</option>`).join('')}</select>`}
           <label class="btn btn-sm btn-ghost" style="cursor:pointer;flex:0 0 auto"><input type="file" accept="image/*" style="display:none" onchange="bioBotaoLogo(${i}, this)" /> <i data-lucide="image-plus" style="width:13px;height:13px"></i> ${b.img ? 'Trocar' : 'Usar minha logo'}</label>
           ${b.img ? `<button type="button" class="btn btn-sm btn-danger-ghost" onclick="bioBotaoSet(${i}, 'img', '', true)">Remover</button>` : ''}</div></div>
         <div>${rot('Destino')}<select class="w-full" onchange="bioBotaoSet(${i}, 'destino', this.value, true)"><option value="bot" ${b.destino === 'bot' ? 'selected' : ''}>Meu bot no Telegram</option><option value="link" ${b.destino === 'link' ? 'selected' : ''}>Link externo</option></select>

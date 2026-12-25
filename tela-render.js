@@ -584,7 +584,7 @@ h1{margin:0;font-size:${tt}px;line-height:1.1;font-weight:700;letter-spacing:-.8
 .bt{display:flex;align-items:center;gap:14px;padding:${bp}px 18px;border:1px solid ${cr.botao || bd};background:${cd};border-radius:${raio}px;color:${cr.botaoTx};text-decoration:none;font-size:${bf}px;font-weight:600;transition:transform .15s,border-color .15s}.bt:hover{transform:translateY(-1px);border-color:var(--ac)}
 .bt span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:center;margin-right:34px}.bt svg{flex:0 0 auto}
 .bt.gr{padding:${gp}px 18px;background:var(--ac);border-color:var(--ac);color:${melhorTexto(acento)};font-size:${gf}px}
-.bt .lg{width:38px;height:38px;object-fit:contain;border-radius:${Math.min(raio, 19) > 14 ? 19 : 9}px;margin:-9px;flex:0 0 auto}
+.bt .lg{width:40px;height:40px;object-fit:cover;border-radius:50%;margin:-10px;flex:0 0 auto}
 .mds{padding:22px 22px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.md{margin:0;grid-column:1/-1;min-width:0}.md.mt{grid-column:auto}
 .mc{position:relative;border-radius:${Math.min(raio, 22)}px;overflow:hidden;border:1px solid ${bd};background:rgba(127,127,127,.16)}.mc a{display:block}.mc img{display:block;width:100%;height:auto}
 .fq{aspect-ratio:1}.fv{aspect-ratio:9/16}.fh{aspect-ratio:16/9}.fq a,.fv a,.fh a{height:100%}.fq img,.fv img,.fh img{height:100%;object-fit:cover}
