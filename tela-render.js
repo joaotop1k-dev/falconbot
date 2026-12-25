@@ -84,10 +84,12 @@ function total(){var t=Number(st.plano.price),s=exSel();for(var i=0;i<s.length;i
 function limpa(){if(st.timer){clearTimeout(st.timer);st.timer=null;}}
 /* o popup "Espera um minuto" pode já estar aberto (timer) quando o pagamento abre: fecha para não ficar por cima */
 function semPopup(){var pp=document.getElementById('pp');if(pp)pp.classList.remove('on');}
-function fecha(){limpa();ov.classList.remove('on');document.body.style.overflow='';}
+function fecha(){limpa();ov.classList.remove('on');document.body.style.overflow='';
+  /* fechou com o PIX aberto: ele fica na barrinha e a página continua conferindo o pagamento */
+  var x=st.pix;st.pix=null;st.plano=null;if(x&&!st.pago)vigia(x.checkout_id,x);}
 function abre(id){
   var p=null;for(var i=0;i<D.planos.length;i++){if(D.planos[i].id===id)p=D.planos[i];}
-  if(!p)return;st.plano=p;st.ex={};st.pix=null;st.cupom='';st.totalCupom=null;limpa();form();
+  if(!p)return;st.plano=p;st.pago=false;st.ex={};st.pix=null;st.cupom='';st.totalCupom=null;limpa();barra(null);form();
   semPopup();ov.classList.add('on');document.body.style.overflow='hidden';ov.scrollTop=0;
 }
 function topo(){
@@ -168,10 +170,10 @@ function anonimo(){var r='';for(var i=0;i<10;i++)r+='abcdefghijklmnopqrstuvwxyz0
 function envia(er,bt){
   if(st.busy)return;er.textContent='';
   if(D.preview){er.textContent='Prévia: o PIX só é gerado na página publicada.';return;}
-  st.busy=true;bt.disabled=true;bt.textContent='Gerando PIX...';
+  st.busy=true;bt.disabled=true;bt.textContent='Gerando PIX...';var pl=st.plano;
   fetch(D.api+'?action=checkout-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:D.slug,plan_id:st.plano.id,nome:'Cliente',email:anonimo(),extras:exTipos(),cupom:st.cupom||''})})
   .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
-  .then(function(x){st.busy=false;if(!x.ok||!x.j.ok){bt.disabled=false;bt.textContent='Gerar PIX';er.textContent=(x.j&&x.j.error)||'Não consegui gerar o PIX. Tente de novo.';return;}st.pix=x.j;guarda(x.j.checkout_id);pix();})
+  .then(function(x){st.busy=false;if(!x.ok||!x.j.ok){bt.disabled=false;bt.textContent='Gerar PIX';er.textContent=(x.j&&x.j.error)||'Não consegui gerar o PIX. Tente de novo.';return;}x.j.plan_id=pl.id;guarda(x.j.checkout_id);/* fechou enquanto gerava: não perde o PIX */if(!ov.classList.contains('on')||st.plano!==pl){vigia(x.j.checkout_id,x.j);return;}st.pix=x.j;pix();})
   .catch(function(){st.busy=false;bt.disabled=false;bt.textContent='Gerar PIX';er.textContent='Sem conexão. Tente de novo.';});
 }
 function qr(box,x){
@@ -181,38 +183,87 @@ function qr(box,x){
   s.onload=function(){try{var q=qrcode(0,'M');q.addData(x.copia);q.make();var im=el('img','ck-qr');im.alt='QR Code do PIX';im.src=q.createDataURL(5);box.appendChild(im);}catch(e){}};
   document.head.appendChild(s);
 }
+/* link que abre o bot e guarda este PIX lá: o bot manda o código, lembra se faltar pagar e libera o acesso */
+function linkBot(x){return x.bot&&/^[A-Za-z0-9_]{4,40}$/.test(x.bot)&&x.checkout_id?'https://t.me/'+x.bot+'?start=ck_'+x.checkout_id:'';}
+function copiaBt(x,cp){
+  var bt=el('button','ck-bt','Copiar código PIX');bt.type='button';
+  bt.onclick=function(){function ok(){bt.textContent='Código copiado! Agora pague no banco';setTimeout(function(){bt.textContent='Copiar código PIX';},4000);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(x.copia).then(ok,function(){cp.select();document.execCommand('copy');ok();});}else{cp.select();document.execCommand('copy');ok();}};
+  return bt;
+}
 function pix(){
-  var x=st.pix;bd.innerHTML='';bd.appendChild(topo());
+  var x=st.pix,vence=x.expira?new Date(x.expira).getTime():0;bd.innerHTML='';bd.appendChild(topo());
   var c=el('div','ck-c');
   c.appendChild(el('h2','ck-pix','Pague com PIX'));
   c.appendChild(el('p','ck-preco',brl(x.amount)));
-  var box=el('div','ck-qrbox');c.appendChild(box);qr(box,x);
-  c.appendChild(el('p','ck-ajuda','Abra o app do seu banco, escolha Pix e escaneie o QR Code, ou copie o código abaixo.'));
+  var tempo=el('p','ck-tempo');c.appendChild(tempo);
+  var cp=el('input','ck-cod');cp.readOnly=true;cp.value=x.copia;cp.setAttribute('aria-label','Código PIX');
+  var box=el('div','ck-qrbox');qr(box,x);
+  /* no celular ninguém escaneia a própria tela: o botão de copiar vem primeiro */
+  var pc=false;try{pc=matchMedia('(pointer:fine)').matches;}catch(e){}
+  if(pc){c.appendChild(box);c.appendChild(el('p','ck-ajuda','Abra o app do seu banco, escolha Pix e escaneie o QR Code, ou copie o código abaixo.'));c.appendChild(cp);c.appendChild(copiaBt(x,cp));}
+  else{c.appendChild(cp);c.appendChild(copiaBt(x,cp));c.appendChild(el('p','ck-ajuda ck-aj2','Depois de copiar, abra o app do seu banco, escolha Pix Copia e Cola, cole e pague.'));}
   if(D.msgPix)c.appendChild(el('p','ck-msg',D.msgPix));
-  var cp=el('input','ck-cod');cp.readOnly=true;cp.value=x.copia;c.appendChild(cp);
-  var bt=el('button','ck-bt','Copiar código');bt.type='button';
-  bt.onclick=function(){function ok(){bt.textContent='Código copiado!';setTimeout(function(){bt.textContent='Copiar código';},2000);}
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(x.copia).then(ok,function(){cp.select();document.execCommand('copy');ok();});}else{cp.select();document.execCommand('copy');ok();}};
-  c.appendChild(bt);
-  var s=el('p','ck-esp','Aguardando o pagamento...');s.id='ck-esp';c.appendChild(s);
+  var s=el('p','ck-esp','Aguardando o pagamento...');s.id='ck-esp';s.setAttribute('role','status');c.appendChild(s);
+  var lk=linkBot(x);
+  if(lk){var tb=el('div','ck-tgb');tb.appendChild(el('b',null,'Vai pagar daqui a pouco?'));tb.appendChild(el('span',null,'Guarde este PIX no Telegram. O bot envia o código, te lembra se faltar pagar e libera o acesso por lá.'));
+    var ta=el('a','ck-bt ck-bt2','Receber no Telegram');ta.href=lk;/* dentro do Instagram/TikTok a aba nova é bloqueada */if(!/Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance/i.test(navigator.userAgent)){ta.target='_blank';ta.rel='noopener';}tb.appendChild(ta);c.appendChild(tb);}
+  if(!pc){c.appendChild(el('p','ck-ajuda ck-ou','Ou escaneie com outro celular'));c.appendChild(box);}
   bd.appendChild(c);
-  limpa();var tent=0,desde=Date.now();
+  limpa();var desde=Date.now();
+  function fim(t){limpa();s.textContent=t;tempo.textContent='';if(st.plano&&!c.querySelector('.ck-novo')){var id=st.plano.id,n=el('button','ck-bt ck-novo','Gerar novo PIX');n.type='button';n.onclick=function(){abre(id);};c.insertBefore(n,s.nextSibling);}}
+  function relogio(){if(!tempo.isConnected||!vence||st.pix!==x)return;var f=Math.max(0,Math.round((vence-Date.now())/1000));if(f>86400)return;var m=Math.floor(f/60),g=f%60;tempo.textContent=f?'Este PIX vale por mais '+(m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+':'+(g<10?'0':'')+g):'';if(f)setTimeout(relogio,1000);}
+  relogio();
   function conferePix(){
-    tent++;
+    if(st.pix!==x)return;
     var passou=Date.now()-desde;
-    if(passou>1620000){limpa();s.textContent='Tempo esgotado. Gere um novo PIX.';return;}
+    if(passou>1620000&&(!vence||Date.now()>vence)){fim('Tempo esgotado. Gere um novo PIX.');return;}
     fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(x.checkout_id)).then(function(r){return r.json();}).then(function(j){
+      if(st.pix!==x)return;
       if(j&&j.pago){limpa();j.ck=x.checkout_id;ok(j);return;}
-      if(j&&j.expirado){limpa();s.textContent='Este PIX expirou. Gere um novo.';return;}
+      if(j&&j.expirado){fim('Este PIX venceu. Gere um novo para continuar.');return;}
       // começa rápido (3s) e vai espaçando: PIX abandonado não fica batendo no servidor a cada 3s por meia hora
       st.timer=setTimeout(conferePix, passou<120000?3000:(passou<600000?8000:15000));
-    }).catch(function(){st.timer=setTimeout(conferePix, passou<120000?3000:(passou<600000?8000:15000));});
+    }).catch(function(){if(st.pix===x)st.timer=setTimeout(conferePix, passou<120000?3000:(passou<600000?8000:15000));});
   }
   st.timer=setTimeout(conferePix, 3000);
 }
 /* checkout guardado no aparelho: quem sai para o app do banco e volta (a página recarrega) não perde o acesso */
 var CHAVE='fb_ck_'+D.slug;
 function guarda(id){try{if(id)localStorage.setItem(CHAVE,JSON.stringify({id:id,t:Date.now()}));}catch(x){}}
+function esquece(){try{localStorage.removeItem(CHAVE);}catch(x){}}
+function acha(id){for(var i=0;i<D.planos.length;i++){if(D.planos[i].id===id)return D.planos[i];}return null;}
+/* barrinha no pé da página: o PIX que ficou aberto (Continuar) ou que venceu (Gerar outro) */
+function barra(txt,botao,acao){
+  var b=document.getElementById('ck-volta');if(b)b.remove();if(!txt)return;
+  b=el('div','ck-volta');b.id='ck-volta';b.setAttribute('role','status');b.appendChild(el('span',null,txt));
+  var a=el('button',null,botao);a.type='button';a.onclick=acao;b.appendChild(a);
+  var f=el('button','ck-volta-x','×');f.type='button';f.setAttribute('aria-label','Fechar aviso');f.onclick=function(){barra(null);st.semBarra=true;};b.appendChild(f);
+  document.body.appendChild(b);
+}
+function continua(x){barra(null);st.plano=acha(x.plan_id)||D.planos[0];st.pix=x;semPopup();ov.classList.add('on');document.body.style.overflow='hidden';ov.scrollTop=0;pix();}
+/* confere o PIX guardado com a folha fechada: pago mostra o acesso, pendente fica na barrinha, vencido oferece outro */
+var vg=0;
+function vigia(id,x){
+  var eu=++vg,n=0,desde=Date.now(),mostrou=false;
+  function mostra(){if(x&&!mostrou&&!st.semBarra&&!(x.expira&&new Date(x.expira).getTime()<Date.now())){mostrou=true;barra('Seu PIX de '+brl(x.amount)+' está esperando.','Continuar',function(){continua(x);});}}
+  function depois(ms){if(eu===vg&&++n<600&&Date.now()-desde<2400000)setTimeout(confere,ms);}
+  function confere(){
+    if(eu!==vg||st.pix)return;
+    if(st.plano){mostrou=false;depois(5000);return;}
+    var cod=0;
+    fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(id)+(x?'':'&full=1')).then(function(r){cod=r.status;return r.json();}).then(function(j){
+      if(eu!==vg||st.pix)return;
+      if(j&&j.pago){barra(null);j.retomado=true;j.ck=id;ok(j);return;}
+      if(cod===400||cod===404){esquece();barra(null);return;}
+      if(st.plano){mostrou=false;depois(5000);return;}
+      if(j&&j.expirado){esquece();var pl=acha(j.plan_id||(x&&x.plan_id));if(pl)barra('Seu PIX venceu.','Gerar outro',function(){abre(pl.id);});else barra(null);return;}
+      if(!x&&j&&j.copia)x={checkout_id:id,amount:j.amount,copia:j.copia,qr:j.qr,expira:j.expira,bot:j.bot,plan_id:j.plan_id};
+      mostra();var p=Date.now()-desde;depois(p<120000?4000:(p<600000?10000:20000));
+    }).catch(function(){depois(Date.now()-desde<120000?6000:20000);});
+  }
+  mostra();if(x)depois(3000);else confere();
+}
 /* destinos extras da tela de entrega: o servidor só devolve depois que o pagamento foi confirmado */
 function destinos(c,lista){
   if(!lista||!lista.length)return;
@@ -265,7 +316,7 @@ function ofertaPos(alvo,ckId,lista){
   mostra(0);
 }
 function ok(j){
-  limpa();semPopup();bd.innerHTML='';bd.appendChild(topo());
+  limpa();semPopup();barra(null);st.pago=true;bd.innerHTML='';bd.appendChild(topo());
   ov.classList.add('on');document.body.style.overflow='hidden';
   var E=D.entrega||{};
   var c=el('div','ck-c ck-ok');
@@ -294,25 +345,12 @@ function ok(j){
   try{if(g){g.aberto=true;localStorage.setItem(CHAVE,JSON.stringify(g));}}catch(x){}
   st.abrir=setTimeout(function(){try{location.href=tg;}catch(x){}},1500);
 }
-/* ao abrir a página: se este aparelho tem um PIX recente, confere; pago mostra o acesso, pendente segue conferindo */
+/* ao abrir a página: se este aparelho tem um PIX recente, retoma de onde parou */
 (function(){
   if(D.preview)return;var g=null;
   try{g=JSON.parse(localStorage.getItem(CHAVE)||'null');}catch(x){}
   if(!g||!g.id||Date.now()-g.t>24*3600000)return;
-  var n=0, desde=Date.now();
-  function confere(){
-    if(st.pix||st.plano)return;
-    fetch(D.api+'?action=checkout-status&c='+encodeURIComponent(g.id)).then(function(r){return r.json();}).then(function(j){
-      if(j&&j.pago){j.retomado=true;j.ck=g.id;ok(j);return;}
-      if(j&&(j.expirado||j.error)){try{localStorage.removeItem(CHAVE);}catch(x){}return;}
-      var passou=Date.now()-desde;
-      if(++n<600&&passou<2400000&&!st.pix&&!st.plano)setTimeout(confere, passou<120000?4000:(passou<600000?10000:20000));
-    }).catch(function(){
-      var passou=Date.now()-desde;
-      if(++n<600&&passou<2400000&&!st.pix&&!st.plano)setTimeout(confere, passou<120000?6000:20000);
-    });
-  }
-  confere();
+  vigia(g.id,null);
 })();
 ov.addEventListener('click',function(e){if(e.target===ov)fecha();});
 if(D.previaEntrega){st.plano=D.planos[0];ok({pago:true,telegram:'https://t.me/'+(D.usuario||'seubot')});}
@@ -379,6 +417,11 @@ const CSS_CK = String.raw`.ck-of2{position:relative;margin:26px 0 4px;padding:20
 .ck-ajuda{margin:10px 0 14px;color:var(--mut);font-size:14px;line-height:1.5;text-align:center}
 .ck-cod{width:100%;margin-bottom:12px;padding:12px;border:1px solid var(--bor);border-radius:10px;font:12px monospace;color:var(--txt);background:var(--soft)}
 .ck-esp{margin:16px 0 0;text-align:center;color:var(--mut);font-size:14px}
+.ck-tempo{margin:2px 0 14px;color:var(--mut);font-size:13.5px;font-variant-numeric:tabular-nums}.ck-tempo:empty{display:none}
+.ck-aj2{margin:12px 0 0}.ck-ou{margin:24px 0 0}.ck-novo{margin-top:14px}
+.ck-tgb{margin-top:20px;padding:16px;border:1px solid var(--bor);border-radius:16px;background:var(--soft);text-align:center;font-size:13.5px;line-height:1.5;color:var(--mut)}.ck-tgb b{display:block;color:var(--txt);font-size:15px;margin-bottom:3px}
+.ck-volta{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:45;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 6px 10px 16px;border:1px solid var(--bor);border-radius:16px;background:var(--card);color:var(--txt);box-shadow:0 10px 34px rgba(0,0,0,.28);font-size:14px;line-height:1.35}
+.ck-volta span{flex:1;min-width:0}.ck-volta button{flex:0 0 auto;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ac);color:#fff;font:inherit;font-weight:600;cursor:pointer}.ck-volta .ck-volta-x{padding:0 12px;background:none;color:var(--mut);font-size:20px}
 .ck-ok{text-align:center}.ck-msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--txt);font-size:13.5px;line-height:1.45;white-space:pre-line}.ck-dest{display:grid;gap:8px;margin:14px 0 4px}.ck-check{width:64px;height:64px;margin:18px auto 0;border-radius:50%;background:#1f9d55;color:#fff;font-size:34px;display:grid;place-items:center}
 `;
 const BENEFICIOS_PADRAO = ['Acesso ao conteúdo', 'Chat exclusivo com o criador', 'Cancele a qualquer hora'];
