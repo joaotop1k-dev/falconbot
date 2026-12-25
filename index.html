@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
-<meta name="theme-color" content="#020817">
+<meta name="theme-color" content="#04156a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -3305,6 +3305,82 @@ html body #app-root .stat-card .font-display, html body #app-root .orb-base b, h
 .dash-demo>i{flex:none;width:17px;height:17px;color:var(--warn)}
 .dash-demo>span{flex:1;min-width:200px;font-size:12.5px;line-height:1.45}
 .dash-demo b{color:var(--text)}
+
+/* ===== Falcon Neon: azul royal aceso, cartões de vidro e halo do globo, no nível da imagem de referência (só tema escuro) ===== */
+html:not([data-theme="azul"]) #app-root, html:not([data-theme="azul"]) .modal-root, html:not([data-theme="azul"]) #tabbar, html:not([data-theme="azul"]) #mais-sheet{
+  --bg:#020a33; --surface:#071d6b; --surface-2:#051550; --surface-3:#0c2a8f;
+  --border:rgba(72,124,255,.50); --border-soft:rgba(72,124,255,.30); --border-strong:rgba(110,165,255,.85);
+  --text:#f5f8ff; --text-dim:#bccdf6; --text-faint:#a3b8ec;
+  --signal:#1a74fc; --dado:#2fd4ff; --sobe:#19f0a8;
+}
+html:not([data-theme="azul"]) body #app-root{
+  background-color:#020a33 !important;
+  background-image:
+    radial-gradient(1000px 700px at 58% 50%, rgba(0,62,255,.34), transparent 68%),
+    radial-gradient(1100px 460px at 62% -6%, rgba(0,72,255,.46), transparent 72%),
+    linear-gradient(180deg,#04156a 0%,#020c40 46%,#010626 100%) !important;
+}
+html:not([data-theme="azul"]) body #app-root #sidebar{background:linear-gradient(180deg,#04135c 0%,#020b3a 45%,#010626 100%) !important;border-right:1px solid rgba(60,115,255,.55) !important;box-shadow:6px 0 34px rgba(0,60,255,.22) !important}
+html:not([data-theme="azul"]) body #app-root .nav-item.active{background:linear-gradient(100deg,#1a6dff,#0a47e0 70%,#0a3cc4) !important;border:1px solid #6ab0ff !important;box-shadow:0 0 22px rgba(20,100,255,.65), inset 0 1px rgba(255,255,255,.22) !important}
+html:not([data-theme="azul"]) body #app-root .nav-item:not(.active):hover{background:rgba(26,100,255,.22) !important}
+html:not([data-theme="azul"]) body #app-root .nav-item svg{color:#6cc0ff}
+html:not([data-theme="azul"]) body #app-root .sb-perfil-bt, html:not([data-theme="azul"]) body #app-root .sb-rodape{background:linear-gradient(120deg,rgba(20,64,220,.55),rgba(6,24,112,.75)) !important;border:1px solid rgba(84,140,255,.6) !important;box-shadow:0 0 20px rgba(0,80,255,.22), inset 0 1px rgba(255,255,255,.08) !important}
+html:not([data-theme="azul"]) body #app-root > div > header, html:not([data-theme="azul"]) body #app-root header.h-14{background:rgba(3,14,74,.62) !important;border-bottom:1px solid rgba(72,124,255,.38) !important}
+html:not([data-theme="azul"]) body #app-root .sis-on{background:linear-gradient(120deg,rgba(24,74,235,.62),rgba(8,32,140,.72));border-color:rgba(96,150,255,.65)}
+
+/* cartões: vidro azul com borda acesa */
+html:not([data-theme="azul"]) body #app-root .surface, html:not([data-theme="azul"]) body #app-root .stat-card,
+html:not([data-theme="azul"]) body #app-root .mstat, html:not([data-theme="azul"]) body #app-root .dash-alerta, html:not([data-theme="azul"]) body #app-root .orb-card,
+html:not([data-theme="azul"]) body #app-root #main .grid > .stat-card, html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card,
+html:not([data-theme="azul"]) body #app-root #main .space-y-6 > .grid > .stat-card:first-child, html:not([data-theme="azul"]) body #app-root .dica-box{
+  background:linear-gradient(155deg,rgba(16,58,208,.94) 0%,rgba(7,30,128,.95) 48%,rgba(4,17,84,.96) 100%) !important;
+  border:1px solid rgba(86,138,255,.62) !important;
+  box-shadow:0 10px 34px rgba(0,6,50,.45), 0 0 26px rgba(10,80,255,.20), inset 0 1px rgba(190,215,255,.20) !important;
+}
+@media (hover:hover){html:not([data-theme="azul"]) body #app-root .orb-card:hover, html:not([data-theme="azul"]) body #app-root #main .surface:hover{
+  border-color:rgba(130,180,255,.95) !important;box-shadow:0 12px 34px rgba(0,6,50,.5), 0 0 34px rgba(30,105,255,.38), inset 0 1px rgba(200,225,255,.26) !important}}
+html:not([data-theme="azul"]) body #app-root .dash-aviso{background:linear-gradient(100deg,rgba(20,72,235,.85),rgba(7,30,128,.92)) !important;border:1px solid rgba(96,155,255,.85) !important}
+/* caixa dentro de caixa fica mais funda, para separar do cartão */
+html:not([data-theme="azul"]) body #app-root #main .surface .surface, html:not([data-theme="azul"]) body #app-root #main .surface-2{background:rgba(3,14,78,.62) !important;border-color:rgba(86,138,255,.38) !important;box-shadow:none !important}
+html:not([data-theme="azul"]) body #app-root .btn-ghost{background:linear-gradient(180deg,rgba(18,58,200,.62),rgba(6,26,116,.8)) !important;border-color:rgba(86,138,255,.6) !important}
+html:not([data-theme="azul"]) body #app-root .btn-ghost:hover{border-color:#8fc0ff !important;box-shadow:0 0 16px rgba(30,105,255,.4)}
+html:not([data-theme="azul"]) body #app-root .btn-primary, html:not([data-theme="azul"]) body #app-root .seg button.on{background:linear-gradient(115deg,#2a7dff,#0a50f0) !important;border-color:#7db8ff !important;box-shadow:0 4px 22px rgba(10,90,255,.5), inset 0 1px rgba(255,255,255,.25) !important}
+html:not([data-theme="azul"]) body #app-root .seg{background:rgba(3,16,88,.85) !important;border-color:rgba(86,138,255,.55) !important}
+html:not([data-theme="azul"]) body #app-root :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea),
+html:not([data-theme="azul"]) body .modal-root :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea){background-color:#030f4e !important;border-color:rgba(86,138,255,.55) !important}
+html:not([data-theme="azul"]) body #app-root :is(input,textarea)::placeholder, html:not([data-theme="azul"]) body .modal-root :is(input,textarea)::placeholder{color:#8ea6e2}
+html:not([data-theme="azul"]) body #app-root table thead th{background:rgba(14,50,180,.75) !important;color:#c3d5ff !important}
+html:not([data-theme="azul"]) body .modal-root .surface-2, html:not([data-theme="azul"]) body .modal-root .surface{background:linear-gradient(160deg,#0a2a9c,#051450) !important;border:1px solid rgba(96,150,255,.65) !important;box-shadow:0 20px 70px rgba(0,2,30,.75), 0 0 44px rgba(10,80,255,.28) !important}
+html:not([data-theme="azul"]) body #tabbar{background:rgba(3,14,70,.96) !important;border-top:1px solid rgba(86,138,255,.55) !important}
+
+/* Dashboard: globo maior, com o halo passando por trás dos cartões */
+html:not([data-theme="azul"]) body #app-root .orb.fx{grid-template-columns:minmax(286px,.88fr) minmax(400px,1.5fr) minmax(272px,.82fr)}
+.orb.fx .orb-col{position:relative;z-index:1}
+.orb.fx .orb-centro{height:clamp(520px,80vh,720px);overflow:visible;z-index:0}
+.orb.fx .orb-globo{inset:-46px -110px 40px}
+.orb.fx .orb-dica{bottom:-20px}
+.orb.fx .orb-base{bottom:6px}
+html:not([data-theme="azul"]) body #app-root .orb.fx .orb-globo::after{display:none}
+html:not([data-theme="azul"]) body #app-root .orb.fx .orb-base{background:linear-gradient(160deg,rgba(22,72,240,.82),rgba(6,26,120,.9)) !important;border:1px solid rgba(110,165,255,.7) !important;box-shadow:0 0 34px rgba(10,80,255,.4), inset 0 1px rgba(200,225,255,.25) !important;bottom:6px}
+html:not([data-theme="azul"]) body #app-root .fx-tt{color:#fff}
+html:not([data-theme="azul"]) body #app-root .fx-sym{color:#7fe3ff;border-color:rgba(120,175,255,.5);background:linear-gradient(145deg,rgba(60,130,255,.55),rgba(10,50,190,.5))}
+html:not([data-theme="azul"]) body #app-root .fx-link{color:#7fe3ff}
+html:not([data-theme="azul"]) body #app-root :is(.fx-tres span,.fx-tres-g em,.fx-tres-g b small,.fx-nota,.fx-it small,.fx-rodape,.fx-conv-t span,.fx-conv-t small,.fx-sub,.fx-eixo,.fx-tot span,.fx-quebra div,.fx-vazio p,.fx-vazio-t){color:#b9cbf8}
+html:not([data-theme="azul"]) body #app-root :is(.fx-grande,.fx-valor,.fx-tot b,.fx-tres-g b,.orb-anel b){color:#fff;text-shadow:0 0 22px rgba(110,170,255,.55)}
+html:not([data-theme="azul"]) body #app-root .fx-grande{font-size:36px}
+html:not([data-theme="azul"]) body #app-root .fx-valor{font-size:32px}
+html:not([data-theme="azul"]) body #app-root :is(.fx-tres,.fx-rodape){border-top-color:rgba(110,160,255,.34)}
+html:not([data-theme="azul"]) body #app-root .fx-item{border-bottom-color:rgba(110,160,255,.26)}
+html:not([data-theme="azul"]) body #app-root .fx-fi{color:#fff;border-color:rgba(140,190,255,.45);background:linear-gradient(145deg,#2f7dff,#0b3bcf);box-shadow:0 0 14px rgba(30,105,255,.5)}
+html:not([data-theme="azul"]) body #app-root .fx-c2{background:linear-gradient(145deg,#12c69a,#07795f);box-shadow:0 0 14px rgba(18,198,154,.4)}
+html:not([data-theme="azul"]) body #app-root .fx-chip{background:rgba(40,105,255,.55);border-color:rgba(130,180,255,.6);color:#fff}
+html:not([data-theme="azul"]) body #app-root .fx-trilho, html:not([data-theme="azul"]) body #app-root .fx-barra{background:rgba(2,12,70,.75)}
+html:not([data-theme="azul"]) body #app-root .fx-trilho i{background:linear-gradient(90deg,#8ff0ff,#2f9bff 70%,#5cc4ff);box-shadow:0 0 14px rgba(60,170,255,.9)}
+html:not([data-theme="azul"]) body #app-root .fx-pausa{background:rgba(10,42,170,.8);border-color:rgba(110,165,255,.6)}
+html:not([data-theme="azul"]) body #app-root .orb-anel{width:118px;height:118px}
+html:not([data-theme="azul"]) body #app-root .orb-anel circle:first-of-type{stroke:rgba(4,18,96,.85)}
+@media (max-width:1240px){ html:not([data-theme="azul"]) body #app-root .orb.fx{grid-template-columns:1fr 1fr} .orb.fx .orb-centro{height:560px} .orb.fx .orb-globo{inset:-40px 0 50px} }
+@media (max-width:767px){ html:not([data-theme="azul"]) body #app-root .orb.fx{grid-template-columns:1fr} .orb.fx .orb-centro{height:430px} .orb.fx .orb-globo{inset:-26px -14px 62px} html:not([data-theme="azul"]) body #app-root .fx-grande{font-size:31px} }
 </style>
 <style id="tema-branco">
 /* Tema BRANCO (data-theme="azul", nome antigo). GERADO a partir de dash-topo-css, visual-sobrio e visual-orbital, com as cores convertidas para fundo claro.
@@ -4607,7 +4683,7 @@ function aplicarTema(tema){
   if(STATE.tema === 'azul') document.documentElement.setAttribute('data-theme', 'azul');
   else document.documentElement.removeAttribute('data-theme');
   // cor da barra do navegador no celular
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', STATE.tema === 'azul' ? '#f4f4f4' : '#020817');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', STATE.tema === 'azul' ? '#f4f4f4' : '#04156a');
   localStorage.setItem('falconbot_tema', STATE.tema);
 }
 aplicarTema(STATE.tema); // aplica antes de qualquer render, evita flash da cor errada
@@ -5275,7 +5351,7 @@ function carregarGlobo(cb){
   (window._globoFila = window._globoFila || []).push(cb);
   if(window._globoCarregando) return;
   window._globoCarregando = true;
-  const s = document.createElement('script'); s.src = '/assets/globo3d.js?v=3'; s.async = true;
+  const s = document.createElement('script'); s.src = '/assets/globo3d.js?v=4'; s.async = true;
   s.onload = () => { (window._globoFila || []).splice(0).forEach(f => { try{ f(); }catch(e){ console.error('[globo]', e); } }); };
   s.onerror = () => { window._globoCarregando = false; };
   document.head.appendChild(s);
@@ -5601,6 +5677,9 @@ function pageDashboard(){
     const topP = Object.entries(porPlano).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const corP = ['#087bff', '#16d8ff', '#8b9cff'];
 
+    // dia ainda sem venda: mostra a curva real dos últimos 7 dias, com o total escrito embaixo
+    const sem7 = !demo && per === 'hoje' && !vendas ? Array.from({ length:7 }, (_, i) => { const ini = t0 - (6 - i) * D; return { v:(STATE.orders || []).filter(o => o.status === 'approved' && o.approved_at && (!botF || o.bot_id === botF)).reduce((t, o) => { const q = new Date(o.approved_at).getTime(); return q >= ini && q < ini + D ? t + Number(o.paid_amount ?? o.amount ?? 0) : t; }, 0) }; }) : [];
+    const tot7 = sem7.reduce((t, x) => t + x.v, 0);
     const sv = serieAtual || [];
     const eixo = sv.length > 2 ? [sv[0].l, sv[Math.floor(sv.length / 2)].l, sv[sv.length - 1].l] : [];
     const ico = (n, s = 17) => `<i data-lucide="${n}" style="width:${s}px;height:${s}px"></i>`;
@@ -5616,7 +5695,7 @@ function pageDashboard(){
               ${novos7 ? orbSpark(novosDia) : ''}
             </div>
             <div class="fx-tres">
-              <div><span>Mensagens hoje</span><b>${num(hojeM.messagesToday)}</b></div>
+              <div><span title="Mensagens hoje">Msgs hoje</span><b>${num(hojeM.messagesToday)}</b></div>
               <div><span>Novos hoje</span><b>${num(novosDia[6].v)}</b></div>
               <div><span>Ativos hoje</span><b>${num(hojeM.activeLeadsToday)}</b></div>
             </div>
@@ -5626,7 +5705,7 @@ function pageDashboard(){
             ${titulo('bot', 'Bots', `<span class="fx-vivo ${on ? '' : 'off'}"><i></i>${on} online</span>`)}
             <div class="fx-tres fx-tres-g">
               <div><span>Bots</span><b>${on}<small>/${bots.length}</small></b><em>respondendo</em></div>
-              <div><span>Assinantes VIP</span><b>${num(hojeM.vipAtivos)}</b><em>com acesso agora</em></div>
+              <div><span>Assinantes VIP</span><b>${num(hojeM.vipAtivos)}</b><em>com acesso</em></div>
               <div><span>Concluídos</span><b>${concl === null ? '—' : concl + '%'}</b><em>dos fluxos hoje</em></div>
             </div>
             <div class="fx-trilho"><i style="width:${bots.length ? (on / bots.length * 100).toFixed(0) : 0}%"></i></div>
@@ -5647,7 +5726,7 @@ function pageDashboard(){
         </div>
 
         <div class="orb-centro">
-          <div class="orb-globo"><canvas id="globo" aria-label="Globo com os lugares de onde vêm seus leads e vendas"></canvas></div>
+          <div class="orb-globo" data-globo=".74"><canvas id="globo" aria-label="Globo com os lugares de onde vêm seus leads e vendas"></canvas></div>
           ${(() => { let p = false; try{ p = localStorage.getItem('falcon_globo_pausado') === '1'; }catch(e){} return `<button type="button" class="fx-pausa" onclick="alternarGiroGlobo(this)" aria-pressed="${p ? 'true' : 'false'}" aria-label="${p ? 'Girar o globo' : 'Pausar o giro do globo'}" title="${p ? 'Girar o globo' : 'Pausar o giro do globo'}">${ico(p ? 'play' : 'pause', 15)}</button>`; })()}
           <div class="orb-base" title="De onde vêm os leads que chegaram por link de rastreio">
             <div>${ico('map-pin')}<b>${num(totStarts)}</b><span>Leads com local</span></div>
@@ -5674,7 +5753,7 @@ function pageDashboard(){
             ${titulo('trending-up', 'Receita', `<span class="fx-chip">${nomePer}</span>`)}
             <p class="fx-valor">${mon(moeda(confirmadaMain))}</p>
             <p class="fx-sub"><span>${mon(moeda(geradaMain))} em PIX gerados</span><span>${pctConfirmada.toFixed(0)}% pago</span></p>
-            ${vendas ? orbArea(sv) : `<p class="fx-vazio-t">Nenhuma venda ${per === 'hoje' ? 'hoje' : 'no período'}. A curva aparece quando o primeiro PIX for pago.</p>`}
+            ${vendas ? orbArea(sv) : tot7 > 0 ? `<p class="fx-vazio-t">Nenhuma venda hoje. Nos últimos 7 dias: <b>${mon(moeda(tot7))}</b></p>${orbArea(sem7)}` : `<p class="fx-vazio-t">Nenhuma venda ${per === 'hoje' ? 'hoje' : 'no período'}. A curva aparece quando o primeiro PIX for pago.</p>`}
             ${vendas && eixo.length ? `<div class="fx-eixo">${eixo.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : ''}
           </div>
 
